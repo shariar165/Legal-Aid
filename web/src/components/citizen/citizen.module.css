@@ -1501,3 +1501,96 @@ a.citName {
 .homeFoot:lang(bn) {
   font-size: var(--fs-16);
 }
+
+/* ================================================================ summary first (spec 29 step 6.1) */
+
+/* বিপদ · অমিল · কী করবেন · চিঠি: stays at the top of the result while it scrolls */
+.sectionBar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 -16px;
+  padding: 8px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.sectionBar button {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-16);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.moreBtn {
+  align-self: flex-start;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 8px 16px;
+  border-radius: var(--r-pill);
+  border: 1px dashed var(--line-strong);
+  background: none;
+  color: var(--link);
+  font: inherit;
+  font-size: var(--fs-16);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* the pay card's lines, folded into the hero */
+.payWorkings {
+  margin-top: 8px;
+  font-size: var(--fs-16);
+}
+
+.payWorkings > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.payWorkings ul {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.6;
+}
+
+.resultScroll [id^="sec-"] {
+  scroll-margin-top: 72px;
+}
+
+/* the top three actions under the hero: no card chrome, so they fit on the first screen */
+.nowBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nowTitle {
+  margin: 0;
+  font-size: var(--fs-20);
+  font-weight: 700;
+}
+
+.nowList {
+  margin: 0;
+  padding-left: 24px;
+  font-size: var(--fs-16);
+  line-height: 1.45;
+}
+
+.nowList li + li {
+  margin-top: 4px;
+}
