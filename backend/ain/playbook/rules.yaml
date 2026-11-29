@@ -22,6 +22,9 @@
     - citation_id: BD-OEMA-2013-s31
       proposition: Under the Overseas Employment and Migrants Act 2013 s.31(গ), withholding a migrant worker's passport, visa or migration documents without lawful reason is an offence punishable with up to 5 years' imprisonment and a fine of not less than Tk 1 lakh.
       quote: কোন অভিবাসী কর্মীর পাসপোর্ট, ভিসা বা অভিবাসন সংক্রান্ত কাগজপত্র বৈধ কারণ ব্যতীত আটকাইয়া রাখিলে
+    - citation_id: UN-ICRMW-1990-a21
+      proposition: Under the UN Migrant Workers Convention (1990) Art. 21, it is unlawful for anyone other than a public official duly authorized by law to confiscate or destroy a migrant worker's identity documents or work permits, and a migrant worker's passport may never be destroyed.
+      quote: It shall be unlawful for anyone, other than a public official duly authorized by law, to confiscate, destroy or attempt to destroy identity documents
     - citation_id: ILO-C029-a2
       proposition: ILO Convention 29 Art. 2 defines forced or compulsory labour as all work or service exacted from a person under the menace of any penalty and for which the person has not offered himself voluntarily.
       quote: all work or service which is exacted from any person under the menace of any penalty and for which the said person has not offered himself voluntarily
@@ -66,6 +69,9 @@
     regex: ['(recruit|agency|visa|processing|placement|levy).{0,80}(cost|fee|charge|expense).{0,120}(deduct|salary|wage)', 'deduct.{0,120}(recruit|agency|visa)', 'নিয়োগ.{0,40}খরচ']
   question: Does the clause make the worker pay recruitment, visa or agency costs (directly or by deduction from wages)?
   anchors:
+    - citation_id: ILO-P029-a2
+      proposition: Under the 2014 Protocol to the ILO Forced Labour Convention, Art. 2(d), the measures to prevent forced or compulsory labour shall include protecting persons, particularly migrant workers, from possible abusive and fraudulent practices during the recruitment and placement process.
+      quote: protecting persons, particularly migrant workers, from possible abusive and fraudulent practices during the recruitment and placement process
     - citation_id: ILO-C181-a7
       proposition: Under ILO Convention 181 Art. 7(1), private employment agencies shall not charge, directly or indirectly, in whole or in part, any fees or costs to workers.
       quote: Private employment agencies shall not charge directly or indirectly, in whole or in part, any fees or costs to workers.

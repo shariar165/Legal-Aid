@@ -12,6 +12,10 @@ SOURCES = {
     "lk_c029.pdf": ("https://lankalaw.net/wp-content/uploads/2024/12/C29-Forced-Labour-Convention-1930.pdf", None),
     "lk_c095.pdf": ("https://lankalaw.net/wp-content/uploads/2024/12/C95-Protection-of-Wages-Convention-1949.pdf", None),
     "lk_c181.pdf": ("https://lankalaw.net/wp-content/uploads/2024/12/C181-Private-Employment-Agencies-Convention-1997.pdf", None),
+    # Protocol of 2014 to C29, as laid before the UK Parliament (Treaty Series No. 17 (2025)); NORMLEX blocks bots
+    "ilo_p029_ukts.pdf": ("https://assets.publishing.service.gov.uk/media/67e6c6434a226ab6c41b2052/TS_17.2025_Protocol_Forced_Labour_Convention.pdf", None),
+    # UN Migrant Workers Convention: the depositary's certified true copy (UN Treaty Collection); OHCHR refuses scripts
+    "un_icrmw_untc.pdf": ("https://treaties.un.org/doc/Treaties/1990/12/19901218%2008-12%20AM/Ch_IV_13p.pdf", None),
     "my_ea_mohr.pdf": ("https://jtksm.mohr.gov.my/sites/default/files/2023-11/Akta%20Kerja%201955%20(Akta%20265).pdf", None),
     "pua376.pdf": ("https://amcham.com.my/wp-content/uploads/PUA-376.pdf", None),
     # CELLAR content negotiation returns the official XHTML (EUR-Lex itself is bot-protected).
