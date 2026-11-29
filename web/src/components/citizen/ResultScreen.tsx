@@ -215,6 +215,10 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
             }
           >
             {citizen.dangerCount > 0 && <p className={styles.heroNote}>{T.bannerBody[lang]}</p>}
+            <Link href={`/counsel/${result.job_id}#checks`} className={styles.trustLine}>
+              <Icon name="shieldCheck" size={18} strokeWidth={2.25} />
+              {T.trust[lang].replace("{n}", formatNumber(result.stats.claims, lang)).replace("{d}", formatNumber(result.stats.dropped, lang))}
+            </Link>
             {payCard && result.wage && (
               <details className={styles.payWorkings}>
                 <summary>{T.payWorkings[lang]}</summary>
