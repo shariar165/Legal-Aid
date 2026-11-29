@@ -1,0 +1,271 @@
+/* Counsel's live run (spec 29 step 4.3): agent lanes and risk cards that fill in from the SSE stream.
+   Lives inside counsel.module.css's .page, so the --c-* aliases and the [data-sev] colour helpers apply. */
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- lanes */
+
+.lanes {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stage {
+  display: grid;
+  gap: 6px;
+}
+
+/* the playbook, the Adversary and the calculator work side by side */
+.stage[data-parallel] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.lane {
+  display: grid;
+  grid-template-columns: 16px auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--c-line);
+  background: var(--c-card);
+  font-size: var(--fs-14);
+}
+
+.stage[data-parallel] .lane {
+  grid-template-columns: 16px minmax(0, 1fr);
+}
+
+.stage[data-parallel] .laneMsg {
+  grid-column: 1 / -1;
+}
+
+.laneDot {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--c-line);
+  color: var(--on-accent);
+}
+
+.laneName {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.laneMsg {
+  min-width: 0;
+  color: var(--c-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lane[data-state="waiting"] {
+  background: transparent;
+  border-style: dashed;
+}
+
+.lane[data-state="waiting"] .laneName {
+  color: var(--c-muted);
+  font-weight: 500;
+}
+
+.lane[data-state="working"] {
+  border-color: var(--accent-line);
+  background: var(--accent-tint);
+}
+
+.lane[data-state="working"] .laneDot {
+  border-color: var(--accent);
+  background: var(--accent);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.lane[data-state="done"] .laneDot {
+  border-color: var(--ok);
+  background: var(--ok);
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 5px var(--accent-ring);
+  }
+}
+
+/* ---------------------------------------------------------------- risk cards */
+
+.risks {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.risksTitle {
+  margin: 0;
+  font-family: var(--c-serif);
+  font-size: var(--fs-20);
+  font-weight: 600;
+}
+
+.risksCount {
+  margin: 2px 0 10px;
+  color: var(--c-muted);
+  font-size: var(--fs-14);
+}
+
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--r);
+  border: 1px solid var(--c-line);
+  border-left: 4px solid var(--sv);
+  background: var(--c-card);
+  animation: arrive 0.25s ease-out;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-12);
+}
+
+.sev {
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--sv-tint);
+  color: var(--sv-ink);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.origin {
+  color: var(--c-muted);
+  font-size: var(--fs-14);
+}
+
+.cardTitle {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.cardState {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--fs-14);
+  color: var(--c-muted);
+}
+
+.card[data-state="verified"] .cardState {
+  color: var(--ok-ink);
+}
+
+.card[data-state="dropped"] {
+  border-left-color: var(--bad);
+}
+
+.card[data-state="dropped"] .cardTitle {
+  color: var(--c-muted);
+  text-decoration: line-through;
+}
+
+.card[data-state="dropped"] .cardState {
+  color: var(--bad-ink);
+}
+
+.claims {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.claim {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-14);
+  background: var(--ok-tint);
+  color: var(--ok-ink);
+}
+
+.claim[data-verdict="partial"] {
+  background: var(--warn-tint);
+  color: var(--warn-ink);
+}
+
+.claim[data-verdict="dropped"] {
+  background: var(--bad-tint);
+  color: var(--bad-ink);
+}
+
+.cite {
+  font-family: var(--c-mono);
+  overflow-wrap: break-word;
+}
+
+/* a dropped citation names its gate on a line of its own, so the id keeps its width */
+.claim[data-verdict="dropped"] .claimWhy {
+  grid-column: 2 / -1;
+  white-space: normal;
+}
+
+.claimWhy {
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .stage[data-parallel] {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lane[data-state="working"] .laneDot,
+  .card {
+    animation: none;
+  }
+}

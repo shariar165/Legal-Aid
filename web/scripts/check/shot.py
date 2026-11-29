@@ -278,8 +278,21 @@ def _running(tab, ctx):
     """the photo sample pauses for its salary check (up to 10 minutes), so this progress screen holds still"""
     jid = start_job(tab, ctx["photo_sample"])
     tab.goto(f"{ORIGIN}/counsel/{jid}", 1500)
-    return tab.js(drive("await until(() => document.body.innerText.includes('Waiting for the salary figure'), 60000);"
+    return tab.js(drive("await until(() => document.body.innerText.includes('hard to read'), 60000);"
                         + SLEEP.format(500) + "return 'running, paused at the salary check';"))
+
+
+def _live(tab, ctx):
+    """the text sample mid-run (spec 29 step 4.3): lanes lit, risk cards in, verification under way. Needs a slow fake
+    run (backend started with AIN_FAKE_PACE=0.35) or a live one: an unpaced fake run ends before the page loads."""
+    jid = start_job(tab, ctx["sample"])
+    tab.goto(f"{ORIGIN}/counsel/{jid}", 800)
+    # catch it mid-verification: some cards already backed by law, others still "Checking the law…"
+    note = tab.js(drive("await until(() => (document.body.innerText.includes('Checking the law') && document.body.innerText.includes('legal claims checked')) || document.body.innerText.includes('Executive summary'), 60000);"
+                        "return document.body.innerText.includes('Checking the law') ? 'live: ' + (document.querySelector('[aria-live=polite]')?.textContent || '') : '';"))
+    if not note:
+        raise Skip("the run ended before the live view could be seen (start the backend with AIN_FAKE_PACE=0.35)")
+    return note
 
 
 def _plain(path):
@@ -306,6 +319,7 @@ STATES = [
     ("citizen-upload-error", "Citizen · upload error", _upload_error),
     ("counsel-start", "Counsel · start", _plain("/counsel")),
     ("counsel-running", "Counsel · running", _running),
+    ("counsel-live", "Counsel · live run", _live),
     ("desk-bn", "Counsel · Case Desk (bn)", _counsel(desk_lang="bn")),  # the desk opens in English since step 1.2
     ("desk-en", "Counsel · Case Desk (en)", _counsel(desk_lang="en")),
     ("memo", "Counsel · Memo", _counsel("Memo")),

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useMemo, useState, type FormEvent } from "react";
 import { api, type AnalysisResult, type Risk, type Severity } from "@/lib/api";
-import { STEP_ORDER, useAnalysis, type OcrCheck, type StepId } from "@/lib/useAnalysis";
+import { useAnalysis, type OcrCheck } from "@/lib/useAnalysis";
 import { AccountMenu, useMe } from "./Account";
 import { ERRORS, errorDetail } from "@/lib/errors";
 import { CouncilFaces, CouncilPanel, type CouncilNav, type CouncilTarget } from "./Council";
@@ -11,6 +11,7 @@ import { money, SEVERITY_LABEL, SEVERITY_RANK } from "./format";
 import { Icon, type IconName } from "@/components/shared/Icons";
 import { AblationPanel, LedgerPanel, PrivacyPanel, TracePanel } from "./Panels";
 import { RiskCard } from "./RiskCard";
+import { LiveEta, LiveLanes, LiveRisks } from "./LiveRun";
 import { CaseDesk } from "./desk/CaseDesk";
 import styles from "./counsel.module.css";
 import { Logo } from "@/components/brand/Logo";
@@ -18,13 +19,6 @@ import { ThemeToggle } from "@/components/shared/ThemeToggle";
 
 /* Case Desk is the default; the Contract tab folded into its left pane (spec 20). */
 type View = "desk" | "memo" | "council" | "checks";
-
-const STEP_LABEL: Record<StepId, { title: string; detail: string }> = {
-  read: { title: "Reading the document", detail: "Text extraction and clause splitting" },
-  redact: { title: "Hiding personal details", detail: "Names, phone and ID numbers are masked before any AI call" },
-  match: { title: "Finding the applicable law and risks", detail: "Jurisdiction routing, risk analysis and adversarial review" },
-  verify: { title: "Verifying every legal claim", detail: "Four checks against the statute book, then the council vote" },
-};
 
 const SEVERITIES: Severity[] = ["critical", "high", "medium", "low"];
 
@@ -36,7 +30,7 @@ function liveRisks(result: AnalysisResult) {
 export function CounselApp({ jobId }: { jobId: string }) {
   const analysis = useAnalysis(jobId);
   const me = useMe();
-  const { result, status, events, error, stepsDone } = analysis;
+  const { result, status, events, error } = analysis;
   const [view, setView] = useState<View>("desk");
   const [deskClause, setDeskClause] = useState<string | null>(null);
   const [target, setTarget] = useState<CouncilTarget>("all");
@@ -187,8 +181,6 @@ export function CounselApp({ jobId }: { jobId: string }) {
 
       {status !== "error" && !result && (
         <Progress
-          status={status}
-          stepsDone={stepsDone}
           events={events}
           ocrCheck={analysis.ocrCheck}
           confirmed={analysis.confirmed}
@@ -251,21 +243,16 @@ function ViewTab({
 /* ------------------------------------------------------------------ Running */
 
 function Progress({
-  status,
-  stepsDone,
   events,
   ocrCheck,
   confirmed,
   onConfirm,
 }: {
-  status: string;
-  stepsDone: StepId[];
   events: AnalysisResult["trace"];
   ocrCheck: OcrCheck | null;
   confirmed: boolean;
   onConfirm: (value: string) => Promise<void>;
 }) {
-  const current = STEP_ORDER.find((x) => !stepsDone.includes(x));
   const needsCheck = !!ocrCheck && !confirmed;
   return (
     <main className={styles.narrow}>
@@ -273,30 +260,16 @@ function Progress({
         <p className={styles.kicker}>Analysis in progress</p>
         <h1 className={styles.stateTitle}>Reviewing your contract</h1>
         <p className={styles.stateText}>
-          {needsCheck
-            ? "One figure in the photo is hard to read. Please confirm it below; the rest of the review carries on meanwhile."
-            : "This usually takes under a minute. You can keep this tab open."}
+          {needsCheck ? (
+            "One figure in the photo is hard to read. Please confirm it below; the rest of the review carries on meanwhile."
+          ) : (
+            <LiveEta events={events} />
+          )}
         </p>
         {needsCheck && <SalaryCheck check={ocrCheck} onConfirm={onConfirm} />}
-        <div className={styles.progressBar} role="progressbar" aria-label="Analysis progress" aria-valuemin={0} aria-valuemax={STEP_ORDER.length} aria-valuenow={stepsDone.length}>
-          <span style={{ width: `${(100 * stepsDone.length) / STEP_ORDER.length}%` }} />
-        </div>
-        <ol className={styles.stepper}>
-          {STEP_ORDER.map((s, i) => {
-            const state = stepsDone.includes(s) ? "done" : current === s ? "current" : "todo";
-            return (
-              <li key={s} data-state={state} aria-current={state === "current" ? "step" : undefined}>
-                <span className={styles.stepDot} aria-hidden="true">
-                  {state === "done" ? <Icon name="check" size={14} /> : i + 1}
-                </span>
-                <span>
-                  <b>{STEP_LABEL[s].title}</b>
-                  <span>{s === "match" && status === "waiting" && needsCheck ? "Waiting for the salary figure to be confirmed" : STEP_LABEL[s].detail}</span>
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+        {/* spec 29 step 4.3: one lane per agent, lit from the stream, replaces the four-step bar */}
+        <LiveLanes events={events} />
+        <LiveRisks events={events} />
         <details className={styles.more}>
           <summary>
             <Icon name="chevronRight" size={16} className={styles.summaryChevron} />
