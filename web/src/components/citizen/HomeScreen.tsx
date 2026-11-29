@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { api, type Destination, type Sample } from "@/lib/api";
 import { useSession } from "@/lib/useSession";
-import { SPEECH_LANG, STRINGS, type Lang } from "@/lib/citizen/i18n";
+import { SPEECH_LANG, STRINGS, type L10n, type Lang } from "@/lib/citizen/i18n";
 import type { useSpeech } from "@/lib/citizen/useSpeech";
 import { Icon } from "@/components/shared/Icons";
 import { useScreenFocus } from "./useScreenFocus";
@@ -21,7 +21,8 @@ interface Props {
   onLangChange: (lang: Lang) => void;
   /** `destination` is the country code the worker picked (null: detect it); `policy` is the company's own policy, if added */
   onFile: (file: File | null, destination: string | null, policy: File | null) => void;
-  onSample: (sampleId: string) => void;
+  /** the sample's title travels with it, so the analyzing screen names it in the reader's language (spec 29 step 4.4) */
+  onSample: (sampleId: string, title: L10n) => void;
   speech: ReturnType<typeof useSpeech>;
 }
 
@@ -215,7 +216,7 @@ export function HomeScreen({ lang, onLangChange, onFile, onSample, speech }: Pro
             <ul className={styles.sampleList}>
               {samples.map((smp) => (
                 <li key={smp.id}>
-                  <button type="button" className={styles.sampleBtn} onClick={() => onSample(smp.id)}>
+                  <button type="button" className={styles.sampleBtn} onClick={() => onSample(smp.id, smp.title)}>
                     <span className={styles.sampleIcon} data-kind={smp.kind} aria-hidden="true">
                       <Icon name={smp.kind === "image" ? "camera" : "file"} size={24} strokeWidth={1.8} />
                     </span>

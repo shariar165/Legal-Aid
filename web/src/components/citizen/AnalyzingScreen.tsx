@@ -1,8 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { agentBn, isLiveEvent, type TraceEvent } from "@/lib/api";
 import { STEPS } from "@/lib/citizen/analysis";
-import { formatNumber, STRINGS, type Lang } from "@/lib/citizen/i18n";
+import { etaText, LANE_LABEL, liveRun, type LaneId } from "@/lib/liveRun";
+import { formatNumber, STRINGS, type L10n, type Lang } from "@/lib/citizen/i18n";
 import type { useAnalysis } from "@/lib/useAnalysis";
 import { ERROR_UI, ERRORS, errorDetail, type ErrorAction } from "@/lib/errors";
 import { Icon } from "@/components/shared/Icons";
@@ -11,11 +13,25 @@ import styles from "./citizen.module.css";
 
 const T = STRINGS.analyzing;
 
+/** how long "Opening the result…" shows before the result opens by itself (spec 29 step 4.4) */
+const AUTO_OPEN_MS = 1500;
+
+/** one line of the live ticker in the screen's language: the agent's fixed name, never the model's words in Bangla */
+function tickerLine(e: TraceEvent, lang: Lang): { agent: string; text: string } {
+  const base = (e.agent ?? "").split(" · ")[0];
+  const agent = lang === "bn" ? (agentBn(e) ?? LANE_LABEL[base as LaneId]?.bn ?? T.liveLabel.bn) : base;
+  if (isLiveEvent(e, "risk_found")) return { agent, text: `${T.riskFound[lang]}: ${lang === "bn" ? e.data.title_bn || e.message : e.message}` };
+  if (lang === "en") return { agent, text: e.message };
+  return { agent, text: e.type === "agent_done" ? T.agentDone.bn : T.agentWorking.bn };
+}
+
 type OcrState = "pending" | "editing" | "confirmed";
 
 interface Props {
   lang: Lang;
   analysis: ReturnType<typeof useAnalysis>;
+  /** a sample's own title, shown instead of its file name */
+  sampleTitle?: L10n | null;
   onResult: () => void;
   onRetry: () => void;
   /** a new photo taken from the error screen starts a new run (spec 29 step 1.4) */
@@ -24,7 +40,7 @@ interface Props {
   onSample: () => void;
 }
 
-export function AnalyzingScreen({ lang, analysis, onResult, onRetry, onPhoto, onSample }: Props) {
+export function AnalyzingScreen({ lang, analysis, sampleTitle, onResult, onRetry, onPhoto, onSample }: Props) {
   const { stepsDone, ocrCheck, events, status, name, error, deviceOcr } = analysis;
   const [ocr, setOcr] = useState<OcrState>("pending");
   const [value, setValue] = useState<string | null>(null);
@@ -41,6 +57,20 @@ export function AnalyzingScreen({ lang, analysis, onResult, onRetry, onPhoto, on
   const pct = Math.round(((stepIndex + (done ? 0 : deviceOcr !== null ? deviceOcr * 0.9 : 0.5)) / STEPS.length) * 100);
   const shown = value ?? ocrCheck?.value ?? "";
   const canContinue = done && (!ocrCheck || ocr === "confirmed");
+  const run = useMemo(() => liveRun(events), [events]);
+  const eta = etaText(run.etaSeconds);
+
+  // the result opens by itself once it is ready, unless the salary still waits for the worker: one tap fewer
+  const opening = canContinue;
+  const openResult = useRef(onResult); // the parent passes a new function on each render: the timer must not restart
+  useEffect(() => {
+    openResult.current = onResult;
+  }, [onResult]);
+  useEffect(() => {
+    if (!canContinue) return;
+    const t = setTimeout(() => openResult.current(), AUTO_OPEN_MS);
+    return () => clearTimeout(t);
+  }, [canContinue]);
 
   // the latest progress line from the agents working on the current step
   const runningAgents = STEPS[Math.min(stepIndex, STEPS.length - 1)].agents;
@@ -132,8 +162,10 @@ export function AnalyzingScreen({ lang, analysis, onResult, onRetry, onPhoto, on
           <h1 ref={heading} tabIndex={-1} className={styles.h2}>
             {done ? T.titleDone[lang] : T.title[lang]}
           </h1>
-          <span className={styles.subtle}>{done ? T.etaDone[lang] : T.eta[lang]}</span>
-          {name && <span className={styles.fileName}>{name}</span>}
+          <span className={styles.subtle} aria-live="polite">
+            {opening ? T.opening[lang] : done ? T.etaDone[lang] : (eta?.[lang] ?? T.eta[lang])}
+          </span>
+          {(sampleTitle || name) && <span className={styles.fileName}>{sampleTitle ? sampleTitle[lang] : name}</span>}
         </div>
 
         <div
@@ -172,10 +204,20 @@ export function AnalyzingScreen({ lang, analysis, onResult, onRetry, onPhoto, on
           </p>
         )}
 
+        {!done && run.wage && (
+          <p className={styles.earlyMoney}>
+            {T.takeHome[lang]}{" "}
+            <b>
+              {run.wage.currency} {formatNumber(Math.round(run.wage.net), lang)}
+            </b>{" "}
+            · {T.lawChecking[lang]}
+          </p>
+        )}
+
         {!done && latest && (
           <p className={styles.liveFeed} aria-live="polite">
             <span className={styles.liveDot} aria-hidden="true" />
-            <span className={styles.liveAgent}>{latest.agent}</span> {latest.message}
+            <span className={styles.liveAgent}>{tickerLine(latest, lang).agent}</span> {tickerLine(latest, lang).text}
           </p>
         )}
 

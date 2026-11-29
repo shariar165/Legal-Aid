@@ -226,6 +226,23 @@ def _salary_check(tab, ctx):
       return document.getElementById('ocr-title').textContent;"""))
 
 
+def _analyzing(tab, ctx):
+    """the Bangla analyzing screen mid-run (spec 29 step 4.4): the take-home pay is in, the law checks are not. Needs a
+    slow fake run (AIN_FAKE_PACE=0.35) or a live one. The note lists any Latin words left on the screen."""
+    tab.goto(ORIGIN + "/", 2000)
+    note = tab.js(drive(f"""
+      const btns = await until(() => {{ const l = [...document.querySelectorAll('button')].filter(b => b.className.includes('sampleBtn')); return l.length ? l : null; }});
+      btns[{ctx['sample_index']}].click();
+      await until(() => document.body.innerText.includes('আপনার হাতে আসবে') || document.querySelector('[class*=resultScroll]'), 60000);
+      {SLEEP.format(1500)} {citizen_js.GROW}
+      if (!document.body.innerText.includes('আপনার হাতে আসবে')) return '';
+      const words = (document.querySelector('[class*=analyzingBody]')?.innerText.match(/[A-Za-z]{{2,}}/g) || []).filter(w => w !== 'RM');
+      return 'analyzing (bn); Latin words: ' + (words.length ? [...new Set(words)].join(' ') : 'none');"""))
+    if not note:
+        raise Skip("the run ended before the analyzing screen could be seen (start the backend with AIN_FAKE_PACE=0.35)")
+    return note
+
+
 def _promise_form(tab, ctx):
     """the "what did the agent tell you?" form, opened (a sample with promises shows "change answers" instead)"""
     tab.goto(f"{ORIGIN}/r/{ctx['job']}", 2500)
@@ -312,6 +329,7 @@ def _login(tab, ctx):
 STATES = [
     ("citizen-home", "Citizen · home", _plain("/")),
     ("citizen-salary-check", "Citizen · salary check (photo OCR confirm)", _salary_check),
+    ("citizen-analyzing", "Citizen · analyzing (bn, mid-run)", _analyzing),
     ("citizen-promise-form", "Citizen · promise form", _promise_form),
     ("citizen-result-bn", "Citizen · result (bn)", _citizen_result("bn")),
     ("citizen-result-en", "Citizen · result (en)", _citizen_result("en")),

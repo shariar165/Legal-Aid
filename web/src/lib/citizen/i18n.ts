@@ -59,7 +59,14 @@ export const STRINGS = {
   analyzing: {
     title: { bn: "আপনার চুক্তি পড়া হচ্ছে…", en: "Reading your contract…" },
     titleDone: { bn: "আপনার চুক্তি পড়া শেষ", en: "Your contract has been read" },
-    eta: { bn: "এক মিনিটের মতো লাগবে।", en: "This takes about a minute." },
+    // spec 29 step 4.4: honest about free models; the live estimate replaces it once the law checks start
+    eta: { bn: "বিনা খরচের মডেলে কয়েক মিনিট লাগতে পারে।", en: "On free models this can take a few minutes." },
+    opening: { bn: "ফলাফল খুলছে…", en: "Opening the result…" },
+    takeHome: { bn: "আপনার হাতে আসবে", en: "You will take home" },
+    lawChecking: { bn: "আইন যাচাই চলছে", en: "checking the law" },
+    agentWorking: { bn: "কাজ করছে…", en: "working…" },
+    agentDone: { bn: "শেষ হয়েছে", en: "done" },
+    riskFound: { bn: "ঝুঁকি পাওয়া গেছে", en: "Risk found" },
     etaDone: { bn: "ফলাফল দেখতে নিচের বোতামে চাপ দিন।", en: "Press the button below to see the result." },
     progressLabel: { bn: "বিশ্লেষণের অগ্রগতি", en: "Analysis progress" },
     ocrTitle: { bn: "এই লেখাটি দেখে নিন", en: "Please check this" },

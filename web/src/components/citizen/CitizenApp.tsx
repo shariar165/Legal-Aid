@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { STRINGS, type Lang } from "@/lib/citizen/i18n";
+import { STRINGS, type L10n, type Lang } from "@/lib/citizen/i18n";
 import { CITIZEN_LANG_KEY, usePref } from "@/lib/prefs";
 import { useSpeech } from "@/lib/citizen/useSpeech";
 import { useAnalysis } from "@/lib/useAnalysis";
@@ -24,10 +24,11 @@ export function CitizenApp({ jobId }: { jobId?: string }) {
   // Bangla on a first visit; a choice of English is remembered on this device (spec 29 step 1.2)
   const [lang, setLang] = usePref<Lang>(CITIZEN_LANG_KEY, LANGS, "bn");
   const [screen, setScreen] = useState<Screen>(jobId ? "analyzing" : "home");
+  const [sampleTitle, setSampleTitle] = useState<L10n | null>(null);
   const speech = useSpeech();
   const { stop } = speech;
   const analysis = useAnalysis(jobId);
-  // a finished result opened from its link shows at once; a run started here waits for "See result"
+  // a finished result opened from its link shows at once; a run started here opens it after "Opening the result…"
   const openedFromLink = useRef(Boolean(jobId));
 
   useEffect(() => {
@@ -53,6 +54,7 @@ export function CitizenApp({ jobId }: { jobId?: string }) {
 
   const run = (input: Parameters<typeof analysis.start>[0]) => {
     openedFromLink.current = false;
+    if ("file" in input) setSampleTitle(null);
     go("analyzing");
     void analysis.start(input).then((id) => id && showUrl(resultPath(id, "sampleId" in input ? input.sampleId : undefined)));
   };
@@ -103,13 +105,17 @@ export function CitizenApp({ jobId }: { jobId?: string }) {
             if (!file) return;
             run({ file, destination, policy });
           }}
-          onSample={(sampleId) => run({ sampleId })}
+          onSample={(sampleId, title) => {
+            setSampleTitle(title);
+            run({ sampleId });
+          }}
         />
       )}
       {screen === "analyzing" && (
         <AnalyzingScreen
           lang={lang}
           analysis={analysis}
+          sampleTitle={sampleTitle}
           onResult={() => go("result")}
           onRetry={home}
           onPhoto={(file) => run({ file })}

@@ -279,6 +279,11 @@
   overflow-wrap: anywhere;
 }
 
+/* a sample now shows its Bangla title here (spec 29 step 4.4): Bangla body text is at least 16 px */
+.fileName:lang(bn) {
+  font-size: var(--fs-16);
+}
+
 .track {
   height: 10px;
   border-radius: var(--r-sm);
@@ -911,6 +916,26 @@
 .liveAgent {
   font-weight: 700;
   color: var(--ink-2);
+}
+
+/* the ticker is Bangla now (spec 29 step 4.4), and Citizen's Bangla body text is at least 16 px (step 3.6) */
+.liveFeed:lang(bn) {
+  font-size: var(--fs-16);
+}
+
+/* the take-home pay, shown as soon as the calculator has it, before the law checks end */
+.earlyMoney {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--r);
+  background: var(--accent-tint);
+  border: 1px solid var(--accent-line);
+  font-size: var(--fs-16);
+  line-height: 1.5;
+}
+
+.earlyMoney b {
+  font-size: var(--fs-20);
 }
 
 @keyframes livePulse {
