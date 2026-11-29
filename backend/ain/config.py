@@ -151,6 +151,11 @@ def ledger_enabled() -> bool:
     return bool((_raw().get("ledger") or {}).get("enabled"))
 
 
+def overlap_verify() -> bool:
+    """`pipeline.overlap_verify`: start verifying the playbook's claims before the Adversary has finished (spec 29 step 4.2)."""
+    return bool((_raw().get("pipeline") or {}).get("overlap_verify"))
+
+
 def ocr_confirm_floor(engine: str | None) -> float:
     """Salary confidence under which the worker confirms the figure, per OCR engine (spec 28); 0.9 if unlisted."""
     floors = ((_raw().get("ocr") or {}).get("confirm_floor") or {})

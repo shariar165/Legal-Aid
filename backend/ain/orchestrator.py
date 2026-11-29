@@ -273,50 +273,10 @@ async def _run(
     for r in fact_risks:
         _risk_found(job, "Risk Analyst", r)
     job.say("agent_done", "Risk Analyst", f"{len(text_risks) + len(fact_risks)} playbook risks")
-    adv_risks, adv_claims, rejected = await adversary.run(
-        llm, corpus, doc.clauses, facts, route, text_risks + fact_risks, red_text, doc.text, start=100, emit=job.emit
-    )
-    # renumber adversary risks to follow the playbook ones
-    n = len(text_risks) + len(fact_risks)
-    for r in adv_risks:
-        n += 1
-        old = r.id
-        r.id = f"R{n}"
-        r.claim_ids = [cid.replace(f"{old}.", f"{r.id}.", 1) for cid in r.claim_ids]
-        for c in adv_claims:
-            if c.risk_id == old:
-                c.risk_id = r.id
-                c.id = c.id.replace(f"{old}.", f"{r.id}.", 1)
-        _risk_found(job, "Adversarial Counsel", r)
-    for rj in rejected:
-        job.say("citation_rejected", "Adversarial Counsel", f"{rj['citation_id']}: {rj['reason']}", **rj)
-    job.say("agent_done", "Adversarial Counsel", f"{len(adv_risks)} additional risks")
-
-    pol_risks, pol_claims = [], []
-    if policy_secs:
-        job.say("agent_start", "Policy Check", "Comparing the contract with the employer's own policy")
-        pol_risks, pol_claims = await policy_check.run(llm, doc.clauses, policy_secs, red_text, start=n + 1, source_label="own policy (uploaded)")
-        for r in pol_risks:
-            _risk_found(job, "Policy Check", r)
-        job.say("agent_done", "Policy Check", f"{len(pol_risks)} contradiction(s) with the employer's policy")
-    if company_secs:
-        job.say("agent_start", "Policy Check", f"Comparing the contract with {company.name}'s published policy")
-        co_risks, co_claims = await policy_check.run(llm, doc.clauses, company_secs, red_text, start=n + 1 + len(pol_risks), source_label=company.source_label)
-        for r in co_risks:
-            _risk_found(job, "Policy Check", r)
-        job.say("agent_done", "Policy Check", f"{len(co_risks)} contradiction(s) with {company.name}'s published policy")
-        pol_risks, pol_claims = pol_risks + co_risks, pol_claims + co_claims
-    job.say("step", None, "match", step="match")
-
-    risks = text_risks + fact_risks + adv_risks + pol_risks
-    claims: list[Claim] = text_claims + fact_claims + adv_claims + pol_claims
     proc_claims = [
         Claim(id=f"P{i + 1}", risk_id="P", proposition=prop, citation_id=cid, quote=q, origin="drafter")
         for pack, items in PROCEDURAL.items() if pack in route.pack_ids for i, (cid, prop, q) in enumerate(items)
     ]
-
-    # 5. verification ----------------------------------------------------------------
-    job.say("agent_start", "Citation Verifier", f"Checking {len(claims) + len(proc_claims)} legal claims through 4 gates")
 
     def on_verified(v: Verification) -> None:
         kind = {"verified": "claim_verified", "partial": "claim_partial", "dropped": "claim_dropped"}[v.verdict]
@@ -328,8 +288,70 @@ async def _run(
             msg += " · same family (fallback): " + " & ".join(b.same_family) if b.same_family else ""
             job.say("bench_ruling", "Virtual Bench", msg, claim_id=v.claim.id, human_review=b.human_review, same_family=b.same_family)
 
-    ledger = await verifier.verify_all(llm, corpus, route, risks, claims, on_result=on_verified)
-    proc_ledger = await verifier.verify_all(llm, corpus, route, [], proc_claims)
+    # 5a. with pipeline.overlap_verify, the playbook's claims go through the gates while the Adversary works (spec 29
+    # step 4.2). The Adversary runs on the `reasoner` model and the gates on `judge` and the bench, so they draw on
+    # separate per-model budgets. Each claim's prompts are the same, so no cache key moves; both join before the Critic.
+    early = early_proc = None
+    if config.overlap_verify():
+        n_early = len(text_claims) + len(fact_claims) + len(proc_claims)
+        job.say("agent_start", "Citation Verifier", f"Checking the playbook's {n_early} legal claims through 4 gates while the Adversary works")
+        early = asyncio.create_task(verifier.verify_all(llm, corpus, route, text_risks + fact_risks, text_claims + fact_claims, on_result=on_verified))
+        early_proc = asyncio.create_task(verifier.verify_all(llm, corpus, route, [], proc_claims))
+    try:
+        adv_risks, adv_claims, rejected = await adversary.run(
+            llm, corpus, doc.clauses, facts, route, text_risks + fact_risks, red_text, doc.text, start=100, emit=job.emit
+        )
+        # renumber adversary risks to follow the playbook ones
+        n = len(text_risks) + len(fact_risks)
+        for r in adv_risks:
+            n += 1
+            old = r.id
+            r.id = f"R{n}"
+            r.claim_ids = [cid.replace(f"{old}.", f"{r.id}.", 1) for cid in r.claim_ids]
+            for c in adv_claims:
+                if c.risk_id == old:
+                    c.risk_id = r.id
+                    c.id = c.id.replace(f"{old}.", f"{r.id}.", 1)
+            _risk_found(job, "Adversarial Counsel", r)
+        for rj in rejected:
+            job.say("citation_rejected", "Adversarial Counsel", f"{rj['citation_id']}: {rj['reason']}", **rj)
+        job.say("agent_done", "Adversarial Counsel", f"{len(adv_risks)} additional risks")
+
+        pol_risks, pol_claims = [], []
+        if policy_secs:
+            job.say("agent_start", "Policy Check", "Comparing the contract with the employer's own policy")
+            pol_risks, pol_claims = await policy_check.run(llm, doc.clauses, policy_secs, red_text, start=n + 1, source_label="own policy (uploaded)")
+            for r in pol_risks:
+                _risk_found(job, "Policy Check", r)
+            job.say("agent_done", "Policy Check", f"{len(pol_risks)} contradiction(s) with the employer's policy")
+        if company_secs:
+            job.say("agent_start", "Policy Check", f"Comparing the contract with {company.name}'s published policy")
+            co_risks, co_claims = await policy_check.run(llm, doc.clauses, company_secs, red_text, start=n + 1 + len(pol_risks), source_label=company.source_label)
+            for r in co_risks:
+                _risk_found(job, "Policy Check", r)
+            job.say("agent_done", "Policy Check", f"{len(co_risks)} contradiction(s) with {company.name}'s published policy")
+            pol_risks, pol_claims = pol_risks + co_risks, pol_claims + co_claims
+    except BaseException:
+        for t in (early, early_proc):
+            if t is not None:
+                t.cancel()
+        raise
+    job.say("step", None, "match", step="match")
+
+    risks = text_risks + fact_risks + adv_risks + pol_risks
+    claims: list[Claim] = text_claims + fact_claims + adv_claims + pol_claims
+
+    # 5. verification ----------------------------------------------------------------
+    if early is None:
+        job.say("agent_start", "Citation Verifier", f"Checking {len(claims) + len(proc_claims)} legal claims through 4 gates")
+        ledger = await verifier.verify_all(llm, corpus, route, risks, claims, on_result=on_verified)
+        proc_ledger = await verifier.verify_all(llm, corpus, route, [], proc_claims)
+    else:
+        late_claims = adv_claims + pol_claims
+        job.say("agent_progress", "Citation Verifier", f"Checking {len(late_claims)} more legal claims from the Adversary and the policy check")
+        late = await verifier.verify_all(llm, corpus, route, adv_risks + pol_risks, late_claims, on_result=on_verified)
+        ledger = await early + late  # the same order as without the overlap: playbook, Adversary, policy
+        proc_ledger = await early_proc
     job.say("agent_done", "Citation Verifier", f"{sum(v.verdict == 'verified' for v in ledger)} verified · {sum(v.verdict == 'partial' for v in ledger)} partial · {sum(v.verdict == 'dropped' for v in ledger)} dropped")
 
     job.say("agent_start", "Critic", "Re-checking dropped claims and enforcing citation rules")
