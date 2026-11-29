@@ -19,7 +19,7 @@ PACK_LABELS = {
     "bd_labour": "Bangladesh Labour Act 2006 (as amended 2026)",
     "bd_epz": "Bangladesh EPZ Labour Act 2019",
     "bd_migration": "Overseas Employment & Migrants Act 2013 · Trafficking Act 2026",
-    "ilo": "ILO Conventions C29 · C95 · C181",
+    "ilo": "ILO C29 · Protocol P29 · C95 · C181 · UN Migrant Workers Convention",
     "bd_fx": "FER Act 1947 · Bangladesh Bank GFET 2018",
     "eu_dd": "EU CSDDD (Directive 2024/1760)",
     "bd_data": "Personal Data Protection Act 2026",
@@ -51,7 +51,7 @@ def decide(facts: DocFacts, text_lower: str) -> RouteDecision:
     abroad = facts.destination_country and facts.destination_country != "Bangladesh"
     if abroad or "recruiting agency" in text_lower or "রিক্রুটিং" in text_lower:
         add("bd_migration", f"Overseas employment of a Bangladeshi worker{' in ' + facts.destination_country if abroad else ''} through a recruiting agency.")
-        add("ilo", "International labour standards on forced labour, wage protection and recruitment fees.")
+        add("ilo", "International labour standards on forced labour, wage protection, recruitment fees and migrant workers' documents.")
         add("std_recruitment", "Voluntary fair-recruitment standards that many foreign employers and buyers have signed up to.")
     country = countries.by_name(facts.destination_country)
     if country:

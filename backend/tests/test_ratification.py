@@ -1,6 +1,7 @@
 """Who is bound by an international instrument (spec 29 step 2.1)."""
 
 import io
+from datetime import date
 
 import pytest
 from docx import Document as Docx
@@ -15,10 +16,10 @@ MY = "migrant_my_contract.txt"
 def test_every_ilo_convention_in_the_corpus_has_a_row_for_bangladesh_and_every_destination(corpus):
     codes = ["BD"] + [c.code for c in countries.load_countries()]
     instruments = {ratification.instrument(s.act_key) for s in corpus.sections if s.kind == "law"} - {None}
-    assert instruments  # C029, C095, C181
+    assert {"C029", "C095", "C181", "P029", "ICRMW"} <= instruments
     for inst in instruments:
         rows = ratification.table()[inst]
-        assert rows["url"].startswith("https://normlex.ilo.org/") and rows["checked"]
+        assert rows["url"].startswith(("https://normlex.ilo.org/", "https://treaties.un.org/")) and rows["checked"]
         for code in codes:
             row = rows["countries"][code]
             assert isinstance(row["ratified"], bool)
@@ -33,6 +34,34 @@ def test_a_ratified_and_an_unratified_instrument():
     assert "not ratified by bangladesh or malaysia" in c181.note.en.lower() and "persuasive" in c181.note.en
     c095 = ratification.status("ILO-C095", ["BD", "MY"])
     assert c095.note.en == "Ratified by Malaysia; not by Bangladesh." and not c095.persuasive
+
+
+def test_the_protocol_and_the_un_convention_bind_bangladesh():
+    # spec 29 step 2.4: the binding anchors for recruitment fees and passports
+    for key in ("ILO-P029", "UN-ICRMW-1990"):
+        r = ratification.status(key, ["BD", "MY"])
+        assert r.parties[0].ratified and not r.persuasive
+    assert ratification.status("UN-ICRMW-1990", ["BD", "MY"]).note.en == "Ratified by Bangladesh; not by Malaysia."
+
+
+def test_ratified_but_not_yet_in_force_is_not_binding_yet():
+    before, after = date(2026, 11, 29), date(2027, 1, 15)
+    ae = ratification.status("ILO-P029", ["AE"], today=before)
+    assert ae.persuasive and not ae.parties[0].ratified and ae.parties[0].in_force == "15 Jan 2027"
+    assert "ratified it on 15 Jan 2026; it is binding there only from 15 Jan 2027" in ae.note.en
+    assert "Not ratified" not in ae.note.en  # it was ratified
+    assert ratification.status("ILO-P029", ["BD", "AE"], today=after).note.en == "Ratified by Bangladesh and United Arab Emirates."
+
+
+async def test_no_risk_rests_only_on_an_instrument_neither_party_ratified(docs, corpus):
+    """spec 29 step 2.4, "Done when": a risk resting on law has national law or a binding instrument behind it."""
+    for name in ("migrant_my_contract.txt", "migrant_sa_contract.txt", "rmg_dhaka_epz.txt"):
+        r = await run_pipeline(new_job(name), (docs / name).read_bytes(), name, "sample", "fake")
+        for risk in r.risks:
+            laws = [v.claim.citation_id for v in r.ledger if v.claim.risk_id == risk.id and v.verdict in ("verified", "partial")
+                    and corpus.get(v.claim.citation_id).kind == "law"]
+            binding = [c for c in laws if c not in r.ratification or not r.ratification[c].persuasive]
+            assert binding or not laws, f"{name} {risk.id}: rests only on {laws}"
 
 
 def test_national_law_and_supervisory_comments_have_no_ratification():

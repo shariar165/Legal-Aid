@@ -147,6 +147,21 @@ SPECS = [
          year=1997, section="7", heading="No fees or costs to workers", file="lk_c181.pdf",
          start="Article 7 1. Private employment agencies", end="Article 8", url=NORMLEX.format(code="C181"),
          via="https://lankalaw.net/wp-content/uploads/2024/12/C181-Private-Employment-Agencies-Convention-1997.pdf", packs=["ilo"]),
+    # added 2026-11-29 (spec 29 step 2.4): instruments Bangladesh has ratified, so the recruitment-fee and passport
+    # risks rest on binding law first (C181 binds neither Bangladesh nor any destination)
+    dict(citation_id="ILO-P029-a2", jurisdiction="INTL", act_key="ILO-P029", act="Protocol of 2014 to the Forced Labour Convention, 1930",
+         year=2014, section="2", heading="Measures to prevent forced labour, including in recruitment", file="ilo_p029_ukts.pdf",
+         start="ARTICLE 2 The measures to be taken for the prevention", end=" ARTICLE 3 Each Member",
+         url="https://normlex.ilo.org/dyn/nrmlx_en/f?p=NORMLEXPUB:12100:0::NO::P12100_ILO_CODE:P029",
+         via="https://assets.publishing.service.gov.uk/media/67e6c6434a226ab6c41b2052/TS_17.2025_Protocol_Forced_Labour_Convention.pdf",
+         packs=["ilo"], note="Text as published in UK Treaty Series No. 17 (2025); the ILO adopted it on 11 June 2014."),
+    dict(citation_id="UN-ICRMW-1990-a21", jurisdiction="INTL", act_key="UN-ICRMW-1990",
+         act="International Convention on the Protection of the Rights of All Migrant Workers and Members of Their Families (1990)",
+         year=1990, section="21", heading="No confiscation of identity documents", file="un_icrmw_untc.pdf",
+         start="Article 21 It shall be unlawful for anyone", end=" Article 22 1. Migrant workers",
+         url="https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=IV-13&chapter=4&clang=_en",
+         via="https://treaties.un.org/doc/Treaties/1990/12/19901218%2008-12%20AM/Ch_IV_13p.pdf",
+         packs=["ilo"], note="Certified true copy held by the UN Secretary-General as depositary."),
     # --- Malaysia ------------------------------------------------------------------------
     dict(citation_id="MY-EA-1955-s24", jurisdiction="MY", act_key="MY-EA-1955", act="Employment Act 1955 (Act 265), Malaysia",
          year=1955, section="24", heading="Lawful deductions", file="my_ea_mohr.pdf",
