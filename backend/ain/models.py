@@ -54,16 +54,17 @@ class Section(BaseModel):
 class PartyRatification(BaseModel):
     country: str  # BD, MY, SA…
     name: L10n
-    ratified: bool
-    date: str | None = None  # as NORMLEX gives it
+    ratified: bool  # bound today: ratified, and in force for that country
+    date: str | None = None  # the ratification date, as NORMLEX / the UN Treaty Collection gives it
+    in_force: str | None = None  # ratified, but binding only from this later date (P029 for the UAE)
 
 
 class Ratification(BaseModel):
     """Whether Bangladesh and the destination are bound by an international instrument (corpus/ratifications.yaml)."""
 
-    instrument: str  # C181
+    instrument: str  # C181, P029, ICRMW
     title: str
-    url: str  # the NORMLEX ratification page
+    url: str  # the NORMLEX (or UN Treaty Collection) ratification page
     parties: list[PartyRatification]
     persuasive: bool  # neither party ratified it: an international standard, not binding law here
     note: L10n  # "Ratified by Bangladesh; not by Malaysia."

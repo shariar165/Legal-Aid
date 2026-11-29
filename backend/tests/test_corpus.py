@@ -92,3 +92,15 @@ def test_every_act_has_a_short_desk_label_whose_number_is_the_corpus_record(corp
     oema = corpus.get("BD-OEMA-2013-s31")
     assert short_label(oema).en == "OEMA 2013 · s.31"
     assert short_label(oema).bn == "অভিবাসী আইন ২০১৩ · ধারা " + "31".translate(EN_TO_BN_DIGITS)
+
+
+def test_csddd_says_it_binds_no_one_yet_and_only_very_large_companies(corpus):
+    """spec 29 step 2.5: Art. 10 is cut from the consolidated text after Omnibus I (Directive (EU) 2026/470)."""
+    from ain.agents.verifier import gate_currency
+
+    sec = corpus.get("EU-CSDDD-2024-a10")
+    assert sec.source.endswith("02024L1760-20260318") and "provide targeted and proportionate support to an SME" in sec.text
+    g4 = gate_currency(sec)
+    assert g4.status == "warn"
+    for fact in ("2026/470", "26 July 2028", "26 July 2029", "5,000 employees", "EUR 1.5 billion"):
+        assert fact in g4.detail

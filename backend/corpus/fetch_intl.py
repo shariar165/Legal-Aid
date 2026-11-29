@@ -12,10 +12,14 @@ SOURCES = {
     "lk_c029.pdf": ("https://lankalaw.net/wp-content/uploads/2024/12/C29-Forced-Labour-Convention-1930.pdf", None),
     "lk_c095.pdf": ("https://lankalaw.net/wp-content/uploads/2024/12/C95-Protection-of-Wages-Convention-1949.pdf", None),
     "lk_c181.pdf": ("https://lankalaw.net/wp-content/uploads/2024/12/C181-Private-Employment-Agencies-Convention-1997.pdf", None),
+    # Protocol of 2014 to C29, as laid before the UK Parliament (Treaty Series No. 17 (2025)); NORMLEX blocks bots
+    "ilo_p029_ukts.pdf": ("https://assets.publishing.service.gov.uk/media/67e6c6434a226ab6c41b2052/TS_17.2025_Protocol_Forced_Labour_Convention.pdf", None),
+    # UN Migrant Workers Convention: the depositary's certified true copy (UN Treaty Collection); OHCHR refuses scripts
+    "un_icrmw_untc.pdf": ("https://treaties.un.org/doc/Treaties/1990/12/19901218%2008-12%20AM/Ch_IV_13p.pdf", None),
     "my_ea_mohr.pdf": ("https://jtksm.mohr.gov.my/sites/default/files/2023-11/Akta%20Kerja%201955%20(Akta%20265).pdf", None),
     "pua376.pdf": ("https://amcham.com.my/wp-content/uploads/PUA-376.pdf", None),
     # CELLAR content negotiation returns the official XHTML (EUR-Lex itself is bot-protected).
-    "cellar_32024L1760.xhtml": ("http://publications.europa.eu/resource/celex/32024L1760", "application/xhtml+xml"),
+    "cellar_02024L1760-20260318.xhtml": ("http://publications.europa.eu/resource/celex/02024L1760-20260318", "application/xhtml+xml"),
     "cellar_32016R0679.xhtml": ("http://publications.europa.eu/resource/celex/32016R0679", "application/xhtml+xml"),
     "gfet2018.pdf": ("https://bepza.gov.bd/public/storage/upload/content-file/GFET-2018.pdf", None),
     "fe_circ_2020_13.pdf": ("https://cdn5.ogrlegal.com/files/forex/fepd/mar192020fepd13e.pdf", None),
@@ -52,9 +56,18 @@ SOURCES = {
     ),
 }
 
+# Official files a portal serves only to a person in a browser: download them by hand into corpus/raw/ under this name.
+MANUAL = {
+    # AGC Laws of Malaysia, principal acts list, row "Passports Act 1966", English PDF "Act 150 Reprint 2006"
+    "my_passports_agc.pdf": "https://lom.agc.gov.my/principal.php?type=updated",
+}
+
 
 def main() -> None:
     RAW.mkdir(parents=True, exist_ok=True)
+    for name, page in MANUAL.items():
+        dest = RAW / name
+        print(f"cached  {name}" if dest.exists() and dest.stat().st_size > 1000 else f"MANUAL  {name}: download it from {page}")
     for name, (url, accept) in SOURCES.items():
         dest = RAW / name
         if dest.exists() and dest.stat().st_size > 1000:

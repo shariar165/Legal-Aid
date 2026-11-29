@@ -22,6 +22,9 @@
     - citation_id: BD-OEMA-2013-s31
       proposition: Under the Overseas Employment and Migrants Act 2013 s.31(গ), withholding a migrant worker's passport, visa or migration documents without lawful reason is an offence punishable with up to 5 years' imprisonment and a fine of not less than Tk 1 lakh.
       quote: কোন অভিবাসী কর্মীর পাসপোর্ট, ভিসা বা অভিবাসন সংক্রান্ত কাগজপত্র বৈধ কারণ ব্যতীত আটকাইয়া রাখিলে
+    - citation_id: UN-ICRMW-1990-a21
+      proposition: Under the UN Migrant Workers Convention (1990) Art. 21, it is unlawful for anyone other than a public official duly authorized by law to confiscate or destroy a migrant worker's identity documents or work permits, and a migrant worker's passport may never be destroyed.
+      quote: It shall be unlawful for anyone, other than a public official duly authorized by law, to confiscate, destroy or attempt to destroy identity documents
     - citation_id: ILO-C029-a2
       proposition: ILO Convention 29 Art. 2 defines forced or compulsory labour as all work or service exacted from a person under the menace of any penalty and for which the person has not offered himself voluntarily.
       quote: all work or service which is exacted from any person under the menace of any penalty and for which the said person has not offered himself voluntarily
@@ -39,6 +42,9 @@
         proposition: Under Singapore's Passports Act 2007 s.47(5), a person who has or retains possession or control in Singapore of a foreign travel document, knowing that it was not issued to them, commits an offence punishable with a fine of up to $10,000, imprisonment of up to 10 years, or both.
         quote: a person has or retains possession or control in Singapore of a foreign travel document
     my_employment:
+      - citation_id: MY-PA-1966-s12
+        proposition: Under Malaysia's Passports Act 1966 s.12(1)(f), a person who, without lawful authority, has in his possession a passport issued for the use of some other person commits an offence punishable with a fine of up to ten thousand ringgit, imprisonment of up to five years, or both.
+        quote: without lawful authority, has in his possession any passport or internal travel document issued for the use of some person other than himself
       - citation_id: MY-EA-1955-s90B
         proposition: Under the Malaysian Employment Act 1955 s.90B, an employer who threatens, deceives or forces an employee to work and prevents the employee from leaving the place where the work is done commits an offence, punishable with a fine of up to RM100,000, imprisonment of up to two years, or both.
         quote: prevents that employee from proceeding beyond the place or area where such activity, service or work is done
@@ -63,6 +69,9 @@
     regex: ['(recruit|agency|visa|processing|placement|levy).{0,80}(cost|fee|charge|expense).{0,120}(deduct|salary|wage)', 'deduct.{0,120}(recruit|agency|visa)', 'নিয়োগ.{0,40}খরচ']
   question: Does the clause make the worker pay recruitment, visa or agency costs (directly or by deduction from wages)?
   anchors:
+    - citation_id: ILO-P029-a2
+      proposition: Under the 2014 Protocol to the ILO Forced Labour Convention, Art. 2(d), the measures to prevent forced or compulsory labour shall include protecting persons, particularly migrant workers, from possible abusive and fraudulent practices during the recruitment and placement process.
+      quote: protecting persons, particularly migrant workers, from possible abusive and fraudulent practices during the recruitment and placement process
     - citation_id: ILO-C181-a7
       proposition: Under ILO Convention 181 Art. 7(1), private employment agencies shall not charge, directly or indirectly, in whole or in part, any fees or costs to workers.
       quote: Private employment agencies shall not charge directly or indirectly, in whole or in part, any fees or costs to workers.
@@ -520,7 +529,7 @@
     - citation_id: EU-CSDDD-2024-a10
       proposition: Under CSDDD Art. 10(2)(e), in-scope companies are required, where relevant, to provide targeted and proportionate support to an SME business partner, including financial support where compliance with the code of conduct would jeopardise the SME's viability.
       quote: provide targeted and proportionate support to an SME which is a business partner of the company
-  why_non_obvious: The directive the buyer invokes itself expects support for SME suppliers; a blanket cost-shift is a negotiation lever the supplier usually misses.
+  why_non_obvious: "The directive the buyer invokes itself expects support for SME suppliers; a blanket cost-shift is a negotiation lever the supplier usually misses. The duty does not apply yet: after Omnibus I, Member States apply the directive only from 26 July 2029, and then only to very large buyers (over 5,000 employees and EUR 1.5 billion in turnover). Until then Art. 10(2)(e) is a point to negotiate with, not a legal duty."
   citizen_line: {bn: "ক্রেতার নিরীক্ষার সব খরচ কারখানার ওপর চাপানো হয়েছে।", en: "All of the buyer's audit costs are pushed onto the factory."}
   action: {bn: "খরচ ভাগাভাগির শর্ত চান।", en: "Ask for a cost-sharing clause."}
   mitigation: "The Buyer shall bear or share the reasonable costs of audits and remediation and provide capacity-building support, consistent with Article 10(2)(e) of Directive (EU) 2024/1760."

@@ -1,8 +1,11 @@
-# Ratifications of the ILO conventions in the corpus, for Bangladesh and every destination in ain/countries.yaml.
-# A fact table, not statute text (spec 29 step 2.1): read from each convention's NORMLEX "Ratifications of ..." page.
-# NORMLEX refuses automated fetches, so the pages were read in a browser on the date `checked`.
-# A country absent from a page's list has not ratified: ratified: false, no date. Dates are as NORMLEX gives them;
-# every ratification below was "In Force" with no note. tests/test_ratification.py checks that the table is complete.
+# Ratifications of the international instruments in the corpus (ILO conventions and protocol, the UN Migrant Workers
+# Convention), for Bangladesh and every destination in ain/countries.yaml.
+# A fact table, not statute text (spec 29 steps 2.1, 2.4): read from each instrument's NORMLEX "Ratifications of ..."
+# page, or the UN Treaty Collection's status page for a UN treaty.
+# NORMLEX refuses automated fetches, so its pages were read in a browser on the date `checked`.
+# A country absent from a page's list has not ratified: ratified: false, no date. Dates are as the page gives them.
+# Every ratification below is "In Force" with no note, except where `in_force` gives the later date it binds from.
+# tests/test_ratification.py checks that the table is complete.
 
 instruments:
   C029:
@@ -39,6 +42,37 @@ instruments:
     checked: 2026-11-27  # 40 ratifications, none of them these nine countries
     countries:
       BD: {ratified: false}
+      MY: {ratified: false}
+      SA: {ratified: false}
+      AE: {ratified: false}
+      QA: {ratified: false}
+      OM: {ratified: false}
+      KW: {ratified: false}
+      BH: {ratified: false}
+      SG: {ratified: false}
+  P029:
+    title: Protocol of 2014 to the Forced Labour Convention, 1930
+    url: https://normlex.ilo.org/dyn/nrmlx_en/f?p=NORMLEXPUB:11300:0::NO::P11300_INSTRUMENT_ID:3174672
+    checked: 2026-11-29  # 66 ratifications
+    countries:
+      BD: {ratified: true, date: 20 Jan 2022}
+      MY: {ratified: true, date: 21 Mar 2022}
+      SA: {ratified: true, date: 26 May 2021}
+      # NORMLEX: "Not in force. The Protocol will enter into force for United Arab Emirates on 15 Jan 2027."
+      AE: {ratified: true, date: 15 Jan 2026, in_force: 15 Jan 2027}
+      QA: {ratified: false}
+      OM: {ratified: false}
+      KW: {ratified: false}
+      BH: {ratified: false}
+      SG: {ratified: false}
+  ICRMW:
+    title: International Convention on the Protection of the Rights of All Migrant Workers and Members of Their Families (1990)
+    url: https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=IV-13&chapter=4&clang=_en
+    # UN Treaty Collection, chapter IV-13 (read by script). Bangladesh signed on 7 Oct 1998; the date is its ratification.
+    # None of the eight destinations has signed or become a party.
+    checked: 2026-11-29
+    countries:
+      BD: {ratified: true, date: 24 Aug 2011}
       MY: {ratified: false}
       SA: {ratified: false}
       AE: {ratified: false}

@@ -530,8 +530,11 @@ export interface AnalysisResult {
 export interface PartyRatification {
   country: string;
   name: L10n;
+  /** bound today: ratified, and in force for that country */
   ratified: boolean;
   date: string | null;
+  /** ratified, but binding only from this later date (spec 29 step 2.4) */
+  in_force?: string | null;
 }
 
 export interface Ratification {

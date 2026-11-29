@@ -147,6 +147,21 @@ SPECS = [
          year=1997, section="7", heading="No fees or costs to workers", file="lk_c181.pdf",
          start="Article 7 1. Private employment agencies", end="Article 8", url=NORMLEX.format(code="C181"),
          via="https://lankalaw.net/wp-content/uploads/2024/12/C181-Private-Employment-Agencies-Convention-1997.pdf", packs=["ilo"]),
+    # added 2026-11-29 (spec 29 step 2.4): instruments Bangladesh has ratified, so the recruitment-fee and passport
+    # risks rest on binding law first (C181 binds neither Bangladesh nor any destination)
+    dict(citation_id="ILO-P029-a2", jurisdiction="INTL", act_key="ILO-P029", act="Protocol of 2014 to the Forced Labour Convention, 1930",
+         year=2014, section="2", heading="Measures to prevent forced labour, including in recruitment", file="ilo_p029_ukts.pdf",
+         start="ARTICLE 2 The measures to be taken for the prevention", end=" ARTICLE 3 Each Member",
+         url="https://normlex.ilo.org/dyn/nrmlx_en/f?p=NORMLEXPUB:12100:0::NO::P12100_ILO_CODE:P029",
+         via="https://assets.publishing.service.gov.uk/media/67e6c6434a226ab6c41b2052/TS_17.2025_Protocol_Forced_Labour_Convention.pdf",
+         packs=["ilo"], note="Text as published in UK Treaty Series No. 17 (2025); the ILO adopted it on 11 June 2014."),
+    dict(citation_id="UN-ICRMW-1990-a21", jurisdiction="INTL", act_key="UN-ICRMW-1990",
+         act="International Convention on the Protection of the Rights of All Migrant Workers and Members of Their Families (1990)",
+         year=1990, section="21", heading="No confiscation of identity documents", file="un_icrmw_untc.pdf",
+         start="Article 21 It shall be unlawful for anyone", end=" Article 22 1. Migrant workers",
+         url="https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=IV-13&chapter=4&clang=_en",
+         via="https://treaties.un.org/doc/Treaties/1990/12/19901218%2008-12%20AM/Ch_IV_13p.pdf",
+         packs=["ilo"], note="Certified true copy held by the UN Secretary-General as depositary."),
     # --- Malaysia ------------------------------------------------------------------------
     dict(citation_id="MY-EA-1955-s24", jurisdiction="MY", act_key="MY-EA-1955", act="Employment Act 1955 (Act 265), Malaysia",
          year=1955, section="24", heading="Lawful deductions", file="my_ea_mohr.pdf",
@@ -176,6 +191,15 @@ SPECS = [
          start="59. (1) Every employee shall be allowed in each week a rest day", end=" Work on rest day 60. (1)"),
     dict(MY_EA, citation_id="MY-EA-1955-s60A", section="60A", heading="Hours of work and working at night",
          start="60A. (1) Except as hereinafter provided, an employee shall not be required", end=" Task work 60B."),
+    # added 2026-11-29 (spec 29 step 2.3): the Malaysia passport risk had no Malaysian offence to cite. The AGC portal
+    # serves this reprint to a browser only, so fetch_intl lists it as a manual download.
+    dict(citation_id="MY-PA-1966-s12", jurisdiction="MY", act_key="MY-PA-1966", act="Passports Act 1966 (Act 150), Malaysia",
+         year=1966, section="12", heading="Offences", file="my_passports_agc.pdf",
+         start="12. (1) Any person who", end=" Offence relating to procurement of passport, etc., for another person 12A.",
+         url="https://lom.agc.gov.my/principal.php?type=updated", via=None, packs=["my_employment"],
+         drop=r" Passports \d+(?= \()",  # the reprint's running page header, not part of the text
+         note="Reprint (Act 150) incorporating all amendments up to 1 January 2006, published by the Commissioner of Law "
+              "Revision. Check the AGC's current text for any later amendment."),
     # --- Saudi Arabia ------------------------------------------------------------------
     *_law(
         dict(jurisdiction="SA", act_key="SA-LABOR-2005", act="Labor Law, Royal Decree No. M/51 of 1426H (Saudi Arabia)", year=2005,
@@ -338,11 +362,15 @@ SPECS = [
     # --- EU ------------------------------------------------------------------------------
     dict(citation_id="EU-CSDDD-2024-a10", jurisdiction="EU", act_key="EU-CSDDD-2024",
          act="Directive (EU) 2024/1760 on corporate sustainability due diligence (CSDDD)", year=2024, section="10",
-         heading="Preventing potential adverse impacts", file="cellar_32024L1760.xhtml",
+         heading="Preventing potential adverse impacts", file="cellar_02024L1760-20260318.xhtml",
          start="Article 10 Preventing potential adverse impacts", end=" 3. Companies may take",
-         url="https://eur-lex.europa.eu/eli/dir/2024/1760/oj", via="http://publications.europa.eu/resource/celex/32024L1760",
+         url="https://eur-lex.europa.eu/eli/dir/2024/1760/oj", via="http://publications.europa.eu/resource/celex/02024L1760-20260318",
          packs=["eu_dd"], status="amended",
-         note="Application dates postponed by Directive (EU) 2025/794 ('stop-the-clock'); further substantive amendments under the Omnibus I simplification package. Verify the consolidated text before relying on it."),
+         # spec 29 step 2.5: the consolidated text after Omnibus I; Art. 10 reads the same as the 2024 text
+         note="Consolidated text as at 18 March 2026, after Directive (EU) 2026/470 (Omnibus I); Art. 10 is unchanged. The Directive "
+              "is in force, but Member States have until 26 July 2028 to transpose it and apply it from 26 July 2029, so no company is "
+              "bound by it yet. It will reach only very large companies: EU companies with more than 5,000 employees and a net worldwide "
+              "turnover above EUR 1.5 billion, and non-EU companies with a net turnover above EUR 1.5 billion in the Union (Art. 2)."),
     dict(citation_id="EU-GDPR-2016-a44", jurisdiction="EU", act_key="EU-GDPR-2016", act="Regulation (EU) 2016/679 (GDPR)", year=2016,
          section="44", heading="General principle for transfers", file="cellar_32016R0679.xhtml",
          start="Article 44 General principle for transfers", end="Article 45 Transfers on the basis",
