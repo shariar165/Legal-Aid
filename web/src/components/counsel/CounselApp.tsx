@@ -13,6 +13,7 @@ import { Icon, type IconName } from "@/components/shared/Icons";
 import { AblationPanel, LedgerPanel, PrivacyPanel, TracePanel } from "./Panels";
 import { RiskCard } from "./RiskCard";
 import { LiveEta, LiveLanes, LiveRisks } from "./LiveRun";
+import { Tour } from "./Tour";
 import { CaseDesk } from "./desk/CaseDesk";
 import styles from "./counsel.module.css";
 import { Logo } from "@/components/brand/Logo";
@@ -44,6 +45,9 @@ export function CounselApp({ jobId }: { jobId: string }) {
   const hashView = useSyncExternalStore(noSubscribe, () => (location.hash === "#checks" ? "checks" : null), () => null);
   const [chosenView, setView] = useState<View | null>(null);
   const view: View = chosenView ?? hashView ?? "desk";
+  // spec 29 step 8.2: ?tour=1 walks a judge through the proof
+  const tourOn = useSyncExternalStore(noSubscribe, () => new URLSearchParams(location.search).get("tour") === "1", () => false);
+  const [tourClosed, setTourClosed] = useState(false);
   const [checkTab, setCheckTab] = useState<CheckTab>("ledger");
   const [deskClause, setDeskClause] = useState<string | null>(null);
   const [target, setTarget] = useState<CouncilTarget>("all");
@@ -230,6 +234,16 @@ export function CounselApp({ jobId }: { jobId: string }) {
         <main className={styles.wide} hidden={view !== "council"}>
           <CouncilPanel result={result} nav={nav} />
         </main>
+      )}
+      {result && tourOn && !tourClosed && (
+        <Tour
+          result={result}
+          onClose={() => setTourClosed(true)}
+          onView={(v) => {
+            if (v === "checks-ledger" || v === "checks-ablation") setCheckTab(v === "checks-ledger" ? "ledger" : "ablation");
+            go(v === "checks-ledger" || v === "checks-ablation" ? "checks" : v);
+          }}
+        />
       )}
       {result && view === "checks" && <Checks key={checkTab} result={result} events={result.trace.length ? result.trace : events} initial={checkTab} />}
     </div>

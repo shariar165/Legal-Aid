@@ -23,6 +23,8 @@ const STEPS = [
   { title: "Memo & council", text: "Download the memo, or question the council about any risk." },
 ];
 
+const TOUR_SAMPLE = "migrant_text";
+
 export function CounselStart() {
   const router = useRouter();
   const [health, setHealth] = useState<Health | null>(null);
@@ -41,13 +43,21 @@ export function CounselStart() {
       .then(([h, s]) => {
         setHealth(h);
         setSamples(s);
+        // spec 29 step 8.2: /counsel?tour=1 runs the Malaysia sample and walks a judge through it
+        if (new URLSearchParams(location.search).get("tour") === "1" && s.some((x) => x.id === TOUR_SAMPLE)) {
+          setBusy(TOUR_SAMPLE);
+          api
+            .analyzeSample(TOUR_SAMPLE)
+            .then((job) => router.push(`/counsel/${job.job_id}?tour=1`))
+            .catch(() => setBusy(null)); // the start page stays, with its samples
+        }
       })
       .catch(() => setError({ text: "The analysis server is not reachable at the configured address. Start the backend and reload.", detail: null }));
     api
       .countries()
       .then(setCountries)
       .catch(() => {}); // without the list the document alone decides the country
-  }, []);
+  }, [router]);
 
   const go = async (run: () => Promise<{ job_id: string }>, key: string) => {
     setBusy(key);

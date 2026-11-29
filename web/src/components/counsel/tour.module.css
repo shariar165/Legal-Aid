@@ -1,0 +1,92 @@
+/* the judges' walkthrough card (spec 29 step 8.2) */
+
+.tour {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  width: min(360px, calc(100vw - 32px));
+  padding: 16px;
+  border-radius: var(--r-lg);
+  background: var(--deep);
+  color: var(--on-deep);
+  box-shadow: var(--shadow-3);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.step {
+  font-size: var(--fs-12);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--on-deep-muted);
+}
+
+.close {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -8px -8px 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--on-deep);
+  cursor: pointer;
+}
+
+.title {
+  margin: 4px 0 8px;
+  font-family: var(--serif);
+  font-size: var(--fs-20);
+  font-weight: 600;
+}
+
+.text {
+  margin: 0 0 12px;
+  font-size: var(--fs-14);
+  line-height: 1.5;
+}
+
+.nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.back,
+.next {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: var(--r-pill);
+  font: inherit;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.back {
+  border: 1px solid var(--deep-line);
+  background: none;
+  color: var(--on-deep);
+}
+
+.back:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.next {
+  border: 0;
+  background: var(--gold);
+  color: var(--gold-ink);
+}
