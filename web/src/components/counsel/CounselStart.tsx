@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { api, type Destination, type Health, type Sample } from "@/lib/api";
+import { api, type Destination, type Health, type Sample, type SampleComparison } from "@/lib/api";
 import { AccountMenu } from "./Account";
 import { ERRORS, errorCodeOf, errorDetail } from "@/lib/errors";
 import { Icon, type IconName } from "@/components/shared/Icons";
@@ -222,6 +222,7 @@ export function CounselStart() {
                 </h2>
                 <span className={styles.sectionMeta}>Real-world patterns, no personal data</span>
               </div>
+              <ProofLine samples={samples} />
               <div className={styles.startGrid}>
                 {samples.map((s) => (
                   <button key={s.id} type="button" className={styles.sampleCard} disabled={!!busy} onClick={() => go(() => api.analyzeSample(s.id), s.id)}>
@@ -261,5 +262,24 @@ export function CounselStart() {
         </div>
       </main>
     </div>
+  );
+}
+
+/* spec 29 step 5.4: the strongest proof up front, summed over the samples' warmed comparisons; hidden until one exists */
+function ProofLine({ samples }: { samples: Sample[] }) {
+  const done = samples.map((s) => s.comparison).filter((c): c is SampleComparison => !!c);
+  if (!done.length) return null;
+  const sum = (k: keyof SampleComparison) => done.reduce((n, c) => n + c[k], 0);
+  return (
+    <p className={styles.proofLine}>
+      <Icon name="scale" size={16} />
+      <span>
+        On {done.length === samples.length ? "these samples" : `${done.length} of these samples`}, a plain chatbot got{" "}
+        <b>
+          {sum("supported")} of {sum("checkable")}
+        </b>{" "}
+        checkable citations right. Jukti verified {sum("ain_verified")} of {sum("ain_citations")} legal claims, and its memo cites only those.
+      </span>
+    </p>
   );
 }

@@ -32,6 +32,7 @@ export function CounselApp({ jobId }: { jobId: string }) {
   const me = useMe();
   const { result, status, events, error } = analysis;
   const [view, setView] = useState<View>("desk");
+  const [checkTab, setCheckTab] = useState<CheckTab>("ledger");
   const [deskClause, setDeskClause] = useState<string | null>(null);
   const [target, setTarget] = useState<CouncilTarget>("all");
   const [riskId, setRiskId] = useState<string | null>(null);
@@ -198,7 +199,14 @@ export function CounselApp({ jobId }: { jobId: string }) {
           focusRisk={focusRisk}
           onAsk={(id) => open("all", id)}
           onCouncil={() => open("all", null)}
-          onChecks={() => go("checks")}
+          onChecks={() => {
+            setCheckTab("ledger");
+            go("checks");
+          }}
+          onCompare={() => {
+            setCheckTab("ablation");
+            go("checks");
+          }}
           onJump={showRisk}
           onClause={(id) => {
             setDeskClause(id);
@@ -211,7 +219,7 @@ export function CounselApp({ jobId }: { jobId: string }) {
           <CouncilPanel result={result} nav={nav} />
         </main>
       )}
-      {result && view === "checks" && <Checks result={result} events={result.trace.length ? result.trace : events} />}
+      {result && view === "checks" && <Checks key={checkTab} result={result} events={result.trace.length ? result.trace : events} initial={checkTab} />}
     </div>
   );
 }
@@ -357,11 +365,13 @@ interface ReportProps {
   onAsk: (riskId: string) => void;
   onCouncil: () => void;
   onChecks: () => void;
+  /** Checks › Compare: the plain chatbot's citations through the same gates (spec 29 step 5.4) */
+  onCompare: () => void;
   onJump: (riskId: string) => void;
   onClause: (clauseId: string) => void;
 }
 
-function Report({ result, live, focusRisk, onAsk, onCouncil, onChecks, onJump, onClause }: ReportProps) {
+function Report({ result, live, focusRisk, onAsk, onCouncil, onChecks, onCompare, onJump, onClause }: ReportProps) {
   const [sevFilter, setSevFilter] = useState<Severity | "all">("all");
   const withdrawn = result.risks.length - live.length;
   const counts = SEVERITIES.map((s) => [s, live.filter((r) => r.severity === s).length] as const).filter(([, n]) => n);
@@ -379,6 +389,12 @@ function Report({ result, live, focusRisk, onAsk, onCouncil, onChecks, onJump, o
           <h1 id="memo-title" className={styles.memoTitle}>
             {live.length === 0 ? "No risks found" : `${live.length} ${live.length === 1 ? "risk needs" : "risks need"} your attention`}
           </h1>
+          {result.ablation && (
+            <button type="button" className={styles.linkBtn} onClick={onCompare}>
+              Plain chatbot: {result.ablation.supported} of {result.ablation.checkable} checkable citations right · Jukti memo: cites only
+              claims that passed the 4 gates
+            </button>
+          )}
           {counts.length > 0 && (
             <div className={styles.sevCounts}>
               {counts.map(([sv, n]) => (
@@ -638,8 +654,8 @@ const CHECK_TABS: { id: CheckTab; label: string; icon: IconName }[] = [
   { id: "privacy", label: "Privacy", icon: "lock" },
 ];
 
-function Checks({ result, events }: { result: AnalysisResult; events: AnalysisResult["trace"] }) {
-  const [tab, setTab] = useState<CheckTab>("ledger");
+function Checks({ result, events, initial = "ledger" }: { result: AnalysisResult; events: AnalysisResult["trace"]; initial?: CheckTab }) {
+  const [tab, setTab] = useState<CheckTab>(initial);
   const s = result.stats;
   return (
     <main className={styles.wide}>

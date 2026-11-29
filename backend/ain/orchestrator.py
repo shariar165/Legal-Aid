@@ -16,7 +16,7 @@ import uuid
 from dataclasses import dataclass, field
 
 from ain import companies, config, countries, vault
-from ain.agents import adversary, calculator, critic, drafter, ingestion, policy_check, risk_analyst, router, verifier
+from ain.agents import ablation, adversary, calculator, critic, drafter, ingestion, policy_check, risk_analyst, router, verifier
 from ain.agents import ledger as ledger_mod  # `ledger` is the citation ledger inside _run
 from ain.agents.pii import redact
 from ain.llm import LLM, LLMError
@@ -135,13 +135,15 @@ async def run_pipeline(
     job: Job, data: bytes, filename: str, source_kind: str | None = None, llm_mode: str | None = None,
     confirm_timeout: float = CONFIRM_TIMEOUT_S, llm: LLM | None = None, destination: str | None = None,
     policy: tuple[bytes, str] | None = None, promises: Promises | None = None, ocr_lines: list[ingestion.OcrLine] | None = None,
+    compare: bool = False,
 ) -> AnalysisResult:
-    """`ocr_lines` is a photo already read on the device (browser OCR, spec 28), sent instead of the photo;
+    """`compare` also runs the plain-chatbot comparison before the job is done, so a sample shows it at once (spec 29
+    step 5.4); `ocr_lines` is a photo already read on the device (browser OCR, spec 28), sent instead of the photo;
     `destination` is the country the user picked when the document does not name one clearly;
     `policy` is the employer's own policy or handbook as (file bytes, file name), checked against the contract;
     `promises` is what the worker says they were told (Four Ledgers, only when `ledger.enabled` is on)."""
     try:
-        return await _run(job, data, filename, source_kind, llm_mode, confirm_timeout, llm, destination, policy, promises, ocr_lines)
+        return await _run(job, data, filename, source_kind, llm_mode, confirm_timeout, llm, destination, policy, promises, ocr_lines, compare)
     except Exception as e:  # surfaced to the UI; the trace keeps what happened before
         job.status = "error"
         # a message written for the user is shown as is; anything else keeps its type for debugging
@@ -165,7 +167,7 @@ def _error_code(e: Exception) -> str:
 async def _run(
     job: Job, data: bytes, filename: str, source_kind: str | None, llm_mode: str | None, confirm_timeout: float, llm: LLM | None,
     destination: str | None, policy: tuple[bytes, str] | None, promises: Promises | None = None,
-    ocr_lines: list[ingestion.OcrLine] | None = None,
+    ocr_lines: list[ingestion.OcrLine] | None = None, compare: bool = False,
 ) -> AnalysisResult:
     t_start = time.time()
     ledger_on = config.ledger_enabled()
@@ -406,6 +408,13 @@ async def _run(
         stats=stats,
         four_ledgers=four,
     )
+    if compare:  # the samples: the comparison is part of the result, read from the warmed cache (spec 29 step 5.4)
+        job.say("agent_start", "Ablation · plain LLM", "Asking a plain chatbot the same question, for the comparison")
+        try:
+            result.ablation = await ablation.run(llm, corpus, result)
+            job.say("agent_done", "Ablation · plain LLM", f"{result.ablation.supported} of {result.ablation.checkable} checkable citations right")
+        except LLMError as e:  # the comparison stays one click away in Checks
+            job.say("agent_done", "Ablation · plain LLM", f"Comparison skipped: {str(e)[:160]}")
     job.result = result
     job.status = "done"
     job.say("done", None, f"{stats.risks_confirmed} risks · {stats.verified} verified claims · {stats.dropped} dropped", stats=stats.model_dump())

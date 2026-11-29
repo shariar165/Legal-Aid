@@ -15,6 +15,15 @@ export interface Sample {
   subtitle: L10n;
   /** the sample also sends the employer's own policy */
   with_policy?: boolean;
+  /** its plain-chatbot comparison from the last clean warm (spec 29 step 5.4); null until one has run */
+  comparison?: SampleComparison | null;
+}
+
+export interface SampleComparison {
+  checkable: number;
+  supported: number;
+  ain_citations: number;
+  ain_verified: number;
 }
 
 export interface Health {

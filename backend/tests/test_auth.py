@@ -39,6 +39,16 @@ def _analyze(client) -> str:
     return job
 
 
+def _upload(client) -> str:
+    """an uploaded document: unlike a sample (spec 29 step 5.4), it has no comparison until someone asks for one"""
+    from ain import config
+
+    data = (config.DEMO_DIR / "docs" / "control_clean.txt").read_bytes()
+    job = client.post("/api/analyze", files={"file": ("contract.txt", data, "text/plain")}).json()["job_id"]
+    assert _wait(client, job)["status"] == "done"
+    return job
+
+
 def test_signup_me_logout_login(a):
     assert a.get("/api/auth/me").json() == {"kind": None, "email": None}
     email = _email("Asha")
@@ -191,10 +201,12 @@ def test_guest_model_calls_are_capped_per_guest_session(a, b, monkeypatch):
     assert capped.status_code == 429 and "try again later" in capped.json()["detail"]
     assert b.post(f"/api/jobs/{theirs}/council/chat", json=ask).status_code == 200  # another guest has its own share
 
-    assert a.post(f"/api/jobs/{mine}/ablation").status_code == 200
-    assert a.post(f"/api/jobs/{mine}/ablation").status_code == 200  # stored: shown again without a new run
-    assert b.post(f"/api/jobs/{theirs}/ablation").status_code == 200
-    assert a.post(f"/api/jobs/{_analyze(a)}/ablation").status_code == 429  # a's share is used, on any of its jobs
+    assert a.post(f"/api/jobs/{_analyze(a)}/ablation").status_code == 200  # a sample's comparison is stored: free
+    up_a, up_b = _upload(a), _upload(b)
+    assert a.post(f"/api/jobs/{up_a}/ablation").status_code == 200
+    assert a.post(f"/api/jobs/{up_a}/ablation").status_code == 200  # stored: shown again without a new run
+    assert b.post(f"/api/jobs/{up_b}/ablation").status_code == 200
+    assert a.post(f"/api/jobs/{_upload(a)}/ablation").status_code == 429  # a's share is used, on any of its uploads
 
     a.post("/api/auth/signup", json={"email": _email("capless"), "password": PASSWORD})
     assert a.post(f"/api/jobs/{mine}/council/chat", json=ask).status_code == 200  # accounts are not capped
