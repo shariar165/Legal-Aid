@@ -21,6 +21,7 @@ import contextlib
 import hashlib
 import json
 import logging
+import os
 import re
 import time
 from collections.abc import Callable
@@ -38,6 +39,14 @@ from ain.models import OutboundCall
 log = logging.getLogger(__name__)
 
 RATE_WAIT_MIN_S = 1.0  # shorter pacing gaps are normal between calls: reporting them would flood the trace
+
+
+def fake_pace() -> float:
+    """AIN_FAKE_PACE=<seconds>: each fake answer waits this long, so a fake run unfolds like a slow live one. Off: 0."""
+    try:
+        return max(0.0, float(os.getenv("AIN_FAKE_PACE") or 0))
+    except ValueError:
+        return 0.0
 
 
 class LLMError(RuntimeError):
@@ -374,6 +383,8 @@ class LLM:
             if fake is None:
                 raise LLMError(f"No fake response for task {task}")
             self._record(info, OutboundCall(agent=agent, role=role, provider="fake", model="fake", chars=len(system) + len(user)))
+            if pace := fake_pace():  # dev only: lets a browser check watch the live views fill in (spec 29 step 4.3)
+                await asyncio.sleep(pace)
             return fake()
 
         chars = len(system) + len(user)

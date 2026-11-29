@@ -252,7 +252,7 @@ async def _run(
         job.say("agent_start", "Wage Calculator", "Computing take-home pay")
         w = calculator.compute(facts, route, salary, confirmed)
         if w:
-            job.say("agent_done", "Wage Calculator", f"In hand {w.currency} {w.net:,.0f} of {w.promised:,.0f} ({w.pct_deducted}% deducted)", **w.model_dump(include={"net", "pct_deducted", "below_minimum", "over_cap"}))
+            job.say("agent_done", "Wage Calculator", f"In hand {w.currency} {w.net:,.0f} of {w.promised:,.0f} ({w.pct_deducted}% deducted)", **w.model_dump(include={"net", "pct_deducted", "below_minimum", "over_cap", "currency"}))
         else:
             job.say("agent_done", "Wage Calculator", "No salary terms to compute")
         return w
@@ -293,8 +293,8 @@ async def _run(
     # separate per-model budgets. Each claim's prompts are the same, so no cache key moves; both join before the Critic.
     early = early_proc = None
     if config.overlap_verify():
-        n_early = len(text_claims) + len(fact_claims) + len(proc_claims)
-        job.say("agent_start", "Citation Verifier", f"Checking the playbook's {n_early} legal claims through 4 gates while the Adversary works")
+        job.say("agent_start", "Citation Verifier", f"Checking the playbook's {len(text_claims) + len(fact_claims)} legal claims through 4 gates while the Adversary works"
+                + (f", and {len(proc_claims)} procedural facts" if proc_claims else ""), claims=len(text_claims) + len(fact_claims))
         early = asyncio.create_task(verifier.verify_all(llm, corpus, route, text_risks + fact_risks, text_claims + fact_claims, on_result=on_verified))
         early_proc = asyncio.create_task(verifier.verify_all(llm, corpus, route, [], proc_claims))
     try:
@@ -343,12 +343,12 @@ async def _run(
 
     # 5. verification ----------------------------------------------------------------
     if early is None:
-        job.say("agent_start", "Citation Verifier", f"Checking {len(claims) + len(proc_claims)} legal claims through 4 gates")
+        job.say("agent_start", "Citation Verifier", f"Checking {len(claims)} legal claims through 4 gates" + (f", and {len(proc_claims)} procedural facts" if proc_claims else ""), claims=len(claims))  # claims with a claim_* event each (the procedural ones send none)
         ledger = await verifier.verify_all(llm, corpus, route, risks, claims, on_result=on_verified)
         proc_ledger = await verifier.verify_all(llm, corpus, route, [], proc_claims)
     else:
         late_claims = adv_claims + pol_claims
-        job.say("agent_progress", "Citation Verifier", f"Checking {len(late_claims)} more legal claims from the Adversary and the policy check")
+        job.say("agent_progress", "Citation Verifier", f"Checking {len(late_claims)} more legal claims from the Adversary and the policy check", claims=len(late_claims))
         late = await verifier.verify_all(llm, corpus, route, adv_risks + pol_risks, late_claims, on_result=on_verified)
         ledger = await early + late  # the same order as without the overlap: playbook, Adversary, policy
         proc_ledger = await early_proc
