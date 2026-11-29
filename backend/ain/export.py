@@ -3,15 +3,75 @@
 from __future__ import annotations
 
 import io
+import re
+from datetime import date
+from pathlib import Path
 
 from docx import Document as Docx
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
 from docx.shared import Pt, RGBColor
 
 from ain.models import AnalysisResult
 from ain.naming import label
 
 MARK = {"verified": "✔ verified", "partial": "⚠ partial", "dropped": "✘ dropped"}
+SEV_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+LEDGER_WIDTHS = (0.30, 0.25, 0.15, 0.15, 0.15)  # claim, citation, gates, result, source: none under 15% (spec 29 step 5.6)
+
+
+def doc_title(r: AnalysisResult) -> str:
+    """The document's own heading (its first short line with letters), else its file name made readable."""
+    for line in r.document.text.splitlines():
+        t = line.strip().strip("#*").strip()
+        if 4 <= len(t) <= 90 and re.search(r"[A-Za-zঀ-৿]{3}", t):
+            return t
+    return Path(r.document.name).stem.replace("_", " ").strip().capitalize() or r.document.name
+
+
+def _page_numbers(d) -> None:
+    """'Page N of M' in the footer of every page."""
+    p = d.sections[0].footer.paragraphs[0]
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    for text, field in (("Page ", "PAGE"), (" of ", "NUMPAGES")):
+        p.add_run(text)
+        run = p.add_run()
+        for kind in ("begin", "instr", "end"):
+            if kind == "instr":
+                el = OxmlElement("w:instrText")
+                el.set(qn("xml:space"), "preserve")
+                el.text = field
+            else:
+                el = OxmlElement("w:fldChar")
+                el.set(qn("w:fldCharType"), kind)
+            run._r.append(el)
+
+
+def _fixed_widths(table, fractions, total_twips: int = 9638) -> None:
+    """Fixed column widths over the text width: Word otherwise squeezes a column to its shortest text."""
+    tbl = table._tbl
+    layout = OxmlElement("w:tblLayout")
+    layout.set(qn("w:type"), "fixed")
+    tbl.tblPr.append(layout)
+    widths = [int(total_twips * f) for f in fractions]
+    for col, w in zip(tbl.tblGrid.findall(qn("w:gridCol")), widths):
+        col.set(qn("w:w"), str(w))
+    for row in table.rows:
+        for cell, w in zip(row.cells, widths):
+            tcw = cell._tc.get_or_add_tcPr().get_or_add_tcW()
+            tcw.set(qn("w:w"), str(w))
+            tcw.set(qn("w:type"), "dxa")
+
+
+def _short_cite(r: AnalysisResult, cid: str) -> str:
+    """The desk's short label, with who is bound by an international instrument: "ILO C181 · Art. 7 (BD ✗ · MY ✗)"."""
+    short = (r.citation_short or {}).get(cid)
+    name = short.en if short else cid
+    rat = r.ratification.get(cid)
+    if rat:
+        name += " (" + " · ".join(f"{p.country} {'✓' if p.ratified else '✗'}" for p in rat.parties) + ")"
+    return name
 
 
 def memo_docx(r: AnalysisResult) -> bytes:
@@ -20,17 +80,48 @@ def memo_docx(r: AnalysisResult) -> bytes:
     style.font.name = "Calibri"
     style.font.size = Pt(10.5)
 
-    d.add_heading(r.memo.title, level=0)
-    p = d.add_paragraph()
-    p.add_run(f"Prepared for: {r.memo.prepared_for}\n").bold = True
-    p.add_run("Jukti (যুক্তি) · multi-agent analysis with verified citations · decision support, not legal advice")
+    _page_numbers(d)
+    d.add_heading("Legal Risk Memorandum", level=0)
+    # a lawyer's memo header (spec 29 step 5.6)
+    head = d.add_table(rows=4, cols=2)
+    for row, (k, v) in zip(head.rows, (
+        ("To", r.memo.prepared_for),
+        ("From", "Jukti (যুক্তি): multi-agent analysis with verified citations. Decision support, not legal advice."),
+        ("Date", date.today().strftime("%d %B %Y")),
+        ("Re", doc_title(r)),
+    )):
+        row.cells[0].text, row.cells[1].text = k, v
+        row.cells[0].paragraphs[0].runs[0].bold = True
+    _fixed_widths(head, (0.12, 0.88))
+
+    # page 1: every risk on one table, so the memo reads at a glance before the analysis
+    sections = {v.claim.citation_id: v.section for v in r.ledger if v.section}
+    live = sorted((k for k in r.risks if k.status != "dropped"), key=lambda k: SEV_ORDER.get(k.severity, 9))
+    if live:
+        d.add_heading("Risks at a glance", level=1)
+        t = d.add_table(rows=1, cols=5)
+        t.style = "Light Grid Accent 1"
+        for cell, h in zip(t.rows[0].cells, ("#", "Risk", "Severity", "Law", "Fix")):
+            cell.text = h
+        for n, k in enumerate(live, 1):
+            law = next((v for v in r.ledger if v.claim.risk_id == k.id and v.verdict != "dropped" and v.section), None)
+            row = t.add_row().cells
+            row[0].text, row[1].text, row[2].text = str(n), k.title.en, k.severity.capitalize()
+            row[3].text = _short_cite(r, law.claim.citation_id) if law else "-"
+            row[4].text = k.action.en or "-"
+        _fixed_widths(t, (0.05, 0.33, 0.12, 0.25, 0.25))
+        for row in t.rows:
+            for cell in row.cells:
+                for par in cell.paragraphs:
+                    for run in par.runs:
+                        run.font.size = Pt(9)
+
     d.add_heading("Executive summary", level=1)
     d.add_paragraph(r.memo.executive_summary)
     d.add_paragraph(r.memo.summary_bn)
     d.add_heading("Applicable law", level=1)
     d.add_paragraph(r.memo.jurisdiction_note)
 
-    sections = {v.claim.citation_id: v.section for v in r.ledger if v.section}
     bound = r.ratification  # who is bound by each international instrument cited
 
     def cite(cid: str) -> str:
@@ -98,6 +189,7 @@ def memo_docx(r: AnalysisResult) -> bytes:
             for par in row[3].paragraphs:
                 for run in par.runs:
                     run.font.color.rgb = RGBColor(0xB4, 0x23, 0x18)
+    _fixed_widths(t, LEDGER_WIDTHS)
     foot = d.add_paragraph(f"Generated by Jukti · mode {r.llm_mode} · {r.stats.verified} verified / {r.stats.partial} partial / {r.stats.dropped} dropped claims")
     foot.alignment = WD_ALIGN_PARAGRAPH.CENTER
     buf = io.BytesIO()

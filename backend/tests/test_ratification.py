@@ -87,3 +87,24 @@ async def test_c181_reads_not_ratified_in_the_checks_the_result_and_the_docx(doc
     doc = Docx(io.BytesIO(memo_docx(r)))
     text = " ".join([p.text for p in doc.paragraphs] + [c.text for t in doc.tables for row in t.rows for c in row.cells])
     assert "Not ratified by Bangladesh or Malaysia" in text
+
+
+async def test_the_docx_reads_like_a_lawyers_memo(docs):
+    """spec 29 step 5.6: header, a risk table before the analysis, ratification marks, page numbers, fixed ledger widths."""
+    from docx.oxml.ns import qn
+
+    r = await run_pipeline(new_job(MY), (docs / MY).read_bytes(), MY, "sample", "fake")
+    d = Docx(io.BytesIO(memo_docx(r)))
+    head, glance, ledger = d.tables[0], d.tables[1], d.tables[-1]
+    assert [row.cells[0].text for row in head.rows] == ["To", "From", "Date", "Re"]
+    assert not head.rows[3].cells[1].text.endswith(".txt")  # the document's title, not its file name
+    assert [c.text for c in glance.rows[0].cells] == ["#", "Risk", "Severity", "Law", "Fix"]
+    live = [k for k in r.risks if k.status != "dropped"]
+    assert len(glance.rows) == len(live) + 1
+    body = [p.text for p in d.paragraphs]
+    assert body.index("Risks at a glance") < body.index("Executive summary")  # page 1, before the analysis
+    assert any("(BD ✓ · MY ✓)" in row.cells[3].text or "✗" in row.cells[3].text for row in glance.rows[1:])
+    widths = [int(c.get(qn("w:w"))) for c in ledger._tbl.tblGrid.findall(qn("w:gridCol"))]
+    assert len(widths) == 5 and min(widths) / sum(widths) >= 0.149
+    footer = d.sections[0].footer._element.xml
+    assert "PAGE" in footer and "NUMPAGES" in footer
