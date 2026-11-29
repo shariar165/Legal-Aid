@@ -108,7 +108,7 @@ export interface LiveRun {
   /** seconds left on the verifier, from the recent pace; null until there is a pace to go on */
   etaSeconds: number | null;
   /** the take-home pay, as soon as the calculator has it */
-  wage: { net: number; pctDeducted: number; belowMinimum: boolean } | null;
+  wage: { net: number; currency: string; pctDeducted: number; belowMinimum: boolean } | null;
   verifierDone: boolean;
 }
 
@@ -138,7 +138,7 @@ export function liveRun(events: TraceEvent[]): LiveRun {
       if (lane === "Citation Verifier" && typeof e.data.claims === "number") claimsTotal += e.data.claims;
     }
     if (e.type === "agent_done" && lane === "Wage Calculator" && typeof e.data.net === "number") {
-      wage = { net: e.data.net, pctDeducted: Number(e.data.pct_deducted ?? 0), belowMinimum: !!e.data.below_minimum };
+      wage = { net: e.data.net, currency: String(e.data.currency ?? ""), pctDeducted: Number(e.data.pct_deducted ?? 0), belowMinimum: !!e.data.below_minimum };
     }
     if (isLiveEvent(e, "risk_found")) {
       const d = e.data;
