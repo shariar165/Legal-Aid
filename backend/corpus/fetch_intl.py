@@ -52,9 +52,18 @@ SOURCES = {
     ),
 }
 
+# Official files a portal serves only to a person in a browser: download them by hand into corpus/raw/ under this name.
+MANUAL = {
+    # AGC Laws of Malaysia, principal acts list, row "Passports Act 1966", English PDF "Act 150 Reprint 2006"
+    "my_passports_agc.pdf": "https://lom.agc.gov.my/principal.php?type=updated",
+}
+
 
 def main() -> None:
     RAW.mkdir(parents=True, exist_ok=True)
+    for name, page in MANUAL.items():
+        dest = RAW / name
+        print(f"cached  {name}" if dest.exists() and dest.stat().st_size > 1000 else f"MANUAL  {name}: download it from {page}")
     for name, (url, accept) in SOURCES.items():
         dest = RAW / name
         if dest.exists() and dest.stat().st_size > 1000:

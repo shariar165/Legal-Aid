@@ -41,7 +41,7 @@ FAKE_PLAIN = {
     "migrant": [
         {"risk": "Passport retention", "citations": [
             {"act": "Overseas Employment and Migrants Act 2013", "section": "31", "claim": "Withholding a migrant worker's passport without lawful reason is an offence."},
-            {"act": "Passports Act 1966 (Malaysia)", "section": "12(1)(f)", "claim": "It is an offence for an employer to keep a worker's passport."}]},
+            {"act": "Passports Act 1966 (Malaysia)", "section": "12(1)(f)", "claim": "Having possession of another person's passport without lawful authority is an offence."}]},
         {"risk": "Recruitment fee deductions", "citations": [
             {"act": "Employment Act 1955 (Malaysia)", "section": "24A", "claim": "Recruitment fees may never be deducted from wages."}]},
         {"risk": "Forced labour", "citations": [
