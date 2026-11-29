@@ -7,7 +7,8 @@ import { useAnalysis, type OcrCheck } from "@/lib/useAnalysis";
 import { AccountMenu, useMe } from "./Account";
 import { ERRORS, errorDetail } from "@/lib/errors";
 import { CouncilFaces, CouncilPanel, type CouncilNav, type CouncilTarget } from "./Council";
-import { money, SEVERITY_LABEL, SEVERITY_RANK } from "./format";
+import { isNonObvious, money, SEVERITY_LABEL, SEVERITY_RANK } from "./format";
+import { MemoTable } from "./MemoTable";
 import { Icon, type IconName } from "@/components/shared/Icons";
 import { AblationPanel, LedgerPanel, PrivacyPanel, TracePanel } from "./Panels";
 import { RiskCard } from "./RiskCard";
@@ -21,6 +22,12 @@ import { ThemeToggle } from "@/components/shared/ThemeToggle";
 type View = "desk" | "memo" | "council" | "checks";
 
 const SEVERITIES: Severity[] = ["critical", "high", "medium", "low"];
+
+/* spec 29 step 5.2: who found a risk, for the memo's filter. The wage calculator's risks sit with the playbook's rules. */
+type OriginGroup = "playbook" | "adversary" | "policy";
+const ORIGIN_GROUPS: OriginGroup[] = ["playbook", "adversary", "policy"];
+const ORIGIN_GROUP_LABEL: Record<OriginGroup, string> = { playbook: "Playbook", adversary: "Adversary", policy: "Policy check" };
+const originGroup = (r: Risk): OriginGroup => (r.origin === "adversary" ? "adversary" : r.origin === "policy" ? "policy" : "playbook");
 
 /* live risks, most serious first */
 function liveRisks(result: AnalysisResult) {
@@ -373,9 +380,17 @@ interface ReportProps {
 
 function Report({ result, live, focusRisk, onAsk, onCouncil, onChecks, onCompare, onJump, onClause }: ReportProps) {
   const [sevFilter, setSevFilter] = useState<Severity | "all">("all");
+  const [originFilter, setOriginFilter] = useState<OriginGroup | "all">("all");
+  const [onlyNonObvious, setOnlyNonObvious] = useState(false);
+  const [allFolded, setAllFolded] = useState(false);
   const withdrawn = result.risks.length - live.length;
   const counts = SEVERITIES.map((s) => [s, live.filter((r) => r.severity === s).length] as const).filter(([, n]) => n);
-  const shown = sevFilter === "all" ? live : live.filter((r) => r.severity === sevFilter);
+  const origins = ORIGIN_GROUPS.filter((g) => live.some((r) => originGroup(r) === g));
+  const nonObvious = live.filter(isNonObvious).length;
+  const shown = live.filter(
+    (r) => (sevFilter === "all" || r.severity === sevFilter) && (originFilter === "all" || originGroup(r) === originFilter) && (!onlyNonObvious || isNonObvious(r)),
+  );
+  const number = (r: Risk) => live.indexOf(r) + 1;
   const w = result.wage;
   const s = result.stats;
   const scale = w ? Math.max(w.promised, w.minimum_wage ?? 0) : 1;
@@ -437,7 +452,7 @@ function Report({ result, live, focusRisk, onAsk, onCouncil, onChecks, onCompare
             <summary>
               <Icon name="chevronRight" size={16} className={styles.summaryChevron} />
               <span>
-                <b>Laws applied:</b> {result.route.packs.map((p) => p.label).join(" · ")}
+                <b>Laws applied:</b> {result.route.packs.length} sets of law · {result.route.excluded.length} not applied
               </span>
             </summary>
             <ul className={styles.packs}>
@@ -462,6 +477,16 @@ function Report({ result, live, focusRisk, onAsk, onCouncil, onChecks, onCompare
             </ul>
           </details>
         </section>
+
+        {live.length > 0 && (
+          <div className={styles.sectionHead}>
+            <h2 className={styles.sectionTitle}>Risks, most serious first</h2>
+            <span className={styles.sectionMeta}>
+              {live.length} {live.length === 1 ? "risk" : "risks"} · {nonObvious} non-obvious
+            </span>
+          </div>
+        )}
+        <MemoTable result={result} risks={shown} number={number} onJump={onJump} />
 
         {w && (
           <section className={styles.card} aria-labelledby="wage-title">
@@ -511,10 +536,9 @@ function Report({ result, live, focusRisk, onAsk, onCouncil, onChecks, onCompare
           </section>
         )}
 
-        {live.length > 0 && (
-          <div className={styles.sectionHead}>
-            <h2 className={styles.sectionTitle}>Risks, most serious first</h2>
-            {counts.length > 1 ? (
+        {live.length > 1 && (
+          <div className={styles.memoFilters}>
+            {counts.length > 1 && (
               <div className={styles.filterChips} role="group" aria-label="Filter risks by severity">
                 <button type="button" aria-pressed={sevFilter === "all"} onClick={() => setSevFilter("all")}>
                   All <span className={styles.count}>{live.length}</span>
@@ -526,14 +550,39 @@ function Report({ result, live, focusRisk, onAsk, onCouncil, onChecks, onCompare
                   </button>
                 ))}
               </div>
-            ) : (
-              <span className={styles.sectionMeta}>Each one is backed by verified law</span>
+            )}
+            {origins.length > 1 && (
+              <div className={styles.filterChips} role="group" aria-label="Filter risks by who found them">
+                <button type="button" aria-pressed={originFilter === "all"} onClick={() => setOriginFilter("all")}>
+                  Any source
+                </button>
+                {origins.map((g) => (
+                  <button key={g} type="button" aria-pressed={originFilter === g} onClick={() => setOriginFilter(g)}>
+                    {ORIGIN_GROUP_LABEL[g]} <span className={styles.count}>{live.filter((r) => originGroup(r) === g).length}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className={styles.filterChips}>
+              <button type="button" aria-pressed={allFolded} onClick={() => setAllFolded((v) => !v)}>
+                <Icon name="list" size={14} />
+                {allFolded ? "Open the first three" : "Collapse all"}
+              </button>
+            </div>
+            {nonObvious > 0 && (
+              <div className={styles.filterChips} role="group" aria-label="Show only non-obvious risks">
+                <button type="button" aria-pressed={onlyNonObvious} onClick={() => setOnlyNonObvious((v) => !v)}>
+                  <Icon name="sparkle" size={14} />
+                  Non-obvious only <span className={styles.count}>{nonObvious}</span>
+                </button>
+              </div>
             )}
           </div>
         )}
-        {shown.map((r) => (
+        {shown.map((r, i) => (
           <RiskCard
             key={r.id}
+            compact={allFolded || i >= 3}
             index={live.indexOf(r) + 1}
             risk={r}
             issue={result.memo.issues.find((x) => x.risk_id === r.id)}
@@ -615,7 +664,11 @@ function Report({ result, live, focusRisk, onAsk, onCouncil, onChecks, onCompare
                   <button
                     type="button"
                     onClick={() => {
-                      if (sevFilter !== "all" && sevFilter !== r.severity) setSevFilter("all");
+                      if (!shown.includes(r)) {
+                        setSevFilter("all");
+                        setOriginFilter("all");
+                        setOnlyNonObvious(false);
+                      }
                       onJump(r.id);
                     }}
                   >

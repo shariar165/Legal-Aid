@@ -130,6 +130,8 @@ export const DESK = {
     file: { bn: "প্রমাণের ফাইল", en: "Evidence file" },
     saidPaper: { bn: "কথা ≠ কাগজ", en: "Told ≠ paper" },
     paperLaw: { bn: "কাগজ ≠ আইন", en: "Paper ≠ law" },
+    // spec 29 step 5.2: the same line as the memo's "Non-obvious" badge; the reason itself is the model's English
+    nonObvious: { bn: "সহজে চোখে পড়ে না", en: "Non-obvious" },
     worker: { bn: "কর্মীকে বলা হয়েছিল", en: "The worker was told" },
     saidOn: (d: string, lang: Lang) => (lang === "bn" ? `তারিখ ${d}` : `on ${d}`),
     contract: (c: string, lang: Lang) => (lang === "bn" ? `চুক্তি বলছে · ${c}` : `The contract says · ${c}`),

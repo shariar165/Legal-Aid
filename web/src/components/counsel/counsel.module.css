@@ -1258,7 +1258,7 @@ a.citeChip:hover {
 .reportMain {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -5168,4 +5168,207 @@ button.clause:hover {
 .proofLine > svg {
   flex: none;
   margin-top: 2px;
+}
+
+/* ================================================================ memo you can scan (spec 29 step 5.2) */
+
+.memoTableWrap {
+  position: relative; /* the screen-reader-only labels are absolute: they must scroll inside, not widen the page */
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r);
+  background: var(--c-card);
+}
+
+.memoTable {
+  width: 100%;
+  min-width: 720px;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: var(--fs-14);
+}
+
+/* #, risk, severity, clause, law, fix, non-obvious */
+.memoTable col:nth-child(1) { width: 36px; }
+.memoTable col:nth-child(2) { width: 30%; }
+.memoTable col:nth-child(3) { width: 88px; }
+.memoTable col:nth-child(4) { width: 68px; }
+.memoTable col:nth-child(5) { width: 22%; }
+.memoTable col:nth-child(7) { width: 104px; }
+
+.memoTable td,
+.memoTable th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.memoTable th,
+.memoTable td {
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--c-line);
+}
+
+.memoTable thead th {
+  font-size: var(--fs-12);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+  background: var(--c-subtle);
+  white-space: nowrap;
+}
+
+.memoTable tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.memoTable tbody tr {
+  box-shadow: inset 3px 0 0 var(--sv);
+}
+
+.mtNum {
+  color: var(--c-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mtRisk {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  color: var(--c-ink);
+  cursor: pointer;
+}
+
+.mtRisk:hover {
+  text-decoration: underline;
+}
+
+.mtClause {
+  white-space: nowrap;
+}
+
+.mtLaw {
+  white-space: nowrap;
+}
+
+.mtFix {
+  color: var(--c-ink-2);
+  white-space: nowrap;
+}
+
+.mtNo {
+  text-align: center;
+  color: var(--ok-ink);
+}
+
+.memoFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.nonObvious {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--highlight);
+  color: var(--highlight-ink);
+  font-size: var(--fs-12);
+  font-weight: 600;
+}
+
+.whyLine {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--highlight-ink);
+  background: var(--c-subtle);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  font-size: var(--fs-14);
+}
+
+.foldLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.foldLine > p {
+  min-width: 0;
+  margin: 0;
+  color: var(--c-ink-2);
+  font-size: var(--fs-14);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* a folded card is one heading and one line: the memo stays scannable (spec 29 step 5.2) */
+.risk[data-folded] {
+  gap: 4px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.risk[data-folded] .riskTitle {
+  font-size: var(--fs-16);
+}
+
+.foldLine > button {
+  flex: none;
+}
+
+.riskBody[data-folded] {
+  display: none;
+}
+
+@media print {
+  .riskBody[data-folded] {
+    display: block;
+  }
+
+  .foldLine,
+  .memoFilters {
+    display: none;
+  }
+}
+
+.citeChip[data-extra] {
+  display: none;
+}
+
+.moreLaws {
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px dashed var(--c-line);
+  border-radius: var(--r-pill);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-14);
+  color: var(--link);
+  cursor: pointer;
+}
+
+@media print {
+  .citeChip[data-extra] {
+    display: inline-flex;
+  }
+
+  .moreLaws {
+    display: none;
+  }
 }

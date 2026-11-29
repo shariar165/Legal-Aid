@@ -7,7 +7,7 @@ import { claimFor, persuasiveBadge, type DeskRow, type LawRef } from "@/lib/desk
 import { Icon } from "@/components/shared/Icons";
 import { RatifyBadge } from "@/components/shared/RatifyBadge";
 import { CouncilAvatar, memberLabel } from "../Council";
-import { GATE_ICON } from "../format";
+import { GATE_ICON, isNonObvious } from "../format";
 import { LawBadgePill, NodeMark } from "./ChainRows";
 import { citeName, clauseNo, isBangla } from "./util";
 import s from "./desk.module.css";
@@ -82,6 +82,11 @@ export function EvidenceFile({ ref, result, row, lang, onAsk, onVerify, verifyin
             {types.has("said_vs_paper") && <span>{T.saidPaper[lang]}</span>}
             {types.has("paper_vs_law") && <span>{T.paperLaw[lang]}</span>}
           </div>
+        )}
+        {risk && isNonObvious(risk) && risk.why_non_obvious && (
+          <p className={s.evWhy}>
+            <b>{T.nonObvious[lang]}:</b> <span lang="en">{risk.why_non_obvious}</span>
+          </p>
         )}
       </div>
 
