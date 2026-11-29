@@ -9,6 +9,7 @@ OpenRouter's free quota left falls under --reserve. Prints counts only, never a 
 import argparse
 import asyncio
 import collections
+import json
 import time
 
 import httpx
@@ -24,6 +25,16 @@ def quota_left() -> int:
     r = httpx.get(f"{prov.base_url}/key", headers={"Authorization": f"Bearer {prov.api_key}"}, timeout=30)
     q = r.json()["data"].get("free_model_daily_requests") or {}
     return int(q.get("remaining", 0))
+
+
+def save_comparison(sample_id: str, ab) -> None:
+    """demo/comparisons.json: the numbers Counsel's start page shows before anyone runs a sample (api.sample_comparisons)."""
+    data = api.sample_comparisons()
+    data[sample_id] = ab.model_dump(include={"plain_model", "citations_found", "checkable", "supported", "wrong", "fabricated",
+                                             "outside_corpus", "ain_citations", "ain_verified"})
+    api.COMPARISONS_FILE.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "
+", encoding="utf-8")
+    print(f"   wrote the comparison to {api.COMPARISONS_FILE.name}")
 
 
 def main() -> None:
@@ -66,13 +77,19 @@ def main() -> None:
 
     async def one_pass(n):
         bad.clear(); t = time.time()
-        r = await run_pipeline(new_job(name), data, name, kind, "replay" if a.dry else "live", confirm_timeout=1, policy=policy, promises=told)
+        # compare=True: the plain-chatbot comparison is warmed too, as a sample run shows it at once (spec 29 step 5.4)
+        r = await run_pipeline(new_job(name), data, name, kind, "replay" if a.dry else "live", confirm_timeout=1, policy=policy, promises=told,
+                               compare=True)
         calls = r.privacy.outbound_calls
         print(f"pass {n}: {r.llm_mode} status={getattr(r, 'status', '')} risks={r.stats.risks_confirmed} calls={len(calls)} cached={sum(c.cached for c in calls)} "
               f"live={sum(not c.cached for c in calls)} fallback={sum(c.fallback for c in calls)} halted={llm_mod.halted()} {time.time()-t:.0f}s")
         for why, k in sorted(collections.Counter(bad.values()).items()): print(f"   fallback {k}x {why}")
         for k in bad: cache.delete(k)
         if bad: print(f"   deleted {len(bad)} fallback answers from the cache")
+        ab = r.ablation
+        if ab: print(f"   comparison: plain chatbot {ab.supported} of {ab.checkable} checkable right; Jukti {ab.ain_verified} of {ab.ain_citations} verified")
+        if ab and not bad and not a.dry and not llm_mod.halted():  # only a clean live pass speaks for the sample
+            save_comparison(a.sample_id, ab)
         return len(bad)
 
     async def run():

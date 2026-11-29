@@ -76,3 +76,25 @@ async def test_the_offline_migrant_baseline(docs, corpus):
     assert by_cited["Prevention and Suppression of Human Trafficking Act 2012 s.9"] == "wrong"
     assert ab.checkable == ab.supported + ab.wrong + ab.fabricated
     assert ab.checkable + ab.outside_corpus == ab.citations_found
+
+
+async def test_a_sample_run_brings_its_comparison(docs):
+    """spec 29 step 5.4: Checks › Compare shows numbers on a sample without pressing Run."""
+    r = await run_pipeline(new_job(MY), (docs / MY).read_bytes(), MY, "sample", "fake", compare=True)
+    assert r.ablation is not None and r.ablation.citations_found > 0
+    plain = await run_pipeline(new_job(MY), (docs / MY).read_bytes(), MY, "sample", "fake")
+    assert plain.ablation is None  # an upload still asks first
+
+
+def test_samples_carry_their_warmed_comparison(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from ain import api
+
+    f = tmp_path / "comparisons.json"
+    f.write_text('{"migrant_text": {"checkable": 3, "supported": 1, "ain_citations": 20, "ain_verified": 18}}', encoding="utf-8")
+    monkeypatch.setattr(api, "COMPARISONS_FILE", f)
+    with TestClient(api.app) as c:
+        by_id = {s["id"]: s for s in c.get("/api/samples").json()}
+    assert by_id["migrant_text"]["comparison"]["supported"] == 1
+    assert by_id["rmg_epz"]["comparison"] is None  # not warmed yet: the start page shows no line for it

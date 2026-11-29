@@ -292,10 +292,23 @@ async def corpus_freshness(request: Request, force: bool = False) -> dict:
         raise HTTPException(401, "Missing or wrong bearer token", headers={"WWW-Authenticate": "Bearer"})
     return await automation.law_freshness(force=force)
 
+COMPARISONS_FILE = config.DEMO_DIR / "comparisons.json"
+
+
+def sample_comparisons() -> dict[str, dict]:
+    """Each sample's plain-chatbot comparison from its last clean warm (scripts.warm_clean writes it; spec 29 step 5.4)."""
+    try:
+        return json.loads(COMPARISONS_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
 @app.get("/api/samples")
 def samples() -> list[dict]:
+    comparisons = sample_comparisons()
     return [
-        {**{k: v for k, v in s.items() if k not in ("file", "policy_file", "promises_file")}, "with_policy": "policy_file" in s}
+        {**{k: v for k, v in s.items() if k not in ("file", "policy_file", "promises_file")}, "with_policy": "policy_file" in s,
+         "comparison": comparisons.get(s["id"])}
         for s in SAMPLES
         if (config.DEMO_DIR / "docs" / s["file"]).exists()
     ]
@@ -370,7 +383,8 @@ async def analyze(
     job = new_job(name)
     auth.record_job(owner.user_id, job.id, name)
     async def run_and_notify():
-        await automation.notify_job(await run_pipeline(job, data, name, kind, config.allowed_mode(llm_mode), destination=destination_country, policy=policy_doc, promises=told, ocr_lines=lines))
+        await automation.notify_job(await run_pipeline(job, data, name, kind, config.allowed_mode(llm_mode), destination=destination_country,
+                                                       policy=policy_doc, promises=told, ocr_lines=lines, compare=bool(sample_id)))
 
     task = asyncio.create_task(run_and_notify())
     _tasks.add(task)
