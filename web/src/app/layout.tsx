@@ -5,16 +5,20 @@ import { inter, sourceSerif } from "@/lib/fonts";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
+/* spec 29 step 6.2: `/` preloads only Inter and Hind Siliguri (the weights Citizen uses: 500 falls back to 400). The
+   serif faces are declared here but not preloaded, so a browser fetches them only where text uses them: Counsel,
+   /docs and the money hero. */
 const hindSiliguri = Hind_Siliguri({
   variable: "--font-hind-siliguri",
   subsets: ["bengali", "latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "600", "700"],
 });
 
 const notoSerifBengali = Noto_Serif_Bengali({
   variable: "--font-noto-serif-bengali",
   subsets: ["bengali"],
   weight: ["400", "600", "700"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
