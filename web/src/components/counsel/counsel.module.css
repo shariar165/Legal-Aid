@@ -5439,3 +5439,71 @@ button.clause:hover {
     overflow-y: visible;
   }
 }
+
+/* ================================================================ checks for humans (spec 29 step 5.5) */
+
+.ledgerGroup {
+  border: 1px solid var(--c-line);
+  border-radius: var(--r);
+  background: var(--c-card);
+}
+
+.ledgerGroup + .ledgerGroup {
+  margin-top: 8px;
+}
+
+.ledgerGroup > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.ledgerGroup > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ledgerGroup[open] .summaryChevron {
+  transform: rotate(90deg);
+}
+
+.ledgerGroupTitle {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.ledgerGroupCounts {
+  flex: none;
+  color: var(--c-muted);
+  font-size: var(--fs-14);
+}
+
+.ledgerGroupCounts b {
+  color: var(--bad-ink);
+}
+
+.ledgerGroup > .ledger {
+  padding: 0 12px 12px;
+}
+
+/* the whole top row of a citation is its link: 24 px tall at least, 44 px on a phone */
+.ledgerLink {
+  min-height: 24px;
+  border-radius: var(--r-sm);
+  color: inherit;
+  text-decoration: none;
+}
+
+.ledgerLink:hover .citeLink {
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .ledgerLink {
+    min-height: 44px;
+  }
+}

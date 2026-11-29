@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { api, type Ablation, type AnalysisResult, type TraceEvent, type Verdict } from "@/lib/api";
+import { api, type Ablation, type AnalysisResult, type TraceEvent, type Verdict, type Verification } from "@/lib/api";
 import { citeLabel, GATE_ICON, GATE_STATUS_LABEL, GATES, ORIGIN_LABEL, OUTCOME, VERDICT_ICON, VERDICT_LABEL, WRONG_WHY } from "./format";
 import { Icon } from "@/components/shared/Icons";
 import { RatifyBadge } from "@/components/shared/RatifyBadge";
@@ -11,8 +11,14 @@ import styles from "./counsel.module.css";
 
 export function LedgerPanel({ result }: { result: AnalysisResult }) {
   const [filter, setFilter] = useState<Verdict | "all">("all");
-  const rows = result.ledger.filter((v) => filter === "all" || v.verdict === filter);
   const count = (v: Verdict) => result.ledger.filter((x) => x.verdict === v).length;
+  // spec 29 step 5.5: one collapsed group per risk; groups that lost a claim come first, the procedural facts last
+  const groups = [
+    ...result.risks.map((r) => ({ id: r.id, title: r.title.en, rows: result.ledger.filter((v) => v.claim.risk_id === r.id) })),
+    { id: "P", title: "Procedural facts (what to do, where)", rows: result.ledger.filter((v) => v.claim.risk_id === "P") },
+  ]
+    .filter((g) => g.rows.length)
+    .sort((a, b) => Number(b.rows.some((v) => v.verdict === "dropped")) - Number(a.rows.some((v) => v.verdict === "dropped")) || Number(a.id === "P") - Number(b.id === "P"));
 
   return (
     <div className={styles.panel}>
@@ -38,68 +44,94 @@ export function LedgerPanel({ result }: { result: AnalysisResult }) {
           ))}
         </dl>
       </div>
-      <ol className={styles.ledger}>
-        {rows.map((v) => (
-          <li key={v.claim.id} className={styles.ledgerRow} data-verdict={v.verdict}>
-            <div className={styles.ledgerTop}>
-              <span className={styles.claimId}>{v.claim.id}</span>
-              {v.section ? (
-                <a href={v.section.url || undefined} target="_blank" rel="noreferrer" className={styles.citeLink}>
-                  {citeLabel(v.section)}
-                </a>
-              ) : (
-                <code>{v.claim.citation_id}</code>
-              )}
-              <span className={styles.verdictPill} data-verdict={v.verdict}>
-                <Icon name={VERDICT_ICON[v.verdict]} size={13} />
-                {VERDICT_LABEL[v.verdict]}
+      {groups.map((g) => {
+        const shown = g.rows.filter((v) => filter === "all" || v.verdict === filter);
+        if (!shown.length) return null;
+        const dropped = g.rows.filter((v) => v.verdict === "dropped").length;
+        return (
+          <details key={g.id} className={styles.ledgerGroup} open={filter !== "all" || undefined}>
+            <summary>
+              <Icon name="chevronRight" size={16} className={styles.summaryChevron} />
+              <span className={styles.ledgerGroupTitle}>{g.title}</span>
+              <span className={styles.ledgerGroupCounts}>
+                {g.rows.length - dropped} kept{dropped ? <b> · {dropped} dropped</b> : null}
               </span>
-            </div>
-            <p className={styles.prop}>
-              {v.claim.proposition}
-              <RatifyBadge r={result.ratification?.[v.claim.citation_id]} full />
+            </summary>
+            <ol className={styles.ledger}>
+              {shown.map((v) => (
+      <li key={v.claim.id} className={styles.ledgerRow} data-verdict={v.verdict}>
+        {/* spec 29 step 5.5: the whole top row is the link to the statute (a big target) */}
+        {v.section?.url ? (
+          <a href={v.section.url} target="_blank" rel="noreferrer" className={`${styles.ledgerTop} ${styles.ledgerLink}`}>
+            <LedgerTop v={v} />
+          </a>
+        ) : (
+          <div className={styles.ledgerTop}>
+            <LedgerTop v={v} />
+          </div>
+        )}
+        <p className={styles.prop}>
+          {v.claim.proposition}
+          <RatifyBadge r={result.ratification?.[v.claim.citation_id]} full />
+        </p>
+        <div className={styles.gates}>
+          {GATES.map((g) => {
+            const gate = v.gates.find((x) => x.gate === g.id);
+            const st = gate?.status ?? "skip";
+            return (
+              <span
+                key={g.id}
+                className={styles.gate}
+                data-status={st}
+                title={`${g.name}: ${gate?.detail ?? GATE_STATUS_LABEL[st]}`}
+                aria-label={`${g.name}: ${GATE_STATUS_LABEL[st]}`}
+              >
+                <Icon name={GATE_ICON[st]} size={12} />
+                {g.short}
+              </span>
+            );
+          })}
+          <span className={styles.originTag}>from {ORIGIN_LABEL[v.claim.origin]}</span>
+          {v.bench?.same_family && v.bench.same_family.length > 0 && (
+            <span className={styles.chip} data-tone="warn" title={`${v.bench.same_family.join(" and ")} answered with models of one family after a fallback`}>
+              same family (fallback)
+            </span>
+          )}
+        </div>
+        {v.gates
+          .filter((g) => g.status === "fail" || g.status === "warn")
+          .map((g) => (
+            <p key={g.gate} className={styles.gateDetail} data-status={g.status}>
+              {g.detail}
             </p>
-            <div className={styles.gates}>
-              {GATES.map((g) => {
-                const gate = v.gates.find((x) => x.gate === g.id);
-                const st = gate?.status ?? "skip";
-                return (
-                  <span
-                    key={g.id}
-                    className={styles.gate}
-                    data-status={st}
-                    title={`${g.name}: ${gate?.detail ?? GATE_STATUS_LABEL[st]}`}
-                    aria-label={`${g.name}: ${GATE_STATUS_LABEL[st]}`}
-                  >
-                    <Icon name={GATE_ICON[st]} size={12} />
-                    {g.short}
-                  </span>
-                );
-              })}
-              <span className={styles.originTag}>from {ORIGIN_LABEL[v.claim.origin]}</span>
-              {v.bench?.same_family && v.bench.same_family.length > 0 && (
-                <span className={styles.chip} data-tone="warn" title={`${v.bench.same_family.join(" and ")} answered with models of one family after a fallback`}>
-                  same family (fallback)
-                </span>
-              )}
-            </div>
-            {v.gates
-              .filter((g) => g.status === "fail" || g.status === "warn")
-              .map((g) => (
-                <p key={g.gate} className={styles.gateDetail} data-status={g.status}>
-                  {g.detail}
-                </p>
+          ))}
+        {v.note && <p className={styles.gateDetail}>{v.note}</p>}
+        {v.claim.quote && v.section && (
+          <blockquote className={styles.quote} lang={v.section.lang}>
+            “{v.claim.quote}”
+          </blockquote>
+        )}
+      </li>
               ))}
-            {v.note && <p className={styles.gateDetail}>{v.note}</p>}
-            {v.claim.quote && v.section && (
-              <blockquote className={styles.quote} lang={v.section.lang}>
-                “{v.claim.quote}”
-              </blockquote>
-            )}
-          </li>
-        ))}
-      </ol>
+            </ol>
+          </details>
+        );
+      })}
     </div>
+  );
+}
+
+function LedgerTop({ v }: { v: Verification }) {
+  return (
+    <>
+      <span className={styles.claimId}>{v.claim.id}</span>
+      {v.section ? <span className={styles.citeLink}>{citeLabel(v.section)}</span> : <code>{v.claim.citation_id}</code>}
+      <span className={styles.verdictPill} data-verdict={v.verdict}>
+        <Icon name={VERDICT_ICON[v.verdict]} size={13} />
+        {VERDICT_LABEL[v.verdict]}
+      </span>
+      {v.section?.url && <Icon name="external" size={14} className={styles.extIcon} />}
+    </>
   );
 }
 
