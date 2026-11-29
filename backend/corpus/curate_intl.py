@@ -176,6 +176,15 @@ SPECS = [
          start="59. (1) Every employee shall be allowed in each week a rest day", end=" Work on rest day 60. (1)"),
     dict(MY_EA, citation_id="MY-EA-1955-s60A", section="60A", heading="Hours of work and working at night",
          start="60A. (1) Except as hereinafter provided, an employee shall not be required", end=" Task work 60B."),
+    # added 2026-11-29 (spec 29 step 2.3): the Malaysia passport risk had no Malaysian offence to cite. The AGC portal
+    # serves this reprint to a browser only, so fetch_intl lists it as a manual download.
+    dict(citation_id="MY-PA-1966-s12", jurisdiction="MY", act_key="MY-PA-1966", act="Passports Act 1966 (Act 150), Malaysia",
+         year=1966, section="12", heading="Offences", file="my_passports_agc.pdf",
+         start="12. (1) Any person who", end=" Offence relating to procurement of passport, etc., for another person 12A.",
+         url="https://lom.agc.gov.my/principal.php?type=updated", via=None, packs=["my_employment"],
+         drop=r" Passports \d+(?= \()",  # the reprint's running page header, not part of the text
+         note="Reprint (Act 150) incorporating all amendments up to 1 January 2006, published by the Commissioner of Law "
+              "Revision. Check the AGC's current text for any later amendment."),
     # --- Saudi Arabia ------------------------------------------------------------------
     *_law(
         dict(jurisdiction="SA", act_key="SA-LABOR-2005", act="Labor Law, Royal Decree No. M/51 of 1426H (Saudi Arabia)", year=2005,

@@ -34,10 +34,15 @@ def test_a_clause_in_brackets_is_not_part_of_the_section_number(section, no):
     assert ablation.section_no(section) == no
 
 
+def test_the_malaysian_passports_act_resolves_to_its_section(corpus):
+    # spec 29 step 2.3: s.12 is in the corpus now, so a clause of it is checked instead of left outside
+    assert ablation.lookup(corpus, "Passports Act 1966 (Malaysia)", "s.12(1)(f)") == ("MY-PA-1966", "MY-PA-1966-s12")
+
+
 async def test_law_outside_the_corpus_is_never_called_wrong(docs, corpus):
     result = await _result(docs, MY)
     ab, rows = await _rows(corpus, result,
-                           ("Passports Act 1966 (Malaysia)", "12(1)(f)", "It is an offence for an employer to keep a worker's passport."),
+                           ("Immigration Act 1959/63 (Malaysia)", "55B", "Employing a worker without a valid pass is an offence."),
                            ("Employment Act 1955 (Malaysia)", "999", "An excerpt of this act is held, but not this section."))
     assert rows == [("outside_corpus", None), ("outside_corpus", None)]
     assert "possible hallucination" not in " ".join(r["detail"] for r in ab.rows)
@@ -67,7 +72,7 @@ async def test_the_offline_migrant_baseline(docs, corpus):
     result = await _result(docs, MY)
     ab = await ablation.run(LLM(mode="fake"), corpus, result)
     by_cited = {r["cited"]: r["outcome"] for r in ab.rows}
-    assert by_cited["Passports Act 1966 (Malaysia) s.12(1)(f)"] == "outside_corpus"
+    assert by_cited["Passports Act 1966 (Malaysia) s.12(1)(f)"] == "supported"  # in the corpus since spec 29 step 2.3
     assert by_cited["Prevention and Suppression of Human Trafficking Act 2012 s.9"] == "wrong"
     assert ab.checkable == ab.supported + ab.wrong + ab.fabricated
     assert ab.checkable + ab.outside_corpus == ab.citations_found

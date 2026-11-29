@@ -39,6 +39,9 @@
         proposition: Under Singapore's Passports Act 2007 s.47(5), a person who has or retains possession or control in Singapore of a foreign travel document, knowing that it was not issued to them, commits an offence punishable with a fine of up to $10,000, imprisonment of up to 10 years, or both.
         quote: a person has or retains possession or control in Singapore of a foreign travel document
     my_employment:
+      - citation_id: MY-PA-1966-s12
+        proposition: Under Malaysia's Passports Act 1966 s.12(1)(f), a person who, without lawful authority, has in his possession a passport issued for the use of some other person commits an offence punishable with a fine of up to ten thousand ringgit, imprisonment of up to five years, or both.
+        quote: without lawful authority, has in his possession any passport or internal travel document issued for the use of some person other than himself
       - citation_id: MY-EA-1955-s90B
         proposition: Under the Malaysian Employment Act 1955 s.90B, an employer who threatens, deceives or forces an employee to work and prevents the employee from leaving the place where the work is done commits an offence, punishable with a fine of up to RM100,000, imprisonment of up to two years, or both.
         quote: prevents that employee from proceeding beyond the place or area where such activity, service or work is done
