@@ -15,6 +15,7 @@ import {
   type CouncilRuling,
   type CouncilVote,
   type PersonaId,
+  type Risk,
   type Section,
   type Severity,
 } from "@/lib/api";
@@ -256,7 +257,10 @@ export function CouncilPanel({ result, nav }: { result: AnalysisResult; nav: Cou
     if (draft && box.scrollHeight) box.style.height = `${box.scrollHeight}px`;
   }, [draft]);
 
-  const benched = result.risks.filter((r) => r.bench);
+  // spec 29 step 5.3: disagreement first. A risk is contested when a human review is flagged or no majority held.
+  const contested = (r: Risk) => !!r.bench && (r.bench.human_review || r.bench.agreement === "split");
+  const benched = result.risks.filter((r) => r.bench).sort((a, b) => Number(contested(b)) - Number(contested(a)));
+  const disputed = benched.filter(contested);
   const live = result.risks.filter((r) => r.status !== "dropped");
   const sections = useMemo(() => {
     const m = new Map<string, Section>();
@@ -330,6 +334,26 @@ export function CouncilPanel({ result, nav }: { result: AnalysisResult; nav: Cou
         <p className={`${styles.viewLead} ${styles.shortOnly}`}>Ask a question, then let the three members deliberate. They cite only verified law.</p>
       </header>
 
+      {disputed.length > 0 && (
+        <section className={styles.disputeStrip} aria-labelledby="dispute-title">
+          <h2 id="dispute-title" className={styles.disputeTitle}>
+            <Icon name="alert" size={16} />
+            Where they disagree <span className={styles.count}>{disputed.length}</span>
+          </h2>
+          <ul>
+            {disputed.map((r) => (
+              <li key={r.id}>
+                <button type="button" aria-pressed={nav.riskId === r.id} onClick={() => nav.setRiskId(r.id)}>
+                  <span className={styles.sevDot} data-sev={r.severity} />
+                  {r.title.en}
+                  <span className={styles.disputeWhy}>{r.bench!.agreement === "split" ? "no majority" : "flagged for a lawyer"}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className={styles.councilGrid}>
         {/* ---------------- who answers and about what */}
         <aside className={styles.rail} aria-label="Council settings">
@@ -357,6 +381,7 @@ export function CouncilPanel({ result, nav }: { result: AnalysisResult; nav: Cou
                 aria-checked={nav.target === m.id}
                 className={styles.member}
                 data-persona={m.id}
+                title={m.model ? `${m.name} answers on ${m.model}` : undefined}
                 onClick={() => nav.setTarget(m.id)}
               >
                 <CouncilAvatar persona={m.id} size={36} />
@@ -365,7 +390,6 @@ export function CouncilPanel({ result, nav }: { result: AnalysisResult; nav: Cou
                     {LENS[m.id]} <em>{m.name}</em>
                   </b>
                   <span>{ROLE_LINE[m.id]}</span>
-                  {m.model && <code title={m.model}>{m.model}</code>}
                 </span>
               </button>
             ))}
