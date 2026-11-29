@@ -362,11 +362,15 @@ SPECS = [
     # --- EU ------------------------------------------------------------------------------
     dict(citation_id="EU-CSDDD-2024-a10", jurisdiction="EU", act_key="EU-CSDDD-2024",
          act="Directive (EU) 2024/1760 on corporate sustainability due diligence (CSDDD)", year=2024, section="10",
-         heading="Preventing potential adverse impacts", file="cellar_32024L1760.xhtml",
+         heading="Preventing potential adverse impacts", file="cellar_02024L1760-20260318.xhtml",
          start="Article 10 Preventing potential adverse impacts", end=" 3. Companies may take",
-         url="https://eur-lex.europa.eu/eli/dir/2024/1760/oj", via="http://publications.europa.eu/resource/celex/32024L1760",
+         url="https://eur-lex.europa.eu/eli/dir/2024/1760/oj", via="http://publications.europa.eu/resource/celex/02024L1760-20260318",
          packs=["eu_dd"], status="amended",
-         note="Application dates postponed by Directive (EU) 2025/794 ('stop-the-clock'); further substantive amendments under the Omnibus I simplification package. Verify the consolidated text before relying on it."),
+         # spec 29 step 2.5: the consolidated text after Omnibus I; Art. 10 reads the same as the 2024 text
+         note="Consolidated text as at 18 March 2026, after Directive (EU) 2026/470 (Omnibus I); Art. 10 is unchanged. The Directive "
+              "is in force, but Member States have until 26 July 2028 to transpose it and apply it from 26 July 2029, so no company is "
+              "bound by it yet. It will reach only very large companies: EU companies with more than 5,000 employees and a net worldwide "
+              "turnover above EUR 1.5 billion, and non-EU companies with a net turnover above EUR 1.5 billion in the Union (Art. 2)."),
     dict(citation_id="EU-GDPR-2016-a44", jurisdiction="EU", act_key="EU-GDPR-2016", act="Regulation (EU) 2016/679 (GDPR)", year=2016,
          section="44", heading="General principle for transfers", file="cellar_32016R0679.xhtml",
          start="Article 44 General principle for transfers", end="Article 45 Transfers on the basis",
