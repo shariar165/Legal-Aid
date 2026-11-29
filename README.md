@@ -26,12 +26,23 @@ plain-chatbot comparison.
 
 **A multi-agent legal copilot for Bangladesh.** It reads a raw contract (PDF, DOCX, text, or a phone photo in Bangla or English) and finds non-obvious compliance risks. It then writes a memorandum in which **every legal claim has been verified against official statute text**. One engine serves two views:
 
-- **Citizen mode** (`/`) is for a migrant worker on a phone. It works in Bangla, can read every answer aloud, and asks the worker to confirm a blurry salary figure. It shows the real take-home pay, the labour law of the country of work, where to get help there, and drafts a letter to the recruiting agency.
-- **Counsel mode** (`/counsel`) is for a lawyer, NGO caseworker or factory compliance team. It is a workspace with four views:
-  - **Report**: an IRAC memo with risk cards (what is wrong, what to do, the checked law), an at-a-glance summary and a DOCX download.
-  - **Contract**: the document as a paper sheet, with each clause tinted by the severity of its risk.
-  - **Council**: question the three LLM Council members (in English or Bangla), let them deliberate, read the Chief Justice's ruling, and see how each one voted.
-  - **Verification**: the Verification Ledger, the live agent activity, a comparison against a plain chatbot, and a privacy receipt.
+- **Citizen mode** (`/`) is for a migrant worker on a phone. It works in Bangla and can read every answer aloud.
+  - **While it works:** a Bangla ticker says which agent is working. The real take-home pay appears as soon as it is
+    computed, before the law checks end. A blurry salary figure in a photo is confirmed by the worker.
+  - **The result opens by itself, summary first:** the money, the three things to do now, and a button to the letter for
+    the recruiting agency. Then every danger (4 shown, the rest one tap away), the labour law of the country of work, where
+    to get help there, and a line saying how many legal claims were checked and how many were left out.
+- **Counsel mode** (`/counsel`) is for a lawyer, NGO caseworker or factory compliance team. No sign-in is needed.
+  - **While it works:** one lane per agent lights up, and each risk appears as a card marked "Checking the law…". The card
+    then turns ✓, or ✕ in red with the gate that dropped the citation.
+  - **Case Desk:** each term (salary, deductions, recruitment cost, passport, hours…) sets what the worker was told
+    against the paper and the law, with an evidence file per row.
+  - **Memo:** a table of every risk (severity, clause, law with who ratified it, fix, non-obvious ✓), filters, then the
+    IRAC cards. Download it as a DOCX laid out like a lawyer's memo.
+  - **Council:** where the three judges disagree comes first. Question them in English or Bangla, let them deliberate,
+    and read the Chief Justice's ruling.
+  - **Checks:** every legal claim through the 4 gates, grouped by risk, with dropped claims kept. It also has the live
+    agent activity, the comparison with a plain chatbot (precomputed for the samples) and a privacy receipt.
 
 > Decision support, not legal advice.
 
@@ -109,15 +120,18 @@ How a call is routed:
 - **Free tier limits.** OpenRouter's free tier allows 50 free-model requests a day (1000 a day once $10 of credit has ever been bought; calls still use free models only). A full bench costs 6 OpenRouter calls (3 opinions, 3 reviews); the ruling runs on Groq. Gemma's free endpoint is often rate-limited upstream, so Sunny's seat falls back to its Groq backup more often than the others. Requests are paced under each provider's per-minute limit (`rpm` in `config.yaml`). A Groq model that reaches its own daily token limit fails over at once instead of waiting out a long `retry-after`.
 - **Quota savers and ruling changes, off until proven.** Three flags under `bench:` in `config.yaml` cut OpenRouter calls: `review_only_on_disagreement` skips peer review when all three first opinions already agree on verdict *and* severity; `batch_bench` asks each judge about up to 4 claims in one call (in a different order for each judge), and every answer must quote a phrase from its own statute text, checked in code, or that claim is asked again on its own; `statute_window` cuts long sections down to whole sub-sections, always keeping the sub-section the claim cites (e.g. "s.24(8)", "Art. 13(12)", "s.31(গ)"), the claim's quote, the definitions they use, and every proviso and exception, and never cutting a sentence (it saves tokens, not requests). Without it, the judges, the single-judge verifier and the council read the whole cited section; only the few sections over 8,000 characters (long definition and schedule sections) go through the same anchored window, and a test checks that no judge or verifier prompt drops part of any section the playbook or the trap set cites. Each stays off until `eval/bench_quality.py` shows it leaves the answers unchanged. So do `bench_leans: false`, `severity_rubric: true` (which must instead match the playbook rules' own severities at least as well) and `human_review_on_wide_spread: true`.
 
-### Corpus (`backend/corpus/processed/corpus.jsonl`, 1,157 sections)
+### Corpus (`backend/corpus/processed/corpus.jsonl`, 1,163 sections)
 - **Bangladesh**, scraped from [bdlaws.minlaw.gov.bd](http://bdlaws.minlaw.gov.bd) with deep links to each section:
   - Contract Act 1872; Stamp Act 1899; CPC 1908 (ss.13, 14, 44A); FER Act 1947
   - Labour Act 2006 (as amended 2026); BEPZ Labour Act 2019
   - Overseas Employment & Migrants Act 2013; Trafficking Act 2026 (and the repealed 2012 Act)
   - Personal Data Protection Act 2026
 - **International**, as verbatim excerpts cut from official documents by `corpus/curate_intl.py`:
-  - ILO C29, C95, C181
-  - EU CSDDD Art.10 and GDPR Art.44 (Publications Office CELLAR)
+  - ILO C29, C95, C181, and the 2014 Protocol to C29 (Art. 2; UK Treaty Series copy)
+  - UN Migrant Workers Convention 1990, Art. 21 (the UN depositary's certified true copy)
+  - EU CSDDD Art.10 (the consolidated text after Omnibus I, Directive (EU) 2026/470) and GDPR Art.44 (Publications Office CELLAR)
+  - Who ratified each international instrument, for Bangladesh and every destination: `corpus/ratifications.yaml`
+    (NORMLEX, UN Treaty Collection)
   - Bangladesh Bank GFET 2018 Ch.8 para 13, Notification FE 1/77-BB, FE Circular 13/2020
 - **Countries of work** (`ain/countries.yaml` lists each country's aliases, currency, wage figures and help contact):
 
@@ -125,7 +139,7 @@ How a call is routed:
   |---|---|---|
   | Saudi Arabia | Labor Law, Royal Decree M/51 (English translation, WIPO Lex) | employer pays recruitment, iqama and return ticket (Art. 40), wages not withheld (61), end-of-service award (84), deductions ≤ half the wage (93) |
   | UAE | Federal Decree-Law 33/2021 (MOHRE English text via FAOLEX) | no recruitment fees (Art. 6), documents not withheld and repatriation paid (13), forced labour (14), deductions ≤ 50% (25), end-of-service benefit (51) |
-  | Malaysia | Employment Act 1955 (AGC text), Minimum Wages Order 2024 | deductions (s.24), forced labour (s.90B), RM 1,700 minimum wage |
+  | Malaysia | Employment Act 1955 (AGC text), Minimum Wages Order 2024, Passports Act 1966 (AGC reprint) | deductions (s.24), forced labour (s.90B), RM 1,700 minimum wage, keeping another person's passport is an offence (s.12(1)(f)) |
   | Qatar | Labour Law 14/2004 (embassy translation) | no fees from workers (Art. 33), gratuity (54), employer pays the return (57), deductions ≤ 50% (70) |
   | Oman | Labour Law, Royal Decree 53/2023 (Decree.om translation) | forced labour (Art. 5), passport only with written consent (6), return home (14), no fees (31), withholding ≤ ¼ (96) |
   | Kuwait | Law 6/2010 (embassy translation, archived) | employer pays the return (Art. 10), gratuity (51), deductions ≤ 25% (59) |
@@ -325,7 +339,7 @@ Two self-hosted n8n workflows, both off until configured (see `automation/n8n/RE
 
 ```bash
 cd backend                       # venv active
-python -m pytest -q              # 412 offline tests
+python -m pytest -q              # 432 offline tests
 python -m eval.run_eval          # recall / precision / off-playbook count / citation validity / drop rate / ablation
 python -m eval.bench_quality     # bench trap set: do the quota savers change any answer? Also the council pressure trap (eval/pressure_trap.json)
 python -m scripts.smoke_live     # live keys: model check + hero docs + cache warm-up
@@ -357,21 +371,42 @@ The tests cover:
 
 ## 3-minute demo script
 
+**Shortcut:** `/counsel?tour=1` runs the Malaysia sample and walks the four proof points below by itself.
+
 1. **Citizen, 60 s.** On a phone, choose the *Malaysia job contract (photo)* sample.
-   - The steps tick off as real agent events arrive. The salary card says the photo is blurry (OCR confidence 77%); confirm RM 1,200.
-   - The result reads "৭টি বড় বিপদ" (seven serious dangers) and can be read aloud in Bangla where the phone has a Bangla voice (otherwise it says so). The take-home pay is RM 550 against the RM 1,700 minimum.
-   - The address bar now shows `/r/<id>`: reload it and the result comes back. On another phone the same link says the result is not there and offers to run the sample again.
-   - Open **বিস্তারিত** (Details) to show the real section numbers, each linking to bdlaws. Show the letter to the agency.
-2. **Counsel, 90 s.** Tap *Full legal memo*.
-   - **Report** lists the risks by severity; **Contract** shows which clauses carry them.
-   - In **Verification**, filter the ledger to ✕ Dropped: the 2012 Trafficking Act citation fails the currency gate, and the Critic's re-anchored 2026 citation passes ✓.
-   - Open the *Dhaka EPZ* sample. The Router shows the Labour Act struck through. Labour Act s.176 (trade unions) is ✕ dropped as inapplicable inside an EPZ, and the off-playbook multi-union risk is flagged *Valid abroad · void in BD*.
-   - In **Council**, show each member's vote, any dissent and its ⚠ human-review flag. Ask the entire council "Should I sign this contract as it stands?", then press **Hold a deliberation**: the members answer each other and the Chief Justice's ruling appears. Switch the answer language to বাংলা to show the same in Bangla.
-3. **Proof, 30 s.** Open **Verification → Compare with a plain chatbot**: of the plain prompt's citations that Jukti can check, most are wrong (repealed Acts, the wrong regime, sections that don't exist), while the memo's citations are 100% verified. Law that isn't in the corpus is marked "outside our corpus", never counted as wrong. Download the DOCX.
+   - The Bangla ticker names each agent as it works, and the take-home pay appears before the law checks end. The
+     salary card says the photo is blurry (OCR confidence 77%): confirm RM 1,200.
+   - The result opens by itself: RM 550 a month against the RM 1,700 minimum, the three things to do now, and "চিঠি
+     পাঠান" for the letter to the agency. "আরও ৫টি দেখুন" opens the rest of the dangers. It can be read aloud in Bangla
+     where the phone has a Bangla voice (otherwise it says so).
+   - The trust line under the money ("২৮টি আইনি দাবি যাচাই করা · ১টি বাদ") opens Counsel's Checks with the same numbers.
+   - The address bar shows `/r/<id>`: reload and the result comes back; on another phone the link says the result is not there.
+2. **Counsel, 90 s.** Start the *Malaysia job contract (text)* sample in `/counsel` and watch the agent lanes and the
+   risk cards fill in.
+   - **Case Desk:** told · paper · law for each term, with an evidence file per row.
+   - **Memo:** the risk table, "9 risks · 4 non-obvious", the ratification badges (ILO C181 binds neither Bangladesh nor
+     Malaysia, so the memo cites the 2014 Protocol first).
+   - **Checks:** the group marked "dropped" holds the 2012 Trafficking Act citation that fails the currency gate, and
+     the Critic's re-anchored 2026 citation passes ✓.
+   - Open the *Dhaka EPZ* sample. The Router strikes out the Labour Act, Labour Act s.176 (trade unions) is dropped as
+     inapplicable inside an EPZ, and **Council** opens on "Where they disagree" with its 2 flagged risks. Ask "Should I
+     sign this contract as it stands?", press **Hold a deliberation**, and read the Chief Justice's ruling (also in বাংলা).
+3. **Proof, 30 s.** The memo header says how a plain chatbot did. **Checks → Compare with a plain chatbot** shows it in
+   full: of the plain prompt's citations that Jukti can check, most are wrong (repealed Acts, the wrong regime, sections
+   that don't exist), while the memo cites only claims that passed the gates. Law that isn't in the corpus is marked
+   "outside our corpus", never counted as wrong. Download the DOCX.
 
 ## Honest limitations
 - **Rehearsal Council (মহড়া) is shelved.** A practice run of the talk with a recruiting agent (dalal) before paying, coached by the council. It ran in fake mode only, was never merged, and is kept at tag `archive/rehearsal`. It is not in this build.
 - **Narrow by design.** The playbook covers employment, migration and factory supply contracts. A commercial NDA, MSA or lease gets only the general Contract Act, FX and data checks, and is labelled as outside Jukti's focus. The Adversary still runs on it, but over a corpus built for labour law.
+- **"Non-obvious" is a rule, not a judgement.** The memo marks a risk non-obvious when no playbook rule caught it: the
+  Adversary found it, the wage arithmetic did, or the employer's own policy contradicts the contract. Many playbook risks
+  are hard to spot too; each card's "Why it is easy to miss" says why.
+- **Live timings are estimates.** The live view's "time left" comes from the pace of the last few law checks, so it
+  jumps when a free model queues. Verifying the playbook's claims while the Adversary still works is built
+  (`pipeline.overlap_verify`) but off until a live run shows it is faster.
+- **The start page's chatbot numbers come from the last clean warm-up** (`demo/comparisons.json`); the line is hidden
+  until one exists. A sample run shows its own comparison.
 - **No case law yet.** The corpus has statutes, regulations, voluntary standards and three ILO supervisory (CEACR) observations. It has no court judgments: no Bangladesh High Court or Appellate Division rulings, and no CourtListener or Caselaw Access Project data. Adding judgments needs verbatim official text and a citation format, and is the next corpus step.
 - **Long documents on the free tier are slow, not broken.** The ~25-page sample needs about 10 Adversary part calls plus a reduce step, and Groq's free tier allows ~8,000 tokens a minute per model. The run therefore queues for several minutes; it does not fail. The sample contract is fictional and generated by `scripts/make_long_sample.py`.
 - **No per-user rate limit yet.** The demo backend runs live (cache first), so each new upload and each council question spends free quota. A client cannot force live mode on a replay server, but nothing yet caps how often one user can upload.
