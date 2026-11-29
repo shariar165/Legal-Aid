@@ -32,8 +32,7 @@ def save_comparison(sample_id: str, ab) -> None:
     data = api.sample_comparisons()
     data[sample_id] = ab.model_dump(include={"plain_model", "citations_found", "checkable", "supported", "wrong", "fabricated",
                                              "outside_corpus", "ain_citations", "ain_verified"})
-    api.COMPARISONS_FILE.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "
-", encoding="utf-8")
+    api.COMPARISONS_FILE.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"   wrote the comparison to {api.COMPARISONS_FILE.name}")
 
 
