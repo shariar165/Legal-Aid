@@ -5,6 +5,21 @@
 **Live demo: [ain-copilot.vercel.app](https://ain-copilot.vercel.app)** · Citizen mode at `/`, Counsel mode at
 [`/counsel`](https://ain-copilot.vercel.app/counsel), docs and system status at [`/docs`](https://ain-copilot.vercel.app/docs)
 
+### For judges
+
+**Fastest path: [`/counsel?tour=1`](https://ain-copilot.vercel.app/counsel?tour=1).** It runs the Malaysia sample, no
+sign-in needed, and walks through four stops: told · paper · law, a dropped citation, the council's dissent, and the
+plain-chatbot comparison.
+
+| The brief asks for | Where to see it | Click |
+|---|---|---|
+| A raw legal document in, including messy input | Citizen `/`: the **phone photo** sample (a Bangla/English contract photographed, read with OCR) | `/` → *Phone photo* sample, or upload your own PDF / DOCX / photo |
+| At least 3 **non-obvious** compliance risks | Counsel › **Memo**: the "Risks at a glance" table, "N risks · M non-obvious", the ✓ column and each card's "Why it is easy to miss" | `/counsel` → any sample → *Memo* → *Non-obvious only* |
+| A **verified memo** that cites real statutes | Counsel › **Memo** (each citation links to the official text, with who ratified an international instrument) and the **DOCX** | *Memo* → *Download memo* |
+| *How* each citation was verified | Counsel › **Checks**: every claim through 4 gates (exists & applies, quote fidelity, entailment by a bench of 3 model families, still in force), with dropped claims kept and shown | *Checks* → a group marked "dropped" |
+| Genuinely **multi-agent**, with a visible trace | Counsel while a run is live: one lane per agent, risk cards that flip to verified or dropped; afterwards *Checks* › *Agent activity* | Start any sample in `/counsel` and watch |
+| Better than one prompt | Checks › **Compare with a plain chatbot**: the same question, one plain prompt, its citations through the same gates | *Memo* header line, or *Checks* → *Compare* |
+
 *যুক্তি* (jukti) is Bangla for reasoning, the argued case. The logo's balance beam is the *matra*, the headline that every Bangla letter hangs from: the contract is weighed against the law, and both sides are shown.
 
 *Formerly Ain Copilot. Internal identifiers keep the old name so deploys and MCP configs keep working: the `ain` Python package, `AIN_*` env vars, the `ain-copilot` MCP server id, `ain://` resource URIs, the Docker tag and the `ain-copilot` Vercel project.*
