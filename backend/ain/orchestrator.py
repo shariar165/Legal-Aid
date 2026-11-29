@@ -38,6 +38,30 @@ PROCEDURAL = {
 }
 
 
+# Bangla names for the agents in the live stream (spec 29 step 4.1): a fixed map, never the model's words. An event's
+# agent may carry a seat after " · " ("Virtual Bench · Sunny"); the label is looked up on the part before it.
+AGENT_BN = {
+    "Ingestion": "নথি পড়া",
+    "PII Shield": "ব্যক্তিগত তথ্য সুরক্ষা",
+    "Jurisdiction Router": "প্রযোজ্য আইন নির্বাচন",
+    "Wage Calculator": "মজুরির হিসাব",
+    "Risk Analyst": "ঝুঁকি বিশ্লেষণ",
+    "Adversarial Counsel": "বিপক্ষের আইনজীবী",
+    "Policy Check": "নীতিমালা যাচাই",
+    "Citation Verifier": "আইনি সূত্র যাচাই",
+    "Virtual Bench": "ভার্চুয়াল বেঞ্চ",
+    "LLM Council": "এলএলএম কাউন্সিল",
+    "Critic": "পুনর্যাচাই",
+    "Memo Drafter": "মেমো লেখা",
+    "Four Ledgers": "চার খাতা",
+    "Ablation": "সাধারণ চ্যাটবটের সঙ্গে তুলনা",
+}
+
+
+def agent_bn(agent: str | None) -> str | None:
+    return AGENT_BN.get(agent.split(" · ")[0]) if agent else None
+
+
 @dataclass
 class Job:
     id: str
@@ -54,6 +78,8 @@ class Job:
 
     def emit(self, ev: TraceEvent) -> None:
         ev.t = round(time.time() - self.t0, 2)
+        if ev.agent and "agent_bn" not in ev.data and agent_bn(ev.agent):
+            ev.data["agent_bn"] = agent_bn(ev.agent)
         self.events.append(ev)
         asyncio.get_event_loop().create_task(self._notify())
 
@@ -94,7 +120,9 @@ JOBS: dict[str, Job] = {}
 
 
 def _risk_found(job: Job, agent: str, r: Risk) -> None:
-    job.say("risk_found", agent, r.title.en, risk_id=r.id, severity=r.severity, origin=r.origin, clause_ids=r.clause_ids)
+    # enough to draw a risk card before verification ends (spec 29 step 4.1)
+    job.say("risk_found", agent, r.title.en, risk_id=r.id, severity=r.severity, origin=r.origin, clause_ids=r.clause_ids,
+            title_bn=r.title.bn, citizen_line=r.citizen_line.model_dump(), category=r.category)
 
 
 def new_job(name: str) -> Job:
@@ -292,7 +320,7 @@ async def _run(
 
     def on_verified(v: Verification) -> None:
         kind = {"verified": "claim_verified", "partial": "claim_partial", "dropped": "claim_dropped"}[v.verdict]
-        job.say(kind, "Citation Verifier", f"{v.claim.citation_id}: {v.verdict}", claim_id=v.claim.id, citation_id=v.claim.citation_id, gates={g.gate: g.status for g in v.gates})
+        job.say(kind, "Citation Verifier", f"{v.claim.citation_id}: {v.verdict}", claim_id=v.claim.id, risk_id=v.claim.risk_id, citation_id=v.claim.citation_id, gates={g.gate: g.status for g in v.gates})
         if v.bench:
             b = v.bench
             verdict = "split, no majority" if b.agreement == "split" else f"{b.vote} {b.majority_verdict}"

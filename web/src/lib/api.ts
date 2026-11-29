@@ -252,12 +252,29 @@ export interface TraceEvent {
 
 /* The trace events that carry structured data for the live views (orchestrator.py, bench.py, llm.py). */
 export type LiveEventData = {
-  risk_found: { risk_id: string; severity: Severity; origin: Risk["origin"]; clause_ids: string[] };
+  /** enough to draw a card before verification ends (spec 29 step 4.1) */
+  risk_found: {
+    risk_id: string; severity: Severity; origin: Risk["origin"]; clause_ids: string[];
+    title_bn: string; citizen_line: L10n; category: string; agent_bn?: string;
+  };
+  /** one per legal claim as its 4 gates finish; `risk_id` ties it to its card ("P" for the procedural claims) */
+  claim_verified: ClaimEventData;
+  claim_partial: ClaimEventData;
+  claim_dropped: ClaimEventData;
   /** one per judge as its opinion arrives; round 2 only when peer review really changed it */
   bench_opinion: { persona: PersonaId; verdict: BenchOpinion["verdict"]; severity: Severity; model: string; claim_id: string; round: 1 | 2 };
   /** sent once, before a wait of a second or more for pacing or a retry-after */
   rate_wait: { seconds: number; provider: string; model: string };
 };
+
+export type ClaimEventData = {
+  claim_id: string; risk_id: string; citation_id: string;
+  gates: Partial<Record<"existence" | "fidelity" | "entailment" | "currency", GateStatus>>;
+  agent_bn?: string;
+};
+
+/** every agent event carries a fixed Bangla name for the agent (orchestrator.AGENT_BN) */
+export const agentBn = (e: TraceEvent): string | undefined => (typeof e.data.agent_bn === "string" ? e.data.agent_bn : undefined);
 
 export type LiveEvent<K extends keyof LiveEventData> = Omit<TraceEvent, "type" | "data"> & { type: K; data: LiveEventData[K] };
 

@@ -61,6 +61,20 @@ def test_sample_run_streams_trace_and_returns_result(client):
     assert ab["citations_found"] > 0 and ab["supported"] < ab["citations_found"]
     assert ab["ain_verified"] > 0
 
+    # spec 29 step 4.1: the stream alone can draw a risk card and flip it, in Bangla, before the result exists
+    found = [e for e in events if e.get("type") == "risk_found"]
+    assert found
+    for e in found:
+        d = e["data"]
+        assert {"risk_id", "severity", "origin", "clause_ids", "title_bn", "citizen_line", "category"} <= set(d)
+        assert d["title_bn"] and set(d["citizen_line"]) == {"en", "bn"}
+    risk_ids = {e["data"]["risk_id"] for e in found}
+    claims = [e for e in events if e.get("type") in ("claim_verified", "claim_partial", "claim_dropped")]
+    assert claims and all(e["data"]["risk_id"] in risk_ids | {"P"} for e in claims)  # P: the procedural claims
+    by_agent = {e["agent"]: e["data"].get("agent_bn") for e in events if e.get("agent")}
+    assert by_agent["Adversarial Counsel"] == "বিপক্ষের আইনজীবী" and by_agent["Citation Verifier"] == "আইনি সূত্র যাচাই"
+    assert all(bn for bn in by_agent.values()), {a for a, bn in by_agent.items() if not bn}  # every agent has a fixed label
+
 
 
 @pytest.mark.parametrize(
