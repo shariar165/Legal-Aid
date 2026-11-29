@@ -1511,3 +1511,13 @@ button.clause[data-on="true"]:hover {
     display: none;
   }
 }
+
+/* spec 29 step 5.2: why a non-obvious risk is easy to miss, as in the memo */
+.evWhy {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--highlight-ink);
+  background: var(--subtle);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  font-size: var(--fs-14);
+}

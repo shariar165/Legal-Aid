@@ -1,8 +1,12 @@
-import type { AblationRow, GateStatus, Section, Severity, Verdict } from "@/lib/api";
+import type { AblationRow, GateStatus, Risk, Section, Severity, Verdict } from "@/lib/api";
 import type { IconName } from "@/components/shared/Icons";
 
 export const SEVERITY_LABEL: Record<Severity, string> = { critical: "Critical", high: "High", medium: "Medium", low: "Low" };
 export const SEVERITY_RANK: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3 };
+
+/** spec 29 step 5.2: a risk a rule-based checklist would not have caught, so a reviewer should look twice: found by the
+ *  Adversary, by the wage arithmetic, or by comparing the contract with the employer's own policy */
+export const isNonObvious = (r: Pick<Risk, "origin">) => r.origin === "adversary" || r.origin === "calculator" || r.origin === "policy";
 
 export const ORIGIN_LABEL = {
   playbook: "Playbook",
