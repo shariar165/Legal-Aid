@@ -123,7 +123,7 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   color: var(--on-deep) !important;
   text-decoration: none;
   flex: none;
@@ -157,7 +157,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 6px 8px 6px 12px;
+  padding: 8px 8px 8px 12px;
   border-radius: var(--r-pill);
   background: transparent;
   border: 1px solid var(--deep-line);
@@ -254,8 +254,8 @@
   gap: 2px;
   align-self: flex-start;
   max-width: 100%;
-  margin-bottom: 6px;
-  padding: 3px;
+  margin-bottom: 8px;
+  padding: 4px;
   border: 1px solid var(--deep-line);
   border-radius: var(--r-pill);
   background: color-mix(in srgb, var(--on-deep) 5%, transparent);
@@ -272,7 +272,7 @@
   align-items: center;
   gap: 8px;
   min-height: 38px;
-  padding: 6px 14px;
+  padding: 8px 12px;
   border: none;
   border-radius: var(--r-pill);
   background: none;
@@ -306,7 +306,7 @@
   justify-content: center;
   min-width: 20px;
   height: 20px;
-  padding: 0 6px;
+  padding: 0 8px;
   border-radius: 999px;
   background: var(--c-subtle);
   border: 1px solid var(--c-line);
@@ -350,14 +350,14 @@
 .viewHead {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 4px;
 }
 
 .viewTitle {
   margin: 0;
   font-family: var(--c-serif);
-  font-size: clamp(26px, 3vw, 32px);
+  font-size: clamp(26px, 3vw, 32px); /* literal on purpose: a fluid view title between --fs-28 and --fs-40 */
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.015em;
@@ -367,14 +367,14 @@
 .viewLead {
   margin: 0;
   max-width: 72ch;
-  font-size: 15px;
+  font-size: var(--fs-16);
   line-height: 1.65;
   color: var(--c-muted);
 }
 
 .kicker {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -392,7 +392,7 @@
 
 .sectionTitle {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--fs-12);
   font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -400,7 +400,7 @@
 }
 
 .sectionMeta {
-  font-size: 13px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
 }
 
@@ -415,26 +415,26 @@
 .cardTitle {
   margin: 0;
   font-family: var(--c-serif);
-  font-size: 19px;
+  font-size: var(--fs-20);
   font-weight: 600;
   line-height: 1.3;
 }
 
 .note {
-  margin: 10px 0 0;
-  font-size: 13px;
+  margin: 8px 0 0;
+  font-size: var(--fs-14);
   color: var(--c-muted);
 }
 
 .notice {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
-  padding: 12px 14px;
+  padding: 12px 12px;
   border-radius: var(--r);
   background: var(--c-card);
   border: 1px solid var(--c-line);
-  font-size: 14px;
+  font-size: var(--fs-14);
   color: var(--c-ink-2);
 }
 
@@ -448,12 +448,12 @@
   align-items: flex-start;
   gap: 8px;
   margin: 0;
-  padding: 12px 14px;
+  padding: 12px 12px;
   border-radius: var(--r);
   background: var(--bad-tint);
   border: 1px solid var(--bad-line);
   color: var(--bad-ink);
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 
 .errorBox svg {
@@ -473,7 +473,7 @@
   padding: 0 16px;
   border-radius: var(--r-pill);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -524,8 +524,8 @@
 
 .quietBtn[data-size="sm"] {
   min-height: 30px;
-  padding: 0 10px;
-  font-size: 13px;
+  padding: 0 8px;
+  font-size: var(--fs-14);
 }
 
 .chevron {
@@ -562,7 +562,7 @@
   border: none;
   background: none;
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   font-weight: 600;
   color: var(--c-accent);
   cursor: pointer;
@@ -577,11 +577,11 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: var(--c-subtle);
   border: 1px solid var(--c-line);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
   white-space: nowrap;
   color: var(--c-ink-2);
@@ -597,7 +597,7 @@
   display: inline-flex;
   flex-wrap: wrap;
   gap: 2px;
-  padding: 3px;
+  padding: 4px;
   border-radius: 10px;
   background: var(--c-subtle);
   border: 1px solid var(--c-line);
@@ -606,13 +606,13 @@
 .segmented button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: 8px;
+  padding: 8px 12px;
   border: none;
   border-radius: 7px;
   background: transparent;
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   font-weight: 550;
   color: var(--c-muted);
   cursor: pointer;
@@ -631,7 +631,7 @@
 .segmented .count {
   height: 18px;
   min-width: 18px;
-  font-size: 11px;
+  font-size: var(--fs-12);
 }
 
 .sev,
@@ -639,10 +639,10 @@
 .splitTag {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 9px;
+  gap: 8px;
+  padding: 2px 8px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
@@ -672,19 +672,19 @@
 
 .splitTag {
   padding: 0 8px;
-  font-size: 11.5px;
+  font-size: var(--fs-12);
 }
 
 .citeChip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
+  gap: 8px;
+  padding: 4px 8px;
   border-radius: 6px;
   background: var(--c-card);
   border: 1px solid var(--c-line);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--fs-12);
   font-weight: 550;
   color: var(--c-ink-2) !important;
   text-decoration: none;
@@ -710,20 +710,20 @@ a.citeChip:hover {
 
 .more {
   border-top: 1px solid var(--c-line);
-  padding-top: 14px;
+  padding-top: 12px;
 }
 
 .laws {
   margin-top: 16px;
-  padding-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid var(--c-line);
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 
 .laws > summary {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: 8px;
   list-style: none;
   cursor: pointer;
   color: var(--c-ink-2);
@@ -734,7 +734,7 @@ a.citeChip:hover {
 }
 
 .laws > summary svg {
-  margin-top: 3px;
+  margin-top: 4px;
 }
 
 .laws[open] .summaryChevron {
@@ -742,17 +742,17 @@ a.citeChip:hover {
 }
 
 .laws > .packs {
-  margin: 12px 0 0 22px;
+  margin: 12px 0 0 20px;
 }
 
 .more > summary {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   list-style: none;
   cursor: pointer;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--fs-14);
   color: var(--c-ink-2);
 }
 
@@ -779,7 +779,7 @@ a.citeChip:hover {
 .caveatList {
   margin: 0;
   padding-left: 20px;
-  font-size: 14px;
+  font-size: var(--fs-14);
   line-height: 1.65;
   color: var(--c-muted);
 }
@@ -788,7 +788,7 @@ a.citeChip:hover {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
   cursor: pointer;
 }
@@ -815,19 +815,19 @@ a.citeChip:hover {
 .filterChips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .filterChips button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
+  gap: 8px;
+  padding: 4px 8px;
   border-radius: 999px;
   border: 1px solid var(--c-line-strong);
   background: var(--c-card);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-14);
   font-weight: 550;
   color: var(--c-ink-2);
   cursor: pointer;
@@ -851,8 +851,8 @@ a.citeChip:hover {
 
 .salaryCheck {
   display: flex;
-  gap: 14px;
-  margin: 4px 0 18px;
+  gap: 12px;
+  margin: 4px 0 16px;
   padding: 16px;
   border-radius: var(--r);
   background: var(--warn-tint);
@@ -890,7 +890,7 @@ a.citeChip:hover {
 
 .salaryText {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-14);
   color: var(--c-ink-2);
 }
 
@@ -898,13 +898,13 @@ a.citeChip:hover {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .salaryValue {
-  margin-right: 6px;
+  margin-right: 8px;
   font-family: var(--c-serif);
-  font-size: 22px;
+  font-size: var(--fs-20);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   color: var(--c-ink);
@@ -932,7 +932,7 @@ a.citeChip:hover {
   border: none;
   outline: none !important;
   font: inherit;
-  font-size: 16px;
+  font-size: var(--fs-16);
 }
 
 /* ================================================================ start */
@@ -958,7 +958,7 @@ a.citeChip:hover {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   width: min(880px, 100%);
   margin: 0 auto;
   padding: 56px 24px 104px;
@@ -972,7 +972,7 @@ a.citeChip:hover {
 .heroTitle {
   margin: 0;
   font-family: var(--c-serif);
-  font-size: clamp(32px, 4.6vw, 52px);
+  font-size: clamp(32px, 4.6vw, 52px); /* literal on purpose: the start page's fluid display heading */
   font-weight: 600;
   line-height: 1.08;
   letter-spacing: -0.025em;
@@ -983,7 +983,7 @@ a.citeChip:hover {
 .heroLead {
   margin: 0;
   max-width: 60ch;
-  font-size: 17px;
+  font-size: var(--fs-16);
   line-height: 1.6;
   color: var(--on-deep-muted);
   text-wrap: pretty;
@@ -1005,7 +1005,7 @@ a.citeChip:hover {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px 6px 10px;
+  padding: 8px 12px 8px 8px;
   border: 1px solid var(--deep-line);
   border-radius: var(--r-pill);
   background: color-mix(in srgb, var(--on-deep) 5%, transparent);
@@ -1056,13 +1056,13 @@ a.citeChip:hover {
 }
 
 .dropTitle {
-  font-size: 18px;
+  font-size: var(--fs-20);
   font-weight: 650;
 }
 
 .dropSub {
   max-width: 56ch;
-  font-size: 14px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
 }
 
@@ -1073,14 +1073,14 @@ a.citeChip:hover {
 .startGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 14px;
+  gap: 12px;
   margin-top: 12px;
 }
 
 .sampleCard {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding: 20px;
   min-height: 190px;
   border-radius: var(--r-lg);
@@ -1108,12 +1108,12 @@ a.citeChip:hover {
 .sampleKind {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   align-self: flex-start;
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--c-subtle);
-  font-size: 11.5px;
+  font-size: var(--fs-12);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1123,18 +1123,18 @@ a.citeChip:hover {
 .sampleTitle {
   margin-top: 4px;
   font-family: var(--c-serif);
-  font-size: 19px;
+  font-size: var(--fs-20);
   font-weight: 600;
   line-height: 1.3;
 }
 
 .sampleBn {
-  font-size: 14.5px;
+  font-size: var(--fs-14);
   color: var(--c-ink-2);
 }
 
 .sampleSubline {
-  font-size: 14px;
+  font-size: var(--fs-14);
   line-height: 1.5;
   color: var(--c-muted);
 }
@@ -1142,10 +1142,10 @@ a.citeChip:hover {
 .sampleGo {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-top: auto;
   padding-top: 8px;
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 600;
   color: var(--c-accent);
 }
@@ -1164,23 +1164,23 @@ a.citeChip:hover {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
 }
 
 .howSteps li {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 18px;
+  padding: 16px;
   border-radius: var(--r-lg);
   border: 1px solid var(--c-line);
   background: var(--c-card);
-  font-size: 14px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
 }
 
 .howSteps b {
-  font-size: 15px;
+  font-size: var(--fs-16);
   color: var(--c-ink);
 }
 
@@ -1189,11 +1189,11 @@ a.citeChip:hover {
   place-items: center;
   width: 26px;
   height: 26px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   border-radius: 50%;
   background: var(--c-accent);
   color: var(--on-accent);
-  font-size: 13px;
+  font-size: var(--fs-12);
   font-weight: 700;
 }
 
@@ -1203,7 +1203,7 @@ a.citeChip:hover {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
+  gap: 8px;
   margin-top: 24px;
   padding: 32px;
   border-radius: 16px;
@@ -1225,7 +1225,7 @@ a.citeChip:hover {
 .stateTitle {
   margin: 0;
   font-family: var(--c-serif);
-  font-size: 26px;
+  font-size: var(--fs-28);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -1265,7 +1265,7 @@ a.citeChip:hover {
 .memoTitle {
   margin: 8px 0 12px;
   font-family: var(--c-serif);
-  font-size: clamp(28px, 3.4vw, 36px);
+  font-size: clamp(28px, 3.4vw, 36px); /* literal on purpose: the memo's fluid title */
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.02em;
@@ -1274,19 +1274,19 @@ a.citeChip:hover {
 .sevCounts {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 16px;
 }
 
 .summary {
   margin: 0 0 16px;
-  font-size: 16px;
+  font-size: var(--fs-16);
   line-height: 1.7;
   color: var(--c-ink-2);
 }
 
 .summaryBn {
-  padding: 14px 16px;
+  padding: 12px 16px;
   border-radius: var(--r);
   background: var(--c-subtle);
   border-left: 3px solid var(--c-accent);
@@ -1295,12 +1295,12 @@ a.citeChip:hover {
 .summaryBn p {
   margin: 4px 0 0;
   font-family: var(--font-hind-siliguri), sans-serif;
-  font-size: 16px;
+  font-size: var(--fs-16);
   line-height: 1.7;
 }
 
 .insetLabel {
-  font-size: 11.5px;
+  font-size: var(--fs-12);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1312,7 +1312,7 @@ a.citeChip:hover {
 .kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 10px;
+  gap: 8px;
   margin-top: 16px;
 }
 
@@ -1320,7 +1320,7 @@ a.citeChip:hover {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 12px 14px;
+  padding: 12px 12px;
   border-radius: var(--r);
   background: var(--c-subtle);
   border: 1px solid transparent;
@@ -1340,19 +1340,19 @@ a.citeChip:hover {
 }
 
 .kpiLabel {
-  font-size: 12.5px;
+  font-size: var(--fs-12);
   color: var(--c-muted);
 }
 
 .kpiNum {
-  font-size: 20px;
+  font-size: var(--fs-20);
   font-weight: 650;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
 
 .kpiNum small {
-  font-size: 13px;
+  font-size: var(--fs-12);
   font-weight: 600;
   color: inherit;
   opacity: 0.8;
@@ -1367,7 +1367,7 @@ a.citeChip:hover {
 .wageBar {
   position: relative;
   height: 10px;
-  margin: 18px 0 8px;
+  margin: 16px 0 8px;
   border-radius: 999px;
   background: var(--c-subtle);
   border: 1px solid var(--c-line);
@@ -1396,14 +1396,14 @@ a.citeChip:hover {
 .wageLegend {
   display: flex;
   gap: 16px;
-  font-size: 12.5px;
+  font-size: var(--fs-12);
   color: var(--c-muted);
 }
 
 .wageLegend span {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .wageLegend i {
@@ -1435,7 +1435,7 @@ a.citeChip:hover {
   top: calc(var(--header-h) + 20px);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   max-height: calc(100dvh - var(--header-h) - 40px);
 }
 
@@ -1459,7 +1459,7 @@ a.citeChip:hover {
 }
 
 .asideCard {
-  padding: 18px;
+  padding: 16px;
   border-radius: var(--r-lg);
   background: var(--c-card);
   border: 1px solid var(--c-line);
@@ -1468,7 +1468,7 @@ a.citeChip:hover {
 
 .asideTitle {
   margin: 0 0 12px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1494,8 +1494,8 @@ a.citeChip:hover {
   padding: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px 12px;
-  font-size: 13.5px;
+  gap: 8px 12px;
+  font-size: var(--fs-12);
 }
 
 .sevLegend li {
@@ -1512,15 +1512,15 @@ a.citeChip:hover {
 .verifiedStat {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  margin-top: 14px;
-  padding: 10px 12px;
+  margin-top: 12px;
+  padding: 8px 12px;
   border-radius: var(--r);
   border: 1px solid transparent;
   background: var(--ok-tint);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   line-height: 1.4;
   text-align: left;
   color: var(--ok-ink);
@@ -1546,14 +1546,14 @@ a.citeChip:hover {
 .jumpList button {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
   padding: 8px;
   border: none;
   border-radius: 8px;
   background: none;
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   line-height: 1.4;
   text-align: left;
   color: var(--c-ink-2);
@@ -1574,7 +1574,7 @@ a.citeChip:hover {
   border-radius: 6px;
   background: var(--sv-tint);
   color: var(--sv-ink);
-  font-size: 11.5px;
+  font-size: var(--fs-12);
   font-weight: 700;
 }
 
@@ -1584,13 +1584,13 @@ a.citeChip:hover {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .packs li {
   display: flex;
   gap: 8px;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   line-height: 1.4;
 }
 
@@ -1607,7 +1607,7 @@ a.citeChip:hover {
 }
 
 .packs li > span > span {
-  font-size: 13px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
 }
 
@@ -1629,7 +1629,7 @@ a.citeChip:hover {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 16px;
+  padding: 12px 16px;
   border-radius: var(--r-lg);
   border: 1px solid var(--c-accent);
   background: var(--c-accent);
@@ -1649,13 +1649,13 @@ a.citeChip:hover {
   display: flex;
   flex-direction: column;
   flex: 1;
-  font-size: 12.5px;
+  font-size: var(--fs-14);
   line-height: 1.4;
   opacity: 0.92;
 }
 
 .ctaText b {
-  font-size: 14.5px;
+  font-size: var(--fs-14);
   opacity: 1;
 }
 
@@ -1663,7 +1663,7 @@ a.citeChip:hover {
 
 .risk {
   position: relative;
-  padding: 22px 24px 20px;
+  padding: 20px 24px 20px;
   border-radius: var(--r-lg);
   background: var(--c-card);
   border: 1px solid var(--c-line);
@@ -1694,7 +1694,7 @@ a.citeChip:hover {
 }
 
 .riskNum {
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1702,33 +1702,33 @@ a.citeChip:hover {
 }
 
 .riskTitle {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   font-family: var(--c-serif);
-  font-size: 21px;
+  font-size: var(--fs-20);
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.01em;
 }
 
 .riskBn {
-  margin: 2px 0 10px;
+  margin: 2px 0 8px;
   font-family: var(--font-hind-siliguri), sans-serif;
-  font-size: 14.5px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
 }
 
 .finding {
-  margin: 0 0 14px;
-  font-size: 15px;
+  margin: 0 0 12px;
+  font-size: var(--fs-16);
   line-height: 1.7;
   color: var(--c-ink-2);
 }
 
 .todo {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   margin-bottom: 16px;
-  padding: 12px 14px;
+  padding: 12px 12px;
   border-radius: var(--r);
   background: var(--c-accent-tint);
   border: 1px solid var(--accent-line);
@@ -1741,7 +1741,7 @@ a.citeChip:hover {
 
 .todo p {
   margin: 0;
-  font-size: 14.5px;
+  font-size: var(--fs-14);
   line-height: 1.6;
   color: var(--c-ink);
 }
@@ -1749,7 +1749,7 @@ a.citeChip:hover {
 .todo b {
   display: block;
   margin-bottom: 1px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1759,9 +1759,9 @@ a.citeChip:hover {
 .riskMeta {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
-  padding-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid var(--c-line);
 }
 
@@ -1773,7 +1773,7 @@ a.citeChip:hover {
 }
 
 .riskMeta dt {
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1787,7 +1787,7 @@ a.citeChip:hover {
 .citeList {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .councilVote {
@@ -1795,7 +1795,7 @@ a.citeChip:hover {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   color: var(--c-ink-2);
 }
 
@@ -1809,11 +1809,11 @@ a.citeChip:hover {
 .riskDetails {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
   margin-top: 16px;
-  padding-top: 18px;
+  padding-top: 16px;
   border-top: 1px solid var(--c-line);
-  font-size: 14.5px;
+  font-size: var(--fs-14);
   line-height: 1.65;
   color: var(--c-ink-2);
 }
@@ -1821,12 +1821,12 @@ a.citeChip:hover {
 .riskDetails section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .riskDetails h4 {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1840,14 +1840,14 @@ a.citeChip:hover {
 .quote {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
-  padding: 10px 14px;
+  padding: 8px 12px;
   border-left: 3px solid var(--c-line-strong);
   border-radius: 0 var(--r-sm) var(--r-sm) 0;
   background: var(--c-subtle);
   font-family: var(--c-serif);
-  font-size: 14.5px;
+  font-size: var(--fs-14);
   line-height: 1.6;
   color: var(--c-ink-2);
   white-space: pre-wrap;
@@ -1859,7 +1859,7 @@ a.citeChip:hover {
 }
 
 .mitigation {
-  padding: 14px 16px;
+  padding: 12px 16px;
   border-radius: var(--r);
   border: 1px solid var(--accent-line);
   background: color-mix(in srgb, var(--c-accent-tint) 45%, var(--c-card));
@@ -1867,7 +1867,7 @@ a.citeChip:hover {
 
 .mitigation p {
   font-family: var(--c-serif);
-  font-size: 15px;
+  font-size: var(--fs-16);
   color: var(--c-ink);
 }
 
@@ -1896,13 +1896,13 @@ a.citeChip:hover {
   border: 1px solid var(--c-line);
   border-radius: var(--r);
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 
 .irac dt,
 .irac dd {
   margin: 0;
-  padding: 10px 14px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--c-line);
 }
 
@@ -1927,8 +1927,8 @@ a.citeChip:hover {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
-  padding: 8px 10px;
+  gap: 8px 16px;
+  padding: 8px 8px;
   border-radius: var(--r-lg);
   background: color-mix(in srgb, var(--c-card) 94%, transparent);
   backdrop-filter: blur(8px);
@@ -1939,16 +1939,16 @@ a.citeChip:hover {
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 12px;
   padding-right: 4px;
-  font-size: 13px;
+  font-size: var(--fs-12);
   color: var(--c-muted);
 }
 
 .legend > span {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .sheet {
@@ -1972,8 +1972,8 @@ a.citeChip:hover {
 }
 
 .clauseNum {
-  padding-top: 11px;
-  font-size: 12px;
+  padding-top: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -1986,14 +1986,14 @@ a.citeChip:hover {
   flex-direction: column;
   gap: 8px;
   width: 100%;
-  padding: 8px 14px;
+  padding: 8px 12px;
   border: none;
   border-left: 3px solid transparent;
   border-radius: 0 var(--r-sm) var(--r-sm) 0;
   background: transparent;
   font: inherit;
   font-family: var(--c-serif);
-  font-size: 16px;
+  font-size: var(--fs-16);
   line-height: 1.7;
   text-align: left;
   color: var(--c-ink-2);
@@ -2022,7 +2022,7 @@ button.clause:hover {
   flex-wrap: wrap;
   gap: 8px;
   font-family: var(--c-sans);
-  font-size: 13px;
+  font-size: var(--fs-14);
   font-weight: 600;
   color: var(--sv-ink);
 }
@@ -2047,7 +2047,7 @@ button.clause:hover {
   top: calc(var(--header-h) + 20px);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   padding: 16px;
   border-radius: var(--r-lg);
   background: var(--c-card);
@@ -2057,7 +2057,7 @@ button.clause:hover {
 
 .railLabel {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -2077,7 +2077,7 @@ button.clause:hover {
   align-items: flex-start;
   gap: 12px;
   width: 100%;
-  padding: 10px;
+  padding: 8px;
   border-radius: var(--r);
   border: 1px solid transparent;
   background: transparent;
@@ -2115,13 +2115,13 @@ button.clause:hover {
   flex-direction: column;
   gap: 1px;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--fs-14);
   line-height: 1.45;
   color: var(--c-muted);
 }
 
 .memberText b {
-  font-size: 14.5px;
+  font-size: var(--fs-14);
   font-weight: 600;
   color: var(--c-ink);
 }
@@ -2129,16 +2129,16 @@ button.clause:hover {
 .memberText em {
   margin-left: 4px;
   font-style: normal;
-  font-size: 11.5px;
+  font-size: var(--fs-14);
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--acc);
 }
 
 .memberText code {
-  margin-top: 3px;
+  margin-top: 4px;
   font-family: var(--c-mono);
-  font-size: 11px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2149,19 +2149,19 @@ button.clause:hover {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 6px;
-  padding-top: 14px;
+  margin-top: 8px;
+  padding-top: 12px;
   border-top: 1px solid var(--c-line);
 }
 
 .topic select {
   width: 100%;
-  padding: 9px 10px;
+  padding: 8px 8px;
   border-radius: 8px;
   border: 1px solid var(--c-line-strong);
   background: var(--c-card);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-14);
   color: var(--c-ink);
 }
 
@@ -2214,7 +2214,7 @@ button.clause:hover {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
 }
 
@@ -2227,7 +2227,7 @@ button.clause:hover {
 }
 
 .stickerFig figcaption {
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2246,18 +2246,18 @@ button.clause:hover {
 .memberVotes {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .memberVote {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 10px 2px 2px;
+  gap: 8px;
+  padding: 2px 8px 2px 2px;
   border-radius: 999px;
   border: 1px solid var(--c-line);
   background: var(--c-card);
-  font-size: 12.5px;
+  font-size: var(--fs-14);
   font-weight: 550;
 }
 
@@ -2284,11 +2284,11 @@ button.clause:hover {
 .chatHead {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 14px 20px;
+  gap: 8px;
+  padding: 12px 20px;
   border-bottom: 1px solid var(--c-line);
   background: var(--c-subtle);
-  font-size: 14px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
 }
 
@@ -2301,7 +2301,7 @@ button.clause:hover {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
   padding: 24px 20px;
   overflow-y: auto;
 }
@@ -2319,7 +2319,7 @@ button.clause:hover {
 
 .emptyChat > p {
   margin: 0;
-  font-size: 14.5px;
+  font-size: var(--fs-14);
 }
 
 .prompts {
@@ -2332,13 +2332,13 @@ button.clause:hover {
 .prompt {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
+  gap: 8px;
+  padding: 12px 12px;
   border-radius: var(--r);
   border: 1px solid var(--c-line);
   background: var(--c-card);
   font: inherit;
-  font-size: 14.5px;
+  font-size: var(--fs-14);
   text-align: left;
   color: var(--c-ink);
   cursor: pointer;
@@ -2359,11 +2359,11 @@ button.clause:hover {
   overflow-wrap: anywhere;
   max-width: min(75%, 560px);
   margin: 0;
-  padding: 10px 14px;
+  padding: 8px 12px;
   border-radius: 14px 14px 4px 14px;
   background: var(--c-ink);
   color: var(--c-card);
-  font-size: 14.5px;
+  font-size: var(--fs-14);
   line-height: 1.55;
   white-space: pre-wrap;
 }
@@ -2378,7 +2378,7 @@ button.clause:hover {
 .msgBody {
   flex: 1;
   min-width: 0;
-  padding: 12px 16px 14px;
+  padding: 12px 16px 12px;
   border-radius: 4px 14px 14px 14px;
   background: var(--c-card);
   border: 1px solid var(--c-line);
@@ -2387,14 +2387,14 @@ button.clause:hover {
 
 .msgName {
   margin: 0 0 4px;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   font-weight: 650;
   color: var(--c-ink);
 }
 
 .msgName span {
   margin-left: 4px;
-  font-size: 11.5px;
+  font-size: var(--fs-14);
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--acc);
@@ -2402,7 +2402,7 @@ button.clause:hover {
 
 .msgText {
   margin: 0;
-  font-size: 14.5px;
+  font-size: var(--fs-14);
   line-height: 1.65;
   color: var(--c-ink-2);
   white-space: pre-wrap;
@@ -2411,13 +2411,13 @@ button.clause:hover {
 .msgCites {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .msgCites .citeChip {
-  padding: 3px 8px;
-  font-size: 12.5px;
+  padding: 4px 8px;
+  font-size: var(--fs-12);
 }
 
 .msgCites .citeChip svg {
@@ -2427,7 +2427,7 @@ button.clause:hover {
 .typing {
   display: inline-flex;
   gap: 4px;
-  padding: 14px 16px;
+  padding: 12px 16px;
   border-radius: 4px 14px 14px 14px;
   background: var(--c-card);
   border: 1px solid var(--c-line);
@@ -2463,7 +2463,7 @@ button.clause:hover {
 }
 
 .composer {
-  padding: 14px 20px 16px;
+  padding: 12px 20px 16px;
   border-top: 1px solid var(--c-line);
   background: var(--c-card);
 }
@@ -2472,7 +2472,7 @@ button.clause:hover {
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  padding: 6px 6px 6px 14px;
+  padding: 8px 8px 8px 12px;
   border-radius: 12px;
   border: 1px solid var(--c-line-strong);
   background: var(--c-card);
@@ -2495,7 +2495,7 @@ button.clause:hover {
   resize: none;
   background: transparent;
   font: inherit;
-  font-size: 15px;
+  font-size: var(--fs-16);
   line-height: 1.5;
   color: var(--c-ink);
 }
@@ -2526,9 +2526,9 @@ button.clause:hover {
 .composerNote {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: 8px;
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: var(--fs-14);
   line-height: 1.5;
   color: var(--c-muted);
 }
@@ -2559,13 +2559,13 @@ button.clause:hover {
   grid-template-columns: minmax(0, 1fr) repeat(3, 112px) 210px;
   align-items: center;
   gap: 12px;
-  padding: 12px 18px;
+  padding: 12px 16px;
 }
 
 .voteHeadRow {
   background: var(--c-subtle);
   border-bottom: 1px solid var(--c-line);
-  font-size: 11.5px;
+  font-size: var(--fs-12);
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2579,7 +2579,7 @@ button.clause:hover {
 .voteCase > summary {
   list-style: none;
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 
 .voteCase > summary:hover {
@@ -2598,8 +2598,8 @@ button.clause:hover {
 .voteCell {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13.5px;
+  gap: 8px;
+  font-size: var(--fs-14);
   color: var(--c-ink-2);
 }
 
@@ -2614,11 +2614,11 @@ button.clause:hover {
 
 .voteOutcome {
   justify-self: start;
-  padding: 2px 10px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: var(--ok-tint);
   color: var(--ok-ink);
-  font-size: 12.5px;
+  font-size: var(--fs-14);
   font-weight: 600;
 }
 
@@ -2631,14 +2631,14 @@ button.clause:hover {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 4px 18px 18px 42px;
-  font-size: 14.5px;
+  padding: 4px 16px 16px 40px;
+  font-size: var(--fs-14);
   line-height: 1.65;
   color: var(--c-ink-2);
 }
 
 .majority {
-  margin: 0 0 6px;
+  margin: 0 0 8px;
 }
 
 .opinion {
@@ -2656,7 +2656,7 @@ button.clause:hover {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 2px !important;
   color: var(--c-muted);
 }
@@ -2670,7 +2670,7 @@ button.clause:hover {
   padding: 0 8px;
   border-radius: 999px;
   background: var(--c-subtle);
-  font-size: 11.5px;
+  font-size: var(--fs-14);
   font-weight: 600;
   color: var(--c-muted);
 }
@@ -2679,7 +2679,7 @@ button.clause:hover {
   display: inline-block;
   margin-top: 4px;
   font-family: var(--c-mono);
-  font-size: 11.5px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
 }
 
@@ -2689,19 +2689,19 @@ button.clause:hover {
 .langSwitch {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  padding: 3px;
+  padding: 4px;
   border-radius: 9px;
   background: var(--c-subtle);
   border: 1px solid var(--c-line);
 }
 
 .langSwitch button {
-  padding: 7px 10px;
+  padding: 8px 8px;
   border: none;
   border-radius: 7px;
   background: transparent;
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   font-weight: 550;
   color: var(--c-muted);
   cursor: pointer;
@@ -2717,15 +2717,15 @@ button.clause:hover {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 6px;
-  padding-top: 14px;
+  margin-top: 8px;
+  padding-top: 12px;
   border-top: 1px solid var(--c-line);
 }
 
 .railRecord dl {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
 }
 
@@ -2733,7 +2733,7 @@ button.clause:hover {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
 }
 
@@ -2758,13 +2758,13 @@ button.clause:hover {
   border-radius: 999px;
   background: var(--c-accent-tint);
   color: var(--c-accent);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
 }
 
 .emptyTitle {
   font-family: var(--c-serif);
-  font-size: 19px !important;
+  font-size: var(--fs-20) !important;
   font-weight: 650;
   color: var(--c-ink);
 }
@@ -2772,11 +2772,11 @@ button.clause:hover {
 .exchange {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .exchange + .exchange {
-  padding-top: 22px;
+  padding-top: 20px;
   border-top: 1px dashed var(--c-line-strong);
 }
 
@@ -2788,16 +2788,16 @@ button.clause:hover {
 }
 
 .msgTopic {
-  font-size: 12px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
 }
 
 .roundLabel {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin-top: 2px;
-  font-size: 12.5px;
+  font-size: var(--fs-12);
   font-weight: 550;
   color: var(--c-muted);
 }
@@ -2814,7 +2814,7 @@ button.clause:hover {
   border-radius: 6px;
   background: var(--c-ink);
   color: var(--c-card);
-  font-size: 11px;
+  font-size: var(--fs-12);
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2824,8 +2824,8 @@ button.clause:hover {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 10px;
-  margin-bottom: 6px;
+  gap: 8px 8px;
+  margin-bottom: 8px;
 }
 
 .msgMeta .msgName {
@@ -2833,9 +2833,9 @@ button.clause:hover {
 }
 
 .msgPosition {
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   font-family: var(--c-serif);
-  font-size: 16.5px;
+  font-size: var(--fs-16);
   font-weight: 650;
   line-height: 1.4;
   color: var(--c-ink);
@@ -2845,7 +2845,7 @@ button.clause:hover {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12.5px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
 }
 
@@ -2853,7 +2853,7 @@ button.clause:hover {
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--c-subtle);
-  font-size: 11.5px;
+  font-size: var(--fs-12);
   font-weight: 600;
   color: var(--c-muted);
 }
@@ -2876,21 +2876,21 @@ button.clause:hover {
 }
 
 .claimed {
-  font-size: 13px;
+  font-size: var(--fs-14);
   color: var(--warn-ink);
 }
 
 .flipNote {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--fs-14);
   color: var(--warn-ink);
 }
 
 .evidence {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 8px 12px;
   border-radius: var(--r-sm);
   background: var(--sev-low-tint);
 }
@@ -2898,7 +2898,7 @@ button.clause:hover {
 .evidence blockquote {
   margin: 0;
   font-family: var(--c-serif);
-  font-size: 14px;
+  font-size: var(--fs-14);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -2909,7 +2909,7 @@ button.clause:hover {
 
 .unverifiedNote {
   align-self: center;
-  font-size: 12px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
 }
 
@@ -2919,7 +2919,7 @@ button.clause:hover {
   flex-direction: column;
   gap: 8px;
   margin-left: 44px;
-  padding: 14px 16px;
+  padding: 12px 16px;
   border-radius: var(--r-lg);
   background: var(--c-card);
   border: 1px solid var(--c-line);
@@ -2937,13 +2937,13 @@ button.clause:hover {
   flex-direction: column;
   gap: 8px;
   min-height: 92px;
-  padding: 6px 4px 8px;
+  padding: 8px 4px 8px;
   background: var(--sv-tint);
   border-top: 4px solid var(--sv);
 }
 
 .sevBandLabel {
-  font-size: 11.5px;
+  font-size: var(--fs-12);
   font-weight: 700;
   text-align: center;
   color: var(--sv-ink);
@@ -2982,18 +2982,18 @@ button.clause:hover {
 
 .sevNote {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
 }
 
 .rulingTally {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
 }
 
 .rulingTally b {
-  margin-right: 6px;
+  margin-right: 8px;
   color: var(--c-ink);
 }
 
@@ -3032,8 +3032,8 @@ button.clause:hover {
 }
 
 .confidence > span {
-  margin-left: 5px;
-  font-size: 11.5px;
+  margin-left: 4px;
+  font-size: var(--fs-14);
   font-weight: 550;
   line-height: 14px;
   color: var(--c-muted);
@@ -3046,11 +3046,11 @@ button.clause:hover {
   flex-wrap: wrap;
   gap: 12px 16px;
   margin-left: 44px;
-  padding: 14px 16px;
+  padding: 12px 16px;
   border-radius: var(--r);
   background: var(--c-accent-tint);
   border: 1px solid color-mix(in srgb, var(--c-accent) 22%, transparent);
-  font-size: 14px;
+  font-size: var(--fs-14);
   line-height: 1.5;
   color: var(--c-ink-2);
 }
@@ -3066,9 +3066,9 @@ button.clause:hover {
 .ruling {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   margin-left: 44px;
-  padding: 18px 20px;
+  padding: 16px 20px;
   border-radius: var(--r-lg);
   background: var(--c-card);
   border: 1px solid var(--c-line);
@@ -3097,7 +3097,7 @@ button.clause:hover {
 }
 
 .deliberationNote {
-  font-size: 13px;
+  font-size: var(--fs-14);
   line-height: 1.5;
   color: var(--c-muted);
 }
@@ -3124,13 +3124,13 @@ button.clause:hover {
   flex-direction: column;
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
 }
 
 .rulingTitle b {
   font-family: var(--c-serif);
-  font-size: 18px;
+  font-size: var(--fs-20);
   font-weight: 650;
   color: var(--c-ink);
 }
@@ -3143,7 +3143,7 @@ button.clause:hover {
   border-radius: 999px;
   background: var(--ok-tint);
   color: var(--ok-ink);
-  font-size: 13px;
+  font-size: var(--fs-14);
   font-weight: 650;
   white-space: nowrap;
 }
@@ -3160,7 +3160,7 @@ button.clause:hover {
 
 .agreementDots {
   display: inline-flex;
-  gap: 3px;
+  gap: 4px;
 }
 
 .agreementDots i {
@@ -3177,7 +3177,7 @@ button.clause:hover {
 .rulingConsensus {
   margin: 0;
   font-family: var(--c-serif);
-  font-size: 16px;
+  font-size: var(--fs-16);
   line-height: 1.6;
   color: var(--c-ink);
 }
@@ -3200,11 +3200,11 @@ button.clause:hover {
 .disputes li {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 8px 12px;
   border-radius: var(--r);
   background: var(--warn-tint);
-  font-size: 14px;
+  font-size: var(--fs-14);
   line-height: 1.5;
   color: var(--warn-ink);
 }
@@ -3218,28 +3218,28 @@ button.clause:hover {
 .nextStep {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
+  gap: 8px;
+  padding: 12px 12px;
   border-radius: var(--r);
   background: var(--c-accent-tint);
   color: var(--c-accent);
 }
 
 .nextStep svg {
-  margin-top: 3px;
+  margin-top: 4px;
 }
 
 .nextStep > span {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 14.5px;
+  font-size: var(--fs-14);
   line-height: 1.55;
   color: var(--c-ink);
 }
 
 .nextStep b {
-  font-size: 11.5px;
+  font-size: var(--fs-12);
   font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3251,7 +3251,7 @@ button.clause:hover {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-top: 10px;
+  padding-top: 8px;
   border-top: 1px solid var(--c-line);
 }
 
@@ -3268,20 +3268,20 @@ button.clause:hover {
 
 .quickRow {
   display: flex;
-  gap: 6px;
-  margin-bottom: 10px;
+  gap: 8px;
+  margin-bottom: 8px;
   overflow-x: auto;
   scrollbar-width: none;
 }
 
 .quick {
   flex: none;
-  padding: 6px 12px;
+  padding: 8px 12px;
   border-radius: 999px;
   border: 1px solid var(--c-line-strong);
   background: var(--c-card);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-14);
   color: var(--c-ink-2);
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
@@ -3300,18 +3300,18 @@ button.clause:hover {
 .voteHeadMember {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .sevPill {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: var(--sv-tint);
   color: var(--sv-ink);
-  font-size: 12.5px;
+  font-size: var(--fs-12);
   font-weight: 600;
 }
 
@@ -3322,15 +3322,15 @@ button.clause:hover {
 .voteOutcome {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 .dissentNote {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  margin: 0 0 6px;
-  padding: 10px 12px;
+  margin: 0 0 8px;
+  padding: 8px 12px;
   border-radius: var(--r);
   background: var(--warn-tint);
   color: var(--warn-ink);
@@ -3353,7 +3353,7 @@ button.clause:hover {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 16px 18px;
+  padding: 16px 16px;
   border-radius: var(--r-lg);
   background: var(--c-card);
   border: 1px solid var(--c-line);
@@ -3383,7 +3383,7 @@ button.clause:hover {
 }
 
 .statNum {
-  font-size: 28px;
+  font-size: var(--fs-28);
   font-weight: 650;
   letter-spacing: -0.02em;
   line-height: 1.15;
@@ -3391,7 +3391,7 @@ button.clause:hover {
 }
 
 .statLabel {
-  font-size: 13px;
+  font-size: var(--fs-12);
   color: var(--c-muted);
 }
 
@@ -3409,12 +3409,12 @@ button.clause:hover {
   align-items: center;
   gap: 8px;
   margin-bottom: -1px;
-  padding: 10px 14px;
+  padding: 8px 12px;
   border: none;
   border-bottom: 2px solid transparent;
   background: none;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 550;
   white-space: nowrap;
   color: var(--c-muted);
@@ -3444,7 +3444,7 @@ button.clause:hover {
   }
 
   .subTab {
-    padding: 10px 8px;
+    padding: 8px 8px;
     white-space: normal;
     text-align: left;
   }
@@ -3453,13 +3453,13 @@ button.clause:hover {
 .panel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .panelLead {
   margin: 0;
   max-width: 76ch;
-  font-size: 14px;
+  font-size: var(--fs-14);
   line-height: 1.6;
   color: var(--c-muted);
 }
@@ -3469,7 +3469,7 @@ button.clause:hover {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 20px;
+  gap: 8px 20px;
 }
 
 .gateLegend {
@@ -3477,13 +3477,13 @@ button.clause:hover {
   flex-wrap: wrap;
   gap: 4px 16px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--fs-12);
   color: var(--c-muted);
 }
 
 .gateLegend > div {
   display: flex;
-  gap: 5px;
+  gap: 4px;
 }
 
 .gateLegend dt {
@@ -3501,11 +3501,11 @@ button.clause:hover {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .ledgerRow {
-  padding: 14px 16px;
+  padding: 12px 16px;
   border-radius: var(--r);
   border: 1px solid var(--c-line);
   background: var(--c-card);
@@ -3524,16 +3524,16 @@ button.clause:hover {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 10px;
-  font-size: 14px;
+  gap: 8px 8px;
+  font-size: var(--fs-14);
 }
 
 .claimId {
-  padding: 1px 7px;
+  padding: 1px 8px;
   border-radius: 5px;
   background: var(--c-subtle);
   font-family: var(--c-mono);
-  font-size: 11.5px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
 }
 
@@ -3545,11 +3545,11 @@ button.clause:hover {
 .verdictPill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   margin-left: auto;
-  padding: 2px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
 }
 
@@ -3575,8 +3575,8 @@ button.clause:hover {
 }
 
 .prop {
-  margin: 8px 0 10px;
-  font-size: 14.5px;
+  margin: 8px 0 8px;
+  font-size: var(--fs-14);
   line-height: 1.6;
   color: var(--c-ink);
 }
@@ -3585,16 +3585,16 @@ button.clause:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .gate {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px 2px 6px;
+  padding: 2px 8px 2px 8px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--fs-14);
   font-weight: 600;
   cursor: help;
 }
@@ -3621,13 +3621,13 @@ button.clause:hover {
 
 .originTag {
   margin-left: auto;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--c-muted);
 }
 
 .gateDetail {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-14);
   line-height: 1.55;
   color: var(--c-muted);
 }
@@ -3641,8 +3641,8 @@ button.clause:hover {
 }
 
 .ledgerRow .quote {
-  margin-top: 10px;
-  font-size: 13.5px;
+  margin-top: 8px;
+  font-size: var(--fs-14);
 }
 
 /* trace */
@@ -3656,12 +3656,12 @@ button.clause:hover {
 .agentCell {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 10px 12px;
+  gap: 4px;
+  padding: 8px 12px;
   border-radius: var(--r);
   background: var(--c-card);
   border: 1px solid var(--c-line);
-  font-size: 12.5px;
+  font-size: var(--fs-14);
   line-height: 1.45;
   color: var(--c-muted);
 }
@@ -3669,8 +3669,8 @@ button.clause:hover {
 .agentCell b {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13.5px;
+  gap: 8px;
+  font-size: var(--fs-14);
   color: var(--c-ink);
 }
 
@@ -3689,7 +3689,7 @@ button.clause:hover {
 .trace {
   list-style: none;
   margin: 0;
-  padding: 6px 0;
+  padding: 8px 0;
   display: flex;
   flex-direction: column;
   max-height: 460px;
@@ -3698,13 +3698,13 @@ button.clause:hover {
   border: 1px solid var(--c-line);
   background: color-mix(in srgb, var(--c-subtle) 50%, var(--c-card));
   font-family: var(--c-mono);
-  font-size: 12px;
+  font-size: var(--fs-14);
 }
 
 .traceRow {
   display: grid;
   grid-template-columns: 60px 150px 1fr;
-  gap: 10px;
+  gap: 8px;
   padding: 4px 12px;
 }
 
@@ -3755,7 +3755,7 @@ button.clause:hover {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 18px;
+  padding: 16px;
   border-radius: var(--r-lg);
   border: 1px solid var(--c-line);
   border-top: 3px solid var(--c-line);
@@ -3778,7 +3778,7 @@ button.clause:hover {
 }
 
 .vsLabel {
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -3786,7 +3786,7 @@ button.clause:hover {
 }
 
 .vsBig {
-  font-size: 36px;
+  font-size: 36px; /* literal on purpose: the comparison's big figure, sized to its 2-up box */
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.1;
@@ -3794,7 +3794,7 @@ button.clause:hover {
 }
 
 .vsSub {
-  font-size: 13px;
+  font-size: var(--fs-14);
   line-height: 1.45;
   color: var(--c-ink-2);
 }
@@ -3804,12 +3804,12 @@ button.clause:hover {
 .kinds {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .subhead {
-  margin: 10px 0 0;
-  font-size: 14px;
+  margin: 8px 0 0;
+  font-size: var(--fs-14);
   font-weight: 650;
 }
 
@@ -3819,7 +3819,7 @@ button.clause:hover {
   border: 1px solid var(--c-line);
   border-radius: var(--r);
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--fs-14);
 }
 
 .table th,
@@ -3831,7 +3831,7 @@ button.clause:hover {
 
 .table th {
   background: var(--c-subtle);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 650;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -3844,12 +3844,12 @@ button.clause:hover {
 
 .redacted {
   margin: 0;
-  padding: 14px 16px;
+  padding: 12px 16px;
   border-radius: var(--r);
   background: #151c18;
   color: #e3ebe6;
   font-family: var(--c-mono);
-  font-size: 12px;
+  font-size: var(--fs-14);
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
@@ -3883,7 +3883,7 @@ button.clause:hover {
   align-items: center;
   gap: 4px;
   min-height: 38px;
-  padding: 0 6px 0 4px;
+  padding: 0 8px 0 4px;
   border-radius: 999px;
   border: 1px solid var(--c-line);
   background: var(--c-card);
@@ -3907,7 +3907,7 @@ button.clause:hover {
   border-radius: 50%;
   background: var(--c-accent-tint);
   color: var(--c-accent);
-  font-size: 13px;
+  font-size: var(--fs-12);
   font-weight: 700;
 }
 
@@ -3918,9 +3918,9 @@ button.clause:hover {
   z-index: 20;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   width: min(340px, calc(100vw - 32px));
-  padding: 14px;
+  padding: 12px;
   border-radius: var(--r-lg);
   background: var(--c-card);
   border: 1px solid var(--c-line);
@@ -3930,11 +3930,11 @@ button.clause:hover {
 .accountEmail {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
-  padding-bottom: 10px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--c-line);
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 600;
   color: var(--c-ink);
 }
@@ -3949,8 +3949,8 @@ button.clause:hover {
 .accountGuest {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-bottom: 10px;
+  gap: 8px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--c-line);
 }
 
@@ -3961,7 +3961,7 @@ button.clause:hover {
 
 .accountLabel {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -3970,7 +3970,7 @@ button.clause:hover {
 
 .accountMuted {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
 }
 
@@ -4000,9 +4000,9 @@ button.clause:hover {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 7px 6px;
+  padding: 8px 8px;
   color: var(--c-ink-2) !important;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   text-decoration: none !important;
 }
 
@@ -4021,7 +4021,7 @@ button.clause:hover {
 
 .accountJobs time {
   flex: none;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--c-muted);
 }
 
@@ -4048,7 +4048,7 @@ button.clause:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: 10px;
+  padding-top: 8px;
   border-top: 1px solid var(--c-line);
 }
 
@@ -4057,7 +4057,7 @@ button.clause:hover {
   border: none;
   background: none;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-14);
   font-weight: 600;
   color: var(--bad);
   cursor: pointer;
@@ -4071,12 +4071,12 @@ button.clause:hover {
 .accountConfirm {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   padding: 12px;
   border-radius: var(--r);
   background: var(--bad-tint);
   border: 1px solid var(--bad-line);
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   color: var(--bad-ink);
 }
 
@@ -4097,7 +4097,7 @@ button.clause:hover {
   background: var(--bad);
   color: var(--c-card);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-14);
   font-weight: 600;
   cursor: pointer;
 }
@@ -4120,7 +4120,7 @@ button.clause:hover {
 .authCard {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   width: min(440px, 100%);
   padding: 32px;
   border-radius: 16px;
@@ -4148,11 +4148,11 @@ button.clause:hover {
   align-items: flex-start;
   gap: 8px;
   margin: 0;
-  padding: 10px 12px;
+  padding: 8px 12px;
   border-radius: var(--r);
   background: var(--c-accent-tint);
   color: var(--c-accent);
-  font-size: 13.5px;
+  font-size: var(--fs-14);
 }
 
 .authNote svg {
@@ -4163,8 +4163,8 @@ button.clause:hover {
 .authField {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 14px;
+  gap: 8px;
+  font-size: var(--fs-14);
   font-weight: 600;
   color: var(--c-ink-2);
 }
@@ -4176,7 +4176,7 @@ button.clause:hover {
   border: 1px solid var(--c-line-strong);
   background: var(--c-card);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--fs-16);
   font-weight: 400;
   color: var(--c-ink);
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -4215,7 +4215,7 @@ button.clause:hover {
 }
 
 .authHint {
-  font-size: 12.5px;
+  font-size: var(--fs-14);
   font-weight: 400;
   color: var(--c-muted);
 }
@@ -4223,12 +4223,12 @@ button.clause:hover {
 .authSubmit {
   width: 100%;
   min-height: 44px;
-  font-size: 15px;
+  font-size: var(--fs-16);
 }
 
 .authSwitch {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-14);
   text-align: center;
   color: var(--c-muted);
 }
@@ -4240,11 +4240,11 @@ button.clause:hover {
 .authSmall {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: 8px;
   margin: 4px 0 0;
-  padding-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid var(--c-line);
-  font-size: 12.5px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
 }
 
@@ -4259,7 +4259,7 @@ button.clause:hover {
   }
 
   .authCard {
-    padding: 22px 18px;
+    padding: 20px 16px;
   }
 }
 
@@ -4484,7 +4484,7 @@ button.clause:hover {
   .card,
   .risk {
     box-shadow: none;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
     break-inside: avoid;
   }
 }
@@ -4546,7 +4546,7 @@ button.clause:hover {
   .voteCase > summary {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 14px;
+    gap: 8px 12px;
   }
 
   .voteTitle {
@@ -4560,7 +4560,7 @@ button.clause:hover {
   }
 
   .voteBody {
-    padding-left: 18px;
+    padding-left: 16px;
   }
 }
 
@@ -4574,7 +4574,7 @@ button.clause:hover {
   }
 
   .topRow {
-    gap: 10px;
+    gap: 8px;
     min-height: 54px;
   }
 
@@ -4592,7 +4592,7 @@ button.clause:hover {
   }
 
   .docPill {
-    padding-left: 10px;
+    padding-left: 8px;
   }
 
   .memberText em {
@@ -4624,7 +4624,7 @@ button.clause:hover {
 
   .viewTab {
     min-height: 36px;
-    padding: 6px 12px;
+    padding: 8px 12px;
     font-size: var(--fs-14);
   }
 
@@ -4638,7 +4638,7 @@ button.clause:hover {
   .startMain {
     margin-top: -40px;
     padding-top: 0;
-    gap: 22px;
+    gap: 20px;
   }
 
   .hero {
@@ -4647,16 +4647,16 @@ button.clause:hover {
 
   .card,
   .stateCard {
-    padding: 18px;
+    padding: 16px;
   }
 
   .risk {
-    padding: 18px 16px 16px 20px;
+    padding: 16px 16px 16px 20px;
   }
 
   .riskMeta > div {
     grid-template-columns: 1fr;
-    gap: 6px;
+    gap: 8px;
   }
 
   .irac {
@@ -4669,7 +4669,7 @@ button.clause:hover {
   }
 
   .sheet {
-    padding: 18px 12px 18px 4px;
+    padding: 16px 12px 16px 4px;
   }
 
   .clauseItem {
@@ -4677,8 +4677,8 @@ button.clause:hover {
   }
 
   .clause {
-    font-size: 15px;
-    padding: 6px 10px;
+    font-size: var(--fs-16);
+    padding: 8px 8px;
   }
 
   .howSteps,
@@ -4774,11 +4774,11 @@ button.clause:hover {
   }
 
   .council .viewTitle {
-    font-size: 24px;
+    font-size: var(--fs-28);
   }
 
   .council .viewLead {
-    font-size: 14px;
+    font-size: var(--fs-14);
   }
 
   /* controls: one compact bar - who answers, then topic + language */
@@ -4807,7 +4807,7 @@ button.clause:hover {
     align-items: center;
     gap: 4px;
     width: 100%;
-    padding: 8px 2px 7px;
+    padding: 8px 2px 8px;
     text-align: center;
   }
 
@@ -4820,7 +4820,7 @@ button.clause:hover {
   }
 
   .memberText b {
-    font-size: 13px;
+    font-size: var(--fs-14);
     line-height: 1.2;
   }
 
@@ -4833,12 +4833,12 @@ button.clause:hover {
 
   .topic select {
     min-height: 40px;
-    font-size: 16px; /* 16px stops iOS from zooming into the field */
+    font-size: var(--fs-16); /* 16px stops iOS from zooming into the field */
   }
 
   .langSwitch button {
     min-height: 34px;
-    padding: 6px 12px;
+    padding: 8px 12px;
   }
 
   /* conversation flows with the page; the composer sticks to the bottom of the screen */
@@ -4853,8 +4853,8 @@ button.clause:hover {
   }
 
   .chatLog {
-    gap: 14px;
-    padding: 14px 10px 18px;
+    gap: 12px;
+    padding: 12px 8px 16px;
     overflow: visible;
   }
 
@@ -4866,22 +4866,22 @@ button.clause:hover {
     position: sticky;
     bottom: 0;
     z-index: 6;
-    padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
     border-radius: 0 0 var(--r-lg) var(--r-lg);
     box-shadow: var(--shadow-up);
   }
 
   .composerBox textarea {
-    font-size: 16px;
+    font-size: var(--fs-16);
   }
 
   .composerNote {
-    font-size: 11.5px;
+    font-size: var(--fs-14);
   }
 
   .quickRow {
-    margin: 0 -10px 10px;
-    padding: 0 10px;
+    margin: 0 -10px 8px;
+    padding: 0 8px;
   }
 
   /* replies use the full width: the avatar moves into the card's header row */
@@ -4907,16 +4907,16 @@ button.clause:hover {
   }
 
   .msgPosition {
-    font-size: 16px;
+    font-size: var(--fs-16);
   }
 
   .msgText {
-    font-size: 15px;
+    font-size: var(--fs-16);
     line-height: 1.6;
   }
 
   .msgUser {
-    font-size: 15px;
+    font-size: var(--fs-16);
   }
 
   .exchange + .exchange {
@@ -4937,16 +4937,16 @@ button.clause:hover {
   }
 
   .rulingTitle b {
-    font-size: 17px;
+    font-size: var(--fs-16);
   }
 
   .agreement {
-    margin-left: 50px;
+    margin-left: 48px;
   }
 
   /* auto-scroll lands content above the sticky composer, not behind it */
   .exchange > * {
-    scroll-margin-bottom: 170px;
+    scroll-margin-bottom: 168px;
   }
 
   /* once the chat has started, the privacy note gives its room to the conversation */
@@ -4959,13 +4959,13 @@ button.clause:hover {
   }
 
   .rulingConsensus {
-    font-size: 15.5px;
+    font-size: var(--fs-16);
   }
 
   /* vote list: avatar + severity pills instead of a table */
   .voteCase > summary {
-    gap: 8px 6px;
-    padding: 12px 14px;
+    gap: 8px 8px;
+    padding: 12px 12px;
   }
 
   .voteWho {
@@ -4977,7 +4977,7 @@ button.clause:hover {
   }
 
   .voteOutcome {
-    font-size: 12px;
+    font-size: var(--fs-14);
   }
 
   .votes .sectionHead {
@@ -4994,7 +4994,7 @@ button.clause:hover {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 12px;
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 600;
   color: var(--c-ink-2);
 }
@@ -5009,16 +5009,16 @@ button.clause:hover {
   color: var(--c-ink);
   font: inherit;
   font-weight: 500;
-  padding: 0 10px;
+  padding: 0 8px;
 }
 
 .destLine {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 6px 10px;
+  gap: 8px 8px;
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-14);
   color: var(--c-ink-2);
 }
 
@@ -5062,7 +5062,7 @@ button.clause:hover {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 10px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--c-line);
   font-size: var(--fs-14);
   font-weight: 600;
