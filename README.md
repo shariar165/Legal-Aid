@@ -2,12 +2,12 @@
 
 # যুক্তি · Jukti
 
-**Live demo: [ain-copilot.vercel.app](https://ain-copilot.vercel.app)** · Citizen mode at `/`, Counsel mode at
+**Live demo: [jukti-bd.vercel.app](https://jukti-bd.vercel.app)** (also [ain-copilot.vercel.app](https://ain-copilot.vercel.app)) · Citizen mode at `/`, Counsel mode at
 [`/counsel`](https://ain-copilot.vercel.app/counsel), docs and system status at [`/docs`](https://ain-copilot.vercel.app/docs)
 
 ### For judges
 
-**Fastest path: [`/counsel?tour=1`](https://ain-copilot.vercel.app/counsel?tour=1).** It runs the Malaysia sample, no
+**Fastest path: [`/counsel?tour=1`](https://jukti-bd.vercel.app/counsel?tour=1).** It runs the Malaysia sample, no
 sign-in needed, and walks through four stops: told · paper · law, a dropped citation, the council's dissent, and the
 plain-chatbot comparison.
 
