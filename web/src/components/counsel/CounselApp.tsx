@@ -391,8 +391,8 @@ function Report({ result, live, focusRisk, onAsk, onCouncil, onChecks, onCompare
           </h1>
           {result.ablation && (
             <button type="button" className={styles.linkBtn} onClick={onCompare}>
-              Plain chatbot: {result.ablation.supported} of {result.ablation.checkable} checkable citations right · Jukti memo: every citation
-              verified
+              Plain chatbot: {result.ablation.supported} of {result.ablation.checkable} checkable citations right · Jukti memo: cites only
+              claims that passed the 4 gates
             </button>
           )}
           {counts.length > 0 && (

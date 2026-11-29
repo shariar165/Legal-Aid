@@ -5151,3 +5151,21 @@ button.clause:hover {
 .errorBox .errorDetails {
   color: inherit;
 }
+
+/* the samples' comparison line on the start page (spec 29 step 5.4) */
+.proofLine {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--ok-tint);
+  color: var(--ok-ink);
+  font-size: var(--fs-14);
+}
+
+.proofLine > svg {
+  flex: none;
+  margin-top: 2px;
+}
