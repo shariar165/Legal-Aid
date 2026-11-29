@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { api, type AnalysisResult, type Risk, type Severity } from "@/lib/api";
 import { useAnalysis, type OcrCheck } from "@/lib/useAnalysis";
 import { AccountMenu, useMe } from "./Account";
@@ -17,6 +17,8 @@ import { CaseDesk } from "./desk/CaseDesk";
 import styles from "./counsel.module.css";
 import { Logo } from "@/components/brand/Logo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
+
+const noSubscribe = () => () => {};
 
 /* Case Desk is the default; the Contract tab folded into its left pane (spec 20). */
 type View = "desk" | "memo" | "council" | "checks";
@@ -38,7 +40,10 @@ export function CounselApp({ jobId }: { jobId: string }) {
   const analysis = useAnalysis(jobId);
   const me = useMe();
   const { result, status, events, error } = analysis;
-  const [view, setView] = useState<View>("desk");
+  // `#checks` opens Checks first: Citizen's trust line links there (spec 29 step 6.3)
+  const hashView = useSyncExternalStore(noSubscribe, () => (location.hash === "#checks" ? "checks" : null), () => null);
+  const [chosenView, setView] = useState<View | null>(null);
+  const view: View = chosenView ?? hashView ?? "desk";
   const [checkTab, setCheckTab] = useState<CheckTab>("ledger");
   const [deskClause, setDeskClause] = useState<string | null>(null);
   const [target, setTarget] = useState<CouncilTarget>("all");

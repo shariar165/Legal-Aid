@@ -159,6 +159,8 @@ export const STRINGS = {
     letterTitle: { bn: "এজেন্সিকে পাঠানোর চিঠি", en: "Letter to send to the agency" },
     // spec 29 step 6.1: summary first
     nowTitle: { bn: "এখনই যা করবেন", en: "Do this now" },
+    // spec 29 step 6.3: the same numbers as Counsel's Checks
+    trust: { bn: "{n}টি আইনি দাবি যাচাই করা · {d}টি বাদ", en: "{n} legal claims checked · {d} left out" },
     sendLetter: { bn: "চিঠি পাঠান", en: "Send the letter" },
     moreDangers: { bn: "আরও {n}টি দেখুন", en: "See {n} more" },
     fewerDangers: { bn: "কম দেখুন", en: "Show fewer" },
