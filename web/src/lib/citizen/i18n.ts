@@ -157,6 +157,17 @@ export const STRINGS = {
     helpAbroad: { bn: "বিদেশ থেকে", en: "From abroad" },
     openSource: { bn: "সরকারি উৎসে দেখুন", en: "Open official source" },
     letterTitle: { bn: "এজেন্সিকে পাঠানোর চিঠি", en: "Letter to send to the agency" },
+    // spec 29 step 6.1: summary first
+    nowTitle: { bn: "এখনই যা করবেন", en: "Do this now" },
+    sendLetter: { bn: "চিঠি পাঠান", en: "Send the letter" },
+    moreDangers: { bn: "আরও {n}টি দেখুন", en: "See {n} more" },
+    fewerDangers: { bn: "কম দেখুন", en: "Show fewer" },
+    payWorkings: { bn: "বেতনের হিসাব", en: "How the pay is worked out" },
+    sectionsNav: { bn: "ফলাফলের অংশ", en: "Parts of the result" },
+    navDanger: { bn: "বিপদ", en: "Dangers" },
+    navMismatch: { bn: "অমিল", en: "Mismatches" },
+    navTodo: { bn: "কী করবেন", en: "What to do" },
+    navLetter: { bn: "চিঠি", en: "Letter" },
     letterSub: {
       bn: "এই চিঠিতে কোন শর্ত বদলাতে হবে আর কোন আইনে, তা লেখা আছে।",
       en: "This letter lists the terms to change and the law behind each one.",

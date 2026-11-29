@@ -62,6 +62,9 @@ async def test_migrant_document_wage_and_repealed_law(docs):
     kinds = [c.kind for c in r.citizen.cards]
     assert kinds[:2] == ["danger", "pay"] and "deadline" in kinds
     assert r.citizen.dangerCount >= 3
+    # spec 29 step 6.1: every live danger is on the card, not just the first 4; the screen opens the rest
+    danger = next(c for c in r.citizen.cards if c.kind == "danger")
+    assert len(danger.lines) == sum(1 for k in r.risks if k.status != "dropped" and k.origin != "policy") > 4
     for card in r.citizen.cards:
         assert all(c.status in ("verified", "partial") for c in card.citations)
     assert "BMET" in r.citizen.letter.en or "Agency" in r.citizen.letter.en

@@ -166,13 +166,16 @@ def citizen_view(route: RouteDecision, risks: list[Risk], ledger: list[Verificat
         return list(out.values())
 
     cards: list[CitizenCard] = []
-    top = [r for r in live if r.origin != "policy"][:4]  # contradictions with the employer's policy get their own card
+    # every live danger reaches the card (spec 29 step 6.1); the screen shows the first 4 and opens the rest. The actions
+    # come from the top 4 only. Contradictions with the employer's policy get their own card.
+    dangers = [r for r in live if r.origin != "policy"]
+    top = dangers[:4]
     cards.append(
         CitizenCard(
             kind="danger",
             title=L10n(bn="বিপদ কী", en="What is the danger"),
-            lines=[r.citizen_line for r in top] or [L10n(bn="বড় কোনো বিপদ পাওয়া যায়নি।", en="No serious danger was found.")],
-            citations=cites([r.id for r in top]),
+            lines=[r.citizen_line for r in dangers] or [L10n(bn="বড় কোনো বিপদ পাওয়া যায়নি।", en="No serious danger was found.")],
+            citations=cites([r.id for r in dangers]),
         )
     )
     broken = [r for r in live if r.origin == "policy"]

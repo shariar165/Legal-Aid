@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useState } from "react";
-import type { AnalysisResult, CardKind } from "@/lib/api";
+import { Fragment, useState, type ReactNode } from "react";
+import type { AnalysisResult, CardKind, CitizenCard } from "@/lib/api";
 import { bannerTitle, countryCheckLine, formatNumber, SPEECH_LANG, STRINGS, type Lang } from "@/lib/citizen/i18n";
 import type { useSpeech } from "@/lib/citizen/useSpeech";
 import { Icon } from "@/components/shared/Icons";
@@ -52,6 +52,116 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
       </span>
     </>
   );
+
+  const [showAll, setShowAll] = useState<Partial<Record<CardKind, boolean>>>({});
+  const payCard = citizen.cards.find((c) => c.kind === "pay");
+  const todoCard = citizen.cards.find((c) => c.kind === "todo");
+  // the pay card folds into the hero, and what to do moves to the top (spec 29 step 6.1)
+  const rest = citizen.cards.filter((c) => c.kind !== "todo" && (c.kind !== "pay" || !result.wage));
+  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const nav = [
+    { id: "sec-danger", label: T.navDanger[lang] },
+    ...(saidGaps > 0 || result.four_ledgers ? [{ id: "sec-mismatch", label: T.navMismatch[lang] }] : []),
+    ...(todoCard ? [{ id: "sec-todo", label: T.navTodo[lang] }] : []),
+    ...(citizen.dangerCount > 0 ? [{ id: "sec-letter", label: T.navLetter[lang] }] : []),
+  ];
+
+  /** one card; `max` shows that many lines and opens the rest with a button (spec 29 step 6.1) */
+  const renderCard = (card: CitizenCard, opts: { title?: string; max?: number; extra?: ReactNode } = {}) => {
+    const all = card.lines;
+    const more = opts.max !== undefined && !showAll[card.kind] ? all.length - opts.max : 0;
+    const lines = more > 0 ? all.slice(0, opts.max) : all;
+    const title = opts.title ?? card.title[lang];
+    const extra = (
+      <>
+        {opts.max !== undefined && all.length > opts.max && (
+          <button type="button" className={styles.moreBtn} aria-expanded={!!showAll[card.kind]} onClick={() => setShowAll((p) => ({ ...p, [card.kind]: !p[card.kind] }))}>
+            {showAll[card.kind] ? T.fewerDangers[lang] : T.moreDangers[lang].replace("{n}", formatNumber(all.length - opts.max, lang))}
+          </button>
+        )}
+        {opts.extra}
+      </>
+    );
+    const playing = speech.playingId === card.kind;
+    const isOpen = !!open[card.kind];
+    const detailsId = `cits-${card.kind}`;
+    const spoken = [card.title[lang], card.big?.[lang], ...card.lines.map((l) => l[lang])]
+      .filter(Boolean)
+      .join("। ");
+    return (
+      <section id={`sec-${card.kind}`} className={styles.card} data-kind={card.kind} aria-labelledby={`title-${card.kind}`}>
+        <div className={styles.cardHead}>
+          <h2 id={`title-${card.kind}`} className={styles.cardTitle}>
+            {title}
+          </h2>
+          <button
+            type="button"
+            className={styles.playBtn}
+            aria-label={`${playing ? T.stop[lang] : T.listen[lang]}: ${card.title[lang]}`}
+            aria-pressed={playing}
+            onClick={() => speech.toggle(card.kind, spoken, SPEECH_LANG[lang])}
+          >
+            <Icon name={playing ? "pause" : "play"} size={18} strokeWidth={2.5} /> {playing ? T.stop[lang] : T.listen[lang]}
+          </button>
+        </div>
+        {playing && (
+          <div className={styles.playTrack}>
+            <div className={styles.playFill} style={{ width: `${speech.pct}%` }} />
+          </div>
+        )}
+        {speech.noVoice === card.kind && (
+          <VoiceNote lang={lang} />
+        )}
+
+        <div className={styles.cardBody}>
+          {card.big && <span className={styles.big}>{card.big[lang]}</span>}
+          <ul className={styles.lines}>
+            {lines.map((line, i) => (
+              <li key={i} className={styles.line}>
+                <span className={styles.lineMark} aria-hidden="true">
+                  {lines.length > 1 ? `${formatNumber(i + 1, lang)}.` : <span className={styles.lineDot} />}
+                </span>
+                <span>{line[lang]}</span>
+              </li>
+            ))}
+          </ul>
+          {extra}
+        </div>
+
+        {card.citations.length > 0 && (
+          <>
+            <button
+              type="button"
+              className={styles.detailsBtn}
+              aria-expanded={isOpen}
+              aria-controls={detailsId}
+              onClick={() => setOpen((p) => ({ ...p, [card.kind]: !p[card.kind] }))}
+            >
+              {T.details[lang]} <Icon name={isOpen ? "chevronDown" : "chevronRight"} size={18} strokeWidth={2.25} />
+            </button>
+            {isOpen && (
+              <div id={detailsId} className={styles.cits}>
+                <p className={styles.citsLabel}>{T.basis[lang]}</p>
+                <ul className={styles.citList}>
+                  {card.citations.map((cit) => (
+                    <li key={cit.citation_id} className={styles.cit} data-status={cit.status}>
+                      <span className={styles.citSym} aria-hidden="true">
+                        <Icon name={cit.status === "verified" ? "check" : "alert"} size={15} strokeWidth={2.5} />
+                      </span>
+                      <a className={styles.citName} href={cit.url || undefined} target="_blank" rel="noreferrer" title={cit.url ? T.openSource[lang] : undefined}>
+                        {cit.name[lang]}
+                      </a>
+                      <span className={styles.citStatus}>{cit.status === "verified" ? T.verified[lang] : T.partial[lang]}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
+        )}
+      </section>
+    );
+  };
 
   const copyLetter = async () => {
     try {
@@ -105,8 +215,48 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
             }
           >
             {citizen.dangerCount > 0 && <p className={styles.heroNote}>{T.bannerBody[lang]}</p>}
+            {payCard && result.wage && (
+              <details className={styles.payWorkings}>
+                <summary>{T.payWorkings[lang]}</summary>
+                <ul>
+                  {payCard.lines.map((l, i) => (
+                    <li key={i}>{l[lang]}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
           </MoneyHero>
         </div>
+
+        {/* first screen (spec 29 step 6.1): the hero, then the top three actions and the letter button */}
+        {todoCard && (
+          <section id="sec-todo" className={styles.nowBlock} aria-labelledby="now-title">
+            <h2 id="now-title" className={styles.nowTitle}>
+              {T.nowTitle[lang]}
+            </h2>
+            <ol className={styles.nowList}>
+              {todoCard.lines.slice(0, 3).map((l, i) => (
+                <li key={i}>{l[lang]}</li>
+              ))}
+            </ol>
+            {citizen.dangerCount > 0 && (
+              <button type="button" className={styles.btnDark} onClick={() => jump("sec-letter")}>
+                <span className={styles.withIcon}>
+                  <Icon name="send" size={20} strokeWidth={2.25} />
+                  {T.sendLetter[lang]}
+                </span>
+              </button>
+            )}
+          </section>
+        )}
+
+        <nav className={styles.sectionBar} aria-label={T.sectionsNav[lang]}>
+          {nav.map((n) => (
+            <button key={n.id} type="button" onClick={() => jump(n.id)}>
+              {n.label}
+            </button>
+          ))}
+        </nav>
 
 
         {destination && (
@@ -129,94 +279,22 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
           </section>
         )}
 
-        {citizen.cards.map((card, i) => {
-          // the step comes right after the dangers (and the employer-policy card), before pay, what to do and deadlines
-          const stepHere = i === citizen.cards.findLastIndex((c) => c.kind === "danger" || c.kind === "policy");
-          const playing = speech.playingId === card.kind;
-          const isOpen = !!open[card.kind];
-          const detailsId = `cits-${card.kind}`;
-          const spoken = [card.title[lang], card.big?.[lang], ...card.lines.map((l) => l[lang])]
-            .filter(Boolean)
-            .join("। ");
+        {rest.map((card) => {
+          // the step comes right after the dangers (and the employer-policy card), before deadlines
+          const stepHere = card === rest.findLast((c) => c.kind === "danger" || c.kind === "policy");
           return (
             <Fragment key={card.kind}>
-              <section className={styles.card} data-kind={card.kind} aria-labelledby={`title-${card.kind}`}>
-                <div className={styles.cardHead}>
-                  <h2 id={`title-${card.kind}`} className={styles.cardTitle}>
-                    {card.title[lang]}
-                  </h2>
-                  <button
-                    type="button"
-                    className={styles.playBtn}
-                    aria-label={`${playing ? T.stop[lang] : T.listen[lang]}: ${card.title[lang]}`}
-                    aria-pressed={playing}
-                    onClick={() => speech.toggle(card.kind, spoken, SPEECH_LANG[lang])}
-                  >
-                    <Icon name={playing ? "pause" : "play"} size={18} strokeWidth={2.5} /> {playing ? T.stop[lang] : T.listen[lang]}
-                  </button>
+              {renderCard(card, card.kind === "danger" ? { max: 4 } : {})}
+              {stepHere && (
+                <div id="sec-mismatch">
+                  <PromiseStep lang={lang} result={result} reload={reload} />
                 </div>
-                {playing && (
-                  <div className={styles.playTrack}>
-                    <div className={styles.playFill} style={{ width: `${speech.pct}%` }} />
-                  </div>
-                )}
-                {speech.noVoice === card.kind && (
-                  <VoiceNote lang={lang} />
-                )}
-
-                <div className={styles.cardBody}>
-                  {card.big && <span className={styles.big}>{card.big[lang]}</span>}
-                  <ul className={styles.lines}>
-                    {card.lines.map((line, i) => (
-                      <li key={i} className={styles.line}>
-                        <span className={styles.lineMark} aria-hidden="true">
-                          {card.lines.length > 1 ? `${formatNumber(i + 1, lang)}.` : <span className={styles.lineDot} />}
-                        </span>
-                        <span>{line[lang]}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                {card.citations.length > 0 && (
-                  <>
-                    <button
-                      type="button"
-                      className={styles.detailsBtn}
-                      aria-expanded={isOpen}
-                      aria-controls={detailsId}
-                      onClick={() => setOpen((p) => ({ ...p, [card.kind]: !p[card.kind] }))}
-                    >
-                      {T.details[lang]} <Icon name={isOpen ? "chevronDown" : "chevronRight"} size={18} strokeWidth={2.25} />
-                    </button>
-                    {isOpen && (
-                      <div id={detailsId} className={styles.cits}>
-                        <p className={styles.citsLabel}>{T.basis[lang]}</p>
-                        <ul className={styles.citList}>
-                          {card.citations.map((cit) => (
-                            <li key={cit.citation_id} className={styles.cit} data-status={cit.status}>
-                              <span className={styles.citSym} aria-hidden="true">
-                                <Icon name={cit.status === "verified" ? "check" : "alert"} size={15} strokeWidth={2.5} />
-                              </span>
-                              <a className={styles.citName} href={cit.url || undefined} target="_blank" rel="noreferrer" title={cit.url ? T.openSource[lang] : undefined}>
-                                {cit.name[lang]}
-                              </a>
-                              <span className={styles.citStatus}>{cit.status === "verified" ? T.verified[lang] : T.partial[lang]}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </>
-                )}
-              </section>
-              {stepHere && <PromiseStep lang={lang} result={result} reload={reload} />}
+              )}
             </Fragment>
           );
         })}
-
         {citizen.dangerCount > 0 && (
-          <section className={styles.card} data-kind="letter" aria-labelledby="title-letter">
+          <section id="sec-letter" className={styles.card} data-kind="letter" aria-labelledby="title-letter">
             <div className={styles.cardHead}>
               <h2 id="title-letter" className={styles.cardTitle}>
                 {T.letterTitle[lang]}
