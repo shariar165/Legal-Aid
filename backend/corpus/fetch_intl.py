@@ -19,7 +19,7 @@ SOURCES = {
     "my_ea_mohr.pdf": ("https://jtksm.mohr.gov.my/sites/default/files/2023-11/Akta%20Kerja%201955%20(Akta%20265).pdf", None),
     "pua376.pdf": ("https://amcham.com.my/wp-content/uploads/PUA-376.pdf", None),
     # CELLAR content negotiation returns the official XHTML (EUR-Lex itself is bot-protected).
-    "cellar_32024L1760.xhtml": ("http://publications.europa.eu/resource/celex/32024L1760", "application/xhtml+xml"),
+    "cellar_02024L1760-20260318.xhtml": ("http://publications.europa.eu/resource/celex/02024L1760-20260318", "application/xhtml+xml"),
     "cellar_32016R0679.xhtml": ("http://publications.europa.eu/resource/celex/32016R0679", "application/xhtml+xml"),
     "gfet2018.pdf": ("https://bepza.gov.bd/public/storage/upload/content-file/GFET-2018.pdf", None),
     "fe_circ_2020_13.pdf": ("https://cdn5.ogrlegal.com/files/forex/fepd/mar192020fepd13e.pdf", None),
