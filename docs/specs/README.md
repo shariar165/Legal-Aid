@@ -35,3 +35,5 @@ the current state.
 | 27 | 2026-11-20 | [Keep the scratchpad dev tools, lock `llm_mode`](2026-11-20-27-dev-tools-mode-lock.md) |
 | 28 | 2026-11-20 | [Judge-ready pass (work order)](2026-11-20-28-judge-ready.md) |
 | 29 | 2026-11-22 | [Judge round: UI to 9/10, legal accuracy, depth (work order)](2026-11-22-29-judge-round.md) |
+| 30 | 2026-11-29 | [ILO forced-labour indicators (spec 29 step 7.2)](2026-11-29-30-ilo-indicators.md) |
+| 32 | 2026-11-29 | [Law-change alerts (spec 29 step 7.3)](2026-11-29-32-law-alerts.md) |
