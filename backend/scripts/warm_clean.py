@@ -3,7 +3,11 @@ from the configured model. A fallback answer, whether read from the cache or jus
 pass, and the next pass asks the configured model again. Stops when a pass has no fallback, after --passes, or when
 OpenRouter's free quota left falls under --reserve. Prints counts only, never a key.
 
-  python -m scripts.warm_clean <sample_id> [--passes 3] [--reserve 6]
+--keep-backups warms only what the cache misses: an answer cached before this run is kept even when it is a
+labelled backup, and a backup given live is deleted and asked again on every pass but the last, which keeps it,
+so a replay server still has an answer (it says which model gave it).
+
+  python -m scripts.warm_clean <sample_id> [--passes 3] [--reserve 6] [--keep-backups]
   AIN_LLM_MODE=replay python -m scripts.warm_clean <sample_id> --dry    # list + delete cached fallbacks, no network
 """
 import argparse
@@ -40,11 +44,13 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("sample_id"); ap.add_argument("--passes", type=int, default=3); ap.add_argument("--reserve", type=int, default=6)
     ap.add_argument("--dry", action="store_true", help="replay mode: list cached fallback answers, delete them, call nothing")
+    ap.add_argument("--keep-backups", action="store_true", help="keep cached answers; keep live backup answers on the last pass")
     a = ap.parse_args()
 
     # Spy on the cache to learn which key each answer came from, and on _record to see which answers were fallbacks.
     cache = llm_mod._get_cache()
     last = {"key": None}
+    before = set(cache.iterkeys()) if a.keep_backups else set()  # answers cached before this run
 
     class Spy:
         def get(self, k, default=None):
@@ -76,20 +82,30 @@ def main() -> None:
 
     async def one_pass(n):
         bad.clear(); t = time.time()
-        # compare=True: the plain-chatbot comparison is warmed too, as a sample run shows it at once (spec 29 step 5.4)
-        r = await run_pipeline(new_job(name), data, name, kind, "replay" if a.dry else "live", confirm_timeout=1, policy=policy, promises=told,
-                               compare=True)
+
+        def purge() -> list[str]:  # also when a pass stops on the quota, so a resumed run does not take its backups as cached
+            drop = [k for k in bad if k not in before and not (a.keep_backups and n == a.passes)]
+            if a.keep_backups and len(drop) < len(bad): print(f"   kept {len(bad) - len(drop)} labelled backup answers")
+            for k in drop: cache.delete(k)
+            if drop: print(f"   deleted {len(drop)} fallback answers from the cache")
+            return drop
+
+        try:
+            # compare=True: the plain-chatbot comparison is warmed too, as a sample run shows it at once (spec 29 step 5.4)
+            r = await run_pipeline(new_job(name), data, name, kind, "replay" if a.dry else "live", confirm_timeout=1, policy=policy, promises=told,
+                                   compare=True)
+        except BaseException:
+            purge(); raise
         calls = r.privacy.outbound_calls
         print(f"pass {n}: {r.llm_mode} status={getattr(r, 'status', '')} risks={r.stats.risks_confirmed} calls={len(calls)} cached={sum(c.cached for c in calls)} "
               f"live={sum(not c.cached for c in calls)} fallback={sum(c.fallback for c in calls)} halted={llm_mod.halted()} {time.time()-t:.0f}s")
         for why, k in sorted(collections.Counter(bad.values()).items()): print(f"   fallback {k}x {why}")
-        for k in bad: cache.delete(k)
-        if bad: print(f"   deleted {len(bad)} fallback answers from the cache")
+        drop = purge()
         ab = r.ablation
         if ab: print(f"   comparison: plain chatbot {ab.supported} of {ab.checkable} checkable right; Jukti {ab.ain_verified} of {ab.ain_citations} verified")
-        if ab and not bad and not a.dry and not llm_mod.halted():  # only a clean live pass speaks for the sample
+        if ab and not drop and not a.dry and not llm_mod.halted():  # only a clean live pass speaks for the sample
             save_comparison(a.sample_id, ab)
-        return len(bad)
+        return len(drop)
 
     async def run():
         print(f"== {a.sample_id} ({name}) ledger={config.ledger_enabled()} promises={told is not None} policy={policy is not None}")
