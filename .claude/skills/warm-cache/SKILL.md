@@ -19,3 +19,6 @@ unreachable. Replay mode (`AIN_LLM_MODE=replay`) only uses this cache, so the de
 5. Cached fallback answers are served before the primary is tried. To purge them, run
    `AIN_LLM_MODE=replay python -m scripts.warm_clean <sample_id> --dry` (no network), then
    `python -m scripts.warm_clean <sample_id>` to refill from the configured models (it stops at a quota reserve).
+6. When a seat keeps falling back (a free model returning 429), add `--keep-backups`: answers already cached are kept
+   and only misses go live; a backup given live is retried on every pass but the last, which keeps it labelled, so a
+   replay server still answers from the cache.
