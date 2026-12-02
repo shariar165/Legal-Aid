@@ -37,3 +37,4 @@ the current state.
 | 29 | 2026-11-22 | [Judge round: UI to 9/10, legal accuracy, depth (work order)](2026-11-22-29-judge-round.md) |
 | 30 | 2026-11-29 | [ILO forced-labour indicators (spec 29 step 7.2)](2026-11-29-30-ilo-indicators.md) |
 | 32 | 2026-11-29 | [Law-change alerts (spec 29 step 7.3)](2026-11-29-32-law-alerts.md) |
+| 33 | 2026-12-01 | [Quantity round: more countries, more workers, more documents (work order)](2026-12-01-33-quantity-round.md) |
