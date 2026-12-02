@@ -16,7 +16,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field, ValidationError
 from sse_starlette.sse import EventSourceResponse
 
-from ain import auth, automation, config, countries, mcp_server, seat_health
+from ain import auth, automation, config, countries, coverage, mcp_server, seat_health
 from ain.agents import ablation, council, ingestion
 from ain.auth import Principal, owned_job, require_account, require_principal
 from ain.export import memo_docx
@@ -318,6 +318,12 @@ def samples() -> list[dict]:
 def destination_countries() -> list[Destination]:
     """Destination countries whose labour law is in the corpus (for the country picker)."""
     return [countries.as_destination(c) for c in countries.load_countries()]
+
+
+@app.get("/api/coverage")
+def coverage_report() -> dict:
+    """What law, rule cells and samples each destination has (spec 33). Public: counts only, no job data."""
+    return coverage.report()
 
 
 async def _read_upload(file: UploadFile) -> tuple[str, bytes]:

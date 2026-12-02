@@ -1,0 +1,13 @@
+# True absences: a rule × destination cell left empty because the law has nothing to cite, not because we have not
+# cut the section yet (spec 33). The coverage report (ain/coverage.py) shows these cells as `n/a` with the reason and
+# the source; every other empty cell shows as missing. tests/test_coverage.py checks each row.
+#
+# country: registry code (ain/countries.yaml) · rule: playbook rule id (ain/playbook/rules.yaml)
+# reason:  what the source says, quoted where it can be · source: the official or ILO page it rests on (a URL)
+# checked: the day someone read the source for this row
+
+- country: SA
+  rule: PB-MIN-WAGE
+  reason: 'No statutory minimum wage. The ILO country profile (Regulatory framework governing migrant workers, Saudi Arabia, updated December 2023, p. 1) reads "MINIMUM WAGE: Not specified by law."'
+  source: https://www.ilo.org/media/481841/download
+  checked: 2026-12-03

@@ -40,6 +40,7 @@ cd backend && python -m pytest -q          # offline (fake LLM); must pass befor
 python -m eval.run_eval                    # gold-set recall / precision / citation validity / ablation
 python -m eval.run_eval --stop-on-quota    # live over several days: stops at OpenRouter's daily quota, never on a backup
 python -m eval.bench_quality               # Virtual Bench trap set: a quota-saver flag stays off until this passes
+python -m eval.coverage --out ../docs/design/audit/coverage-<branch>.md   # sections, rule cells, samples per country
 python -m scripts.smoke_live --docs 1      # live keys: model check, cache warm-up, free-quota left
 python -m scripts.warm_clean <sample_id>   # re-warm a sample until no cached answer is a fallback (--dry: replay, purge only)
 cd web && npm run lint && npm run build
