@@ -15,6 +15,7 @@ cp -r ain demo "$stage/"
 mkdir -p "$stage/corpus/processed" "$stage/eval" "$stage/.cache"
 cp corpus/*.py corpus/*.yaml corpus/acts.json "$stage/corpus/"
 cp corpus/processed/*.jsonl corpus/processed/embeddings.json "$stage/corpus/processed/"
+cp eval/gold.yaml "$stage/eval/"  # /api/coverage counts the gold set
 cp eval/results_snapshot.json "$stage/eval/" 2> /dev/null || true
 cp eval/last_eval.json "$stage/eval/" 2> /dev/null || true
 [[ -d .cache/llm ]] && cp -r .cache/llm "$stage/.cache/"

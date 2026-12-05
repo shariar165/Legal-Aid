@@ -1,0 +1,587 @@
+{
+ "rules": [
+  {
+   "id": "PB-PASSPORT",
+   "flag": null
+  },
+  {
+   "id": "PB-RECRUIT-FEE",
+   "flag": null
+  },
+  {
+   "id": "PB-MIN-WAGE",
+   "flag": null
+  },
+  {
+   "id": "PB-DEDUCTION-CAP",
+   "flag": null
+  },
+  {
+   "id": "PB-HOURS",
+   "flag": "ledger.enabled"
+  },
+  {
+   "id": "PB-RETURN-TICKET",
+   "flag": null
+  },
+  {
+   "id": "PB-END-OF-SERVICE",
+   "flag": null
+  }
+ ],
+ "destinations": [
+  {
+   "code": "SA",
+   "name": {
+    "en": "Saudi Arabia",
+    "bn": "সৌদি আরব"
+   },
+   "pack": "sa_labour",
+   "law": "Saudi Labor Law (Royal Decree M/51)",
+   "sections": 4,
+   "amended": 4,
+   "figures": {
+    "min_wage": null,
+    "deduction_cap": "50%",
+    "hours_limit": null,
+    "end_of_service": null
+   },
+   "domestic": null,
+   "cells": {
+    "PB-PASSPORT": {
+     "status": "missing"
+    },
+    "PB-RECRUIT-FEE": {
+     "status": "ok",
+     "anchors": [
+      "SA-LABOR-2005-a40"
+     ]
+    },
+    "PB-MIN-WAGE": {
+     "status": "n/a",
+     "reason": "No statutory minimum wage. The ILO country profile (Regulatory framework governing migrant workers, Saudi Arabia, updated December 2023, p. 1) reads \"MINIMUM WAGE: Not specified by law.\"",
+     "source": "https://www.ilo.org/media/481841/download",
+     "checked": "2026-12-03"
+    },
+    "PB-DEDUCTION-CAP": {
+     "status": "ok",
+     "anchors": [
+      "SA-LABOR-2005-a93"
+     ]
+    },
+    "PB-HOURS": {
+     "status": "missing"
+    },
+    "PB-RETURN-TICKET": {
+     "status": "ok",
+     "anchors": [
+      "SA-LABOR-2005-a40"
+     ]
+    },
+    "PB-END-OF-SERVICE": {
+     "status": "ok",
+     "anchors": [
+      "SA-LABOR-2005-a84"
+     ]
+    }
+   },
+   "samples": [
+    "migrant_sa",
+    "migrant_sa_policy"
+   ],
+   "gold": [
+    "migrant_sa_contract.txt",
+    "long_migrant_msa.txt"
+   ],
+   "help": true
+  },
+  {
+   "code": "AE",
+   "name": {
+    "en": "United Arab Emirates",
+    "bn": "সংযুক্ত আরব আমিরাত"
+   },
+   "pack": "ae_labour",
+   "law": "UAE Labour Relations Decree-Law 33/2021",
+   "sections": 5,
+   "amended": 5,
+   "figures": {
+    "min_wage": null,
+    "deduction_cap": "50%",
+    "hours_limit": null,
+    "end_of_service": null
+   },
+   "domestic": null,
+   "cells": {
+    "PB-PASSPORT": {
+     "status": "ok",
+     "anchors": [
+      "AE-LABOUR-2021-a13"
+     ]
+    },
+    "PB-RECRUIT-FEE": {
+     "status": "ok",
+     "anchors": [
+      "AE-LABOUR-2021-a6"
+     ]
+    },
+    "PB-MIN-WAGE": {
+     "status": "missing"
+    },
+    "PB-DEDUCTION-CAP": {
+     "status": "ok",
+     "anchors": [
+      "AE-LABOUR-2021-a25"
+     ]
+    },
+    "PB-HOURS": {
+     "status": "missing"
+    },
+    "PB-RETURN-TICKET": {
+     "status": "ok",
+     "anchors": [
+      "AE-LABOUR-2021-a13"
+     ]
+    },
+    "PB-END-OF-SERVICE": {
+     "status": "ok",
+     "anchors": [
+      "AE-LABOUR-2021-a51"
+     ]
+    }
+   },
+   "samples": [],
+   "gold": [],
+   "help": true
+  },
+  {
+   "code": "MY",
+   "name": {
+    "en": "Malaysia",
+    "bn": "মালয়েশিয়া"
+   },
+   "pack": "my_employment",
+   "law": "Malaysia Employment Act 1955 · Minimum Wages Order 2024",
+   "sections": 7,
+   "amended": 0,
+   "figures": {
+    "min_wage": "RM 1,700",
+    "deduction_cap": "50%",
+    "hours_limit": "8 h/day · 45 h/week",
+    "end_of_service": null
+   },
+   "domestic": null,
+   "cells": {
+    "PB-PASSPORT": {
+     "status": "ok",
+     "anchors": [
+      "MY-PA-1966-s12",
+      "MY-EA-1955-s90B"
+     ]
+    },
+    "PB-RECRUIT-FEE": {
+     "status": "ok",
+     "anchors": [
+      "MY-EA-1955-s24"
+     ]
+    },
+    "PB-MIN-WAGE": {
+     "status": "ok",
+     "anchors": [
+      "MY-MWO-2024-p3"
+     ]
+    },
+    "PB-DEDUCTION-CAP": {
+     "status": "ok",
+     "anchors": [
+      "MY-EA-1955-s24"
+     ]
+    },
+    "PB-HOURS": {
+     "status": "ok",
+     "anchors": [
+      "MY-EA-1955-s60A"
+     ],
+     "flag": "ledger.enabled"
+    },
+    "PB-RETURN-TICKET": {
+     "status": "missing"
+    },
+    "PB-END-OF-SERVICE": {
+     "status": "missing"
+    }
+   },
+   "samples": [
+    "migrant_photo",
+    "migrant_text"
+   ],
+   "gold": [
+    "migrant_my_contract.txt"
+   ],
+   "help": true
+  },
+  {
+   "code": "QA",
+   "name": {
+    "en": "Qatar",
+    "bn": "কাতার"
+   },
+   "pack": "qa_labour",
+   "law": "Qatar Labour Law (Law 14/2004)",
+   "sections": 4,
+   "amended": 4,
+   "figures": {
+    "min_wage": null,
+    "deduction_cap": "50%",
+    "hours_limit": null,
+    "end_of_service": null
+   },
+   "domestic": null,
+   "cells": {
+    "PB-PASSPORT": {
+     "status": "missing"
+    },
+    "PB-RECRUIT-FEE": {
+     "status": "ok",
+     "anchors": [
+      "QA-LABOUR-2004-a33"
+     ]
+    },
+    "PB-MIN-WAGE": {
+     "status": "missing"
+    },
+    "PB-DEDUCTION-CAP": {
+     "status": "ok",
+     "anchors": [
+      "QA-LABOUR-2004-a70"
+     ]
+    },
+    "PB-HOURS": {
+     "status": "missing"
+    },
+    "PB-RETURN-TICKET": {
+     "status": "ok",
+     "anchors": [
+      "QA-LABOUR-2004-a57"
+     ]
+    },
+    "PB-END-OF-SERVICE": {
+     "status": "ok",
+     "anchors": [
+      "QA-LABOUR-2004-a54"
+     ]
+    }
+   },
+   "samples": [],
+   "gold": [],
+   "help": true
+  },
+  {
+   "code": "OM",
+   "name": {
+    "en": "Oman",
+    "bn": "ওমান"
+   },
+   "pack": "om_labour",
+   "law": "Oman Labour Law (Royal Decree 53/2023)",
+   "sections": 5,
+   "amended": 0,
+   "figures": {
+    "min_wage": null,
+    "deduction_cap": "25%",
+    "hours_limit": null,
+    "end_of_service": null
+   },
+   "domestic": null,
+   "cells": {
+    "PB-PASSPORT": {
+     "status": "ok",
+     "anchors": [
+      "OM-LABOUR-2023-a6"
+     ]
+    },
+    "PB-RECRUIT-FEE": {
+     "status": "ok",
+     "anchors": [
+      "OM-LABOUR-2023-a31"
+     ]
+    },
+    "PB-MIN-WAGE": {
+     "status": "missing"
+    },
+    "PB-DEDUCTION-CAP": {
+     "status": "ok",
+     "anchors": [
+      "OM-LABOUR-2023-a96"
+     ]
+    },
+    "PB-HOURS": {
+     "status": "missing"
+    },
+    "PB-RETURN-TICKET": {
+     "status": "ok",
+     "anchors": [
+      "OM-LABOUR-2023-a14"
+     ]
+    },
+    "PB-END-OF-SERVICE": {
+     "status": "missing"
+    }
+   },
+   "samples": [],
+   "gold": [],
+   "help": true
+  },
+  {
+   "code": "KW",
+   "name": {
+    "en": "Kuwait",
+    "bn": "কুয়েত"
+   },
+   "pack": "kw_labour",
+   "law": "Kuwait Private Sector Labour Law (Law 6/2010)",
+   "sections": 3,
+   "amended": 3,
+   "figures": {
+    "min_wage": null,
+    "deduction_cap": "25%",
+    "hours_limit": null,
+    "end_of_service": null
+   },
+   "domestic": null,
+   "cells": {
+    "PB-PASSPORT": {
+     "status": "missing"
+    },
+    "PB-RECRUIT-FEE": {
+     "status": "missing"
+    },
+    "PB-MIN-WAGE": {
+     "status": "missing"
+    },
+    "PB-DEDUCTION-CAP": {
+     "status": "ok",
+     "anchors": [
+      "KW-LABOUR-2010-a59"
+     ]
+    },
+    "PB-HOURS": {
+     "status": "missing"
+    },
+    "PB-RETURN-TICKET": {
+     "status": "ok",
+     "anchors": [
+      "KW-LABOUR-2010-a10"
+     ]
+    },
+    "PB-END-OF-SERVICE": {
+     "status": "ok",
+     "anchors": [
+      "KW-LABOUR-2010-a51"
+     ]
+    }
+   },
+   "samples": [],
+   "gold": [],
+   "help": true
+  },
+  {
+   "code": "SG",
+   "name": {
+    "en": "Singapore",
+    "bn": "সিঙ্গাপুর"
+   },
+   "pack": "sg_labour",
+   "law": "Singapore Employment Act · Employment of Foreign Manpower Act",
+   "sections": 3,
+   "amended": 0,
+   "figures": {
+    "min_wage": null,
+    "deduction_cap": "50%",
+    "hours_limit": null,
+    "end_of_service": null
+   },
+   "domestic": null,
+   "cells": {
+    "PB-PASSPORT": {
+     "status": "ok",
+     "anchors": [
+      "SG-PA-2007-s47"
+     ]
+    },
+    "PB-RECRUIT-FEE": {
+     "status": "ok",
+     "anchors": [
+      "SG-EFMA-1990-s22A"
+     ]
+    },
+    "PB-MIN-WAGE": {
+     "status": "missing"
+    },
+    "PB-DEDUCTION-CAP": {
+     "status": "ok",
+     "anchors": [
+      "SG-EA-1968-s32"
+     ]
+    },
+    "PB-HOURS": {
+     "status": "missing"
+    },
+    "PB-RETURN-TICKET": {
+     "status": "missing"
+    },
+    "PB-END-OF-SERVICE": {
+     "status": "missing"
+    }
+   },
+   "samples": [],
+   "gold": [],
+   "help": true
+  },
+  {
+   "code": "BH",
+   "name": {
+    "en": "Bahrain",
+    "bn": "বাহরাইন"
+   },
+   "pack": "bh_labour",
+   "law": "Bahrain Labour Law (Law 36/2012) · Labour Market Law (Law 19/2006)",
+   "sections": 4,
+   "amended": 0,
+   "figures": {
+    "min_wage": null,
+    "deduction_cap": null,
+    "hours_limit": null,
+    "end_of_service": null
+   },
+   "domestic": null,
+   "cells": {
+    "PB-PASSPORT": {
+     "status": "missing"
+    },
+    "PB-RECRUIT-FEE": {
+     "status": "ok",
+     "anchors": [
+      "BH-LMRA-2006-a23"
+     ]
+    },
+    "PB-MIN-WAGE": {
+     "status": "missing"
+    },
+    "PB-DEDUCTION-CAP": {
+     "status": "missing"
+    },
+    "PB-HOURS": {
+     "status": "missing"
+    },
+    "PB-RETURN-TICKET": {
+     "status": "missing"
+    },
+    "PB-END-OF-SERVICE": {
+     "status": "ok",
+     "anchors": [
+      "BH-LABOUR-2012-a116"
+     ]
+    }
+   },
+   "samples": [],
+   "gold": [],
+   "help": true
+  }
+ ],
+ "bangladesh": {
+  "sections": 1105,
+  "acts": [
+   {
+    "act_key": "BD-LABOUR-2006",
+    "act": "Bangladesh Labour Act, 2006",
+    "sections": 368
+   },
+   {
+    "act_key": "BD-EPZLABOUR-2019",
+    "act": "Bangladesh EPZ Labour Act, 2019",
+    "sections": 207
+   },
+   {
+    "act_key": "BD-CONTRACT-1872",
+    "act": "The Contract Act, 1872",
+    "sections": 195
+   },
+   {
+    "act_key": "BD-STAMP-1899",
+    "act": "The Stamp Act, 1899",
+    "sections": 86
+   },
+   {
+    "act_key": "BD-TRAFFICKING-2026",
+    "act": "Prevention and Suppression of Human Trafficking and Migrant Smuggling Act, 2026",
+    "sections": 66
+   },
+   {
+    "act_key": "BD-OEMA-2013",
+    "act": "Overseas Employment and Migrants Act, 2013",
+    "sections": 53
+   },
+   {
+    "act_key": "BD-TRAFFICKING-2012",
+    "act": "Prevention and Suppression of Human Trafficking Act, 2012",
+    "sections": 48
+   },
+   {
+    "act_key": "BD-PDP-2026",
+    "act": "Personal Data Protection Act, 2026",
+    "sections": 45
+   },
+   {
+    "act_key": "BD-FERA-1947",
+    "act": "The Foreign Exchange Regulation Act, 1947",
+    "sections": 31
+   },
+   {
+    "act_key": "BD-CPC-1908",
+    "act": "The Code of Civil Procedure, 1908",
+    "sections": 3
+   },
+   {
+    "act_key": "BD-FECIRC-2020-13",
+    "act": "Bangladesh Bank FE Circular No. 13 (19 March 2020)",
+    "sections": 1
+   },
+   {
+    "act_key": "BD-FENOTIF-1977",
+    "act": "Bangladesh Bank Notification No. FE 1/77-BB (16 April 1977) under FER Act 1947",
+    "sections": 1
+   },
+   {
+    "act_key": "BD-GFET-2018",
+    "act": "Guidelines for Foreign Exchange Transactions 2018, Vol-1 (Bangladesh Bank)",
+    "sections": 1
+   }
+  ],
+  "samples": [
+   "rmg_epz",
+   "control"
+  ],
+  "gold": [
+   "rmg_dhaka_epz.txt",
+   "control_clean.txt"
+  ]
+ },
+ "other": {
+  "COMPANY": 6,
+  "EU": 2,
+  "INTL": 15
+ },
+ "totals": {
+  "sections": 1163,
+  "bangladesh_sections": 1105,
+  "destination_sections": 35,
+  "other_sections": 23,
+  "cells": 56,
+  "cells_ok": 30,
+  "cells_na": 1,
+  "cells_missing": 25,
+  "samples": 6,
+  "gold_docs": 5
+ }
+}

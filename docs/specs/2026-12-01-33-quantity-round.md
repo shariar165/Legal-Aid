@@ -208,6 +208,21 @@ If time runs short, stop at the "Must-do line" at the end.
 - The baseline reproduces Q1–Q5: 35 destination sections, 30 of 56 cells, 6 samples, 5 gold docs.
 - Prompt hashes are unchanged on all samples.
 
+**Result (2026-12-03, branch `coverage`).** Baseline: `docs/design/audit/coverage-baseline.md` (+ `.json`), main at
+b8b147a.
+- **Counts:** 1,163 sections (BD 1,105 · destinations 35 · other 23). Cells: 30 of 56 anchored, 1 `n/a`, 25 missing.
+  The matrix matches Q4 cell for cell. 6 samples (MY 2, SA 2, BD 2) and 5 gold docs.
+- **Where the code is:** the count lives in `ain/coverage.py`. `eval/coverage.py` is only the CLI, because Railway's
+  image ships no `eval/*.py`. `scripts/railway_up.sh` now copies `eval/gold.yaml`, so `/api/coverage` can count the
+  gold set live.
+- **Seed gap:** SA · PB-MIN-WAGE. The ILO profile (updated December 2023), p. 1 says "MINIMUM WAGE: Not specified by
+  law". The same profile names Ministerial Decision 40676/1445 (in force 21 Sep 2024) as the domestic-worker
+  regulation that replaces 310/1434, which is useful for step 1.2.
+- **Also found:** the report's "Amended" column shows that the AE, QA and KW sections are `status: amended` too, not
+  only SA's.
+- **Checks:** the prompt hashes of all 6 samples are unchanged, with the ledger both off and on. The fake eval is
+  unchanged.
+
 ### 0.2 Quotes on every registry figure [API] S · `registry-quotes` · Q4
 - **Quotes:** each `min_wage`, `deduction_cap` and `hours_limit` in `countries.yaml` gets a `quote:`, the verbatim
   phrase from its cited section that states the figure.
