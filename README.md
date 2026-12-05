@@ -372,8 +372,9 @@ The tests cover:
 ## 3-minute demo script
 
 **Shortcut:** `/counsel?tour=1` runs the Malaysia sample and walks the four proof points below by itself.
+`/?try=<id>` (Citizen) and `/counsel?try=<id>` start any sample from a link, e.g. `/counsel?try=rmg_epz`.
 
-1. **Citizen, 60 s.** On a phone, choose the *Malaysia job contract (photo)* sample.
+1. **Citizen, 60 s.** On a phone, tap the sample under "নমুনা দিয়ে দেখুন": *মালয়েশিয়া · মেশিন অপারেটর*, the contract photo.
    - The Bangla ticker names each agent as it works, and the take-home pay appears before the law checks end. The
      salary card says the photo is blurry (OCR confidence 77%): confirm RM 1,200.
    - The result opens by itself: RM 550 a month against the RM 1,700 minimum, the three things to do now, and "চিঠি
@@ -381,14 +382,14 @@ The tests cover:
      where the phone has a Bangla voice (otherwise it says so).
    - The trust line under the money ("২৮টি আইনি দাবি যাচাই করা · ১টি বাদ") opens Counsel's Checks with the same numbers.
    - The address bar shows `/r/<id>`: reload and the result comes back; on another phone the link says the result is not there.
-2. **Counsel, 90 s.** Start the *Malaysia job contract (text)* sample in `/counsel` and watch the agent lanes and the
+2. **Counsel, 90 s.** In `/counsel`, start *Malaysia · machine operator* as **Text** and watch the agent lanes and the
    risk cards fill in.
    - **Case Desk:** told · paper · law for each term, with an evidence file per row.
    - **Memo:** the risk table, "9 risks · 4 non-obvious", the ratification badges (ILO C181 binds neither Bangladesh nor
      Malaysia, so the memo cites the 2014 Protocol first).
    - **Checks:** the group marked "dropped" holds the 2012 Trafficking Act citation that fails the currency gate, and
      the Critic's re-anchored 2026 citation passes ✓.
-   - Open the *Dhaka EPZ* sample. The Router strikes out the Labour Act, Labour Act s.176 (trade unions) is dropped as
+   - Open the *Dhaka EPZ · appointment letter* sample. The Router strikes out the Labour Act, Labour Act s.176 (trade unions) is dropped as
      inapplicable inside an EPZ, and **Council** opens on "Where they disagree" with its 2 flagged risks. Ask "Should I
      sign this contract as it stands?", press **Hold a deliberation**, and read the Chief Justice's ruling (also in বাংলা).
 3. **Proof, 30 s.** The memo header says how a plain chatbot did. **Checks → Compare with a plain chatbot** shows it in

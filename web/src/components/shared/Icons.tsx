@@ -143,6 +143,18 @@ const PATHS = {
     </>
   ),
   cornerDownRight: <path d="M4 4v7a4 4 0 0 0 4 4h12m0 0-4-4m4 4-4 4" />,
+  bell: (
+    <>
+      <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z" />
+      <path d="M10 20a2.2 2.2 0 0 0 4 0" />
+    </>
+  ),
+  factory: (
+    <>
+      <path d="M3 21V10l5 3V10l5 3V10l5 3V4h3v17Z" />
+      <path d="M7 17h2M12 17h2" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof PATHS;

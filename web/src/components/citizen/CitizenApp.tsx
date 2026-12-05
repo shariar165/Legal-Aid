@@ -4,15 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { STRINGS, type L10n, type Lang } from "@/lib/citizen/i18n";
 import { CITIZEN_LANG_KEY, usePref } from "@/lib/prefs";
 import { useSpeech } from "@/lib/citizen/useSpeech";
+import { api } from "@/lib/api";
 import { useAnalysis } from "@/lib/useAnalysis";
 import { AnalyzingScreen } from "./AnalyzingScreen";
 import { HomeScreen } from "./HomeScreen";
 import { ResultScreen } from "./ResultScreen";
+import { SamplesScreen } from "./SamplesScreen";
 import styles from "./citizen.module.css";
 
 const LANGS = ["bn", "en"] as const;
 
-type Screen = "home" | "analyzing" | "result";
+type Screen = "home" | "samples" | "analyzing" | "result";
 
 /* Each run gets its own URL, /r/<id> (?s=<sample> for a sample, so it can be run again). replaceState keeps this
    page mounted: Next syncs its router with the native history API (spec 28). */
@@ -25,6 +27,8 @@ export function CitizenApp({ jobId }: { jobId?: string }) {
   const [lang, setLang] = usePref<Lang>(CITIZEN_LANG_KEY, LANGS, "bn");
   const [screen, setScreen] = useState<Screen>(jobId ? "analyzing" : "home");
   const [sampleTitle, setSampleTitle] = useState<L10n | null>(null);
+  // home after the samples screen: focus goes back to "সব নমুনা দেখুন" (spec 33 step 0.3)
+  const [fromSamples, setFromSamples] = useState(false);
   const speech = useSpeech();
   const { stop } = speech;
   const analysis = useAnalysis(jobId);
@@ -44,6 +48,7 @@ export function CitizenApp({ jobId }: { jobId?: string }) {
 
   const go = (next: Screen) => {
     stop();
+    if (next !== "home") setFromSamples(false);
     setScreen(next);
   };
 
@@ -64,6 +69,30 @@ export function CitizenApp({ jobId }: { jobId?: string }) {
     showUrl("/");
     go("home");
   };
+
+  const runSample = (sampleId: string, title: L10n | null) => {
+    setSampleTitle(title);
+    run({ sampleId });
+  };
+
+  // /?try=<id> starts a sample from a link (README's "For judges" rows); an unknown id leaves home as it is
+  const tried = useRef(false);
+  useEffect(() => {
+    if (jobId || tried.current) return;
+    tried.current = true;
+    const id = new URLSearchParams(window.location.search).get("try");
+    if (!id) return;
+    api
+      .samples()
+      .then((list) => {
+        const s = list.find((x) => x.id === id && x.surfaces.includes("citizen"));
+        if (s) runSample(s.id, s.title);
+        else showUrl("/");
+      })
+      .catch(() => {});
+    // runs once, on the first load of the page
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // the link's job is not this device's, was purged after 7 days, or is gone: say so, offer to run it again
   const gone = Boolean(jobId) && analysis.status === "error" && /^404\b/.test(analysis.error ?? "") && screen === "analyzing";
@@ -105,9 +134,19 @@ export function CitizenApp({ jobId }: { jobId?: string }) {
             if (!file) return;
             run({ file, destination, policy });
           }}
-          onSample={(sampleId, title) => {
-            setSampleTitle(title);
-            run({ sampleId });
+          onSample={runSample}
+          onAllSamples={() => go("samples")}
+          focusAll={fromSamples}
+        />
+      )}
+      {screen === "samples" && (
+        <SamplesScreen
+          lang={lang}
+          onLangChange={changeLang}
+          onSample={runSample}
+          onBack={() => {
+            go("home");
+            setFromSamples(true);
           }}
         />
       )}
@@ -120,8 +159,9 @@ export function CitizenApp({ jobId }: { jobId?: string }) {
           onRetry={home}
           onPhoto={(file) => run({ file })}
           onSample={() => {
-            home();
-            setTimeout(() => document.getElementById("samples-title")?.scrollIntoView({ block: "start" }), 60);
+            analysis.reset();
+            showUrl("/");
+            go("samples");
           }}
         />
       )}

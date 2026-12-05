@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { api, type Destination, type Sample } from "@/lib/api";
 import { useSession } from "@/lib/useSession";
-import { SPEECH_LANG, STRINGS, type L10n, type Lang } from "@/lib/citizen/i18n";
+import { formatNumber, SPEECH_LANG, STRINGS, type L10n, type Lang } from "@/lib/citizen/i18n";
 import type { useSpeech } from "@/lib/citizen/useSpeech";
 import { Icon } from "@/components/shared/Icons";
 import { useScreenFocus } from "./useScreenFocus";
+import { grouped, scenarios } from "@/lib/samples";
 import { VoiceNote } from "./VoiceNote";
 import styles from "./citizen.module.css";
 import { Logo } from "@/components/brand/Logo";
@@ -23,10 +24,14 @@ interface Props {
   onFile: (file: File | null, destination: string | null, policy: File | null) => void;
   /** the sample's title travels with it, so the analyzing screen names it in the reader's language (spec 29 step 4.4) */
   onSample: (sampleId: string, title: L10n) => void;
+  /** opens the samples screen (spec 33 step 0.3) */
+  onAllSamples: () => void;
+  /** back from the samples screen: focus returns to "সব নমুনা দেখুন", not the heading */
+  focusAll?: boolean;
   speech: ReturnType<typeof useSpeech>;
 }
 
-export function HomeScreen({ lang, onLangChange, onFile, onSample, speech }: Props) {
+export function HomeScreen({ lang, onLangChange, onFile, onSample, onAllSamples, focusAll = false, speech }: Props) {
   const [samples, setSamples] = useState<Sample[] | null>(null);
   const [countries, setCountries] = useState<Destination[]>([]);
   const [country, setCountry] = useState("");
@@ -39,7 +44,7 @@ export function HomeScreen({ lang, onLangChange, onFile, onSample, speech }: Pro
   useEffect(() => {
     api
       .samples()
-      .then((s) => setSamples(s.filter((x) => x.id !== "control")))
+      .then(setSamples)
       .catch(() => setOffline(true));
     api
       .countries()
@@ -50,7 +55,15 @@ export function HomeScreen({ lang, onLangChange, onFile, onSample, speech }: Pro
   const cameraInput = useRef<HTMLInputElement>(null);
   const uploadInput = useRef<HTMLInputElement>(null);
   const policyInput = useRef<HTMLInputElement>(null);
-  const heading = useScreenFocus<HTMLHeadingElement>();
+  const heading = useScreenFocus<HTMLHeadingElement>(!focusAll);
+  const allBtn = useRef<HTMLButtonElement>(null);
+  const shown = samples ? scenarios(samples, "citizen") : [];
+  const featured = shown.map((x) => x.primary).find((x) => x.featured);
+  const groups = grouped(shown);
+
+  useEffect(() => {
+    if (focusAll && groups.length) allBtn.current?.focus({ preventScroll: false });
+  }, [focusAll, groups.length]);
   const howToPlaying = speech.playingId === HOW_TO_ID;
 
   const chosen = [countries.find((c) => c.code === country)?.name[lang], policy?.name].filter(Boolean).join(" · ");
@@ -208,25 +221,38 @@ export function HomeScreen({ lang, onLangChange, onFile, onSample, speech }: Pro
             {T.offline[lang]}
           </p>
         )}
-        {samples && samples.length > 0 && (
+        {shown.length > 0 && (
           <section className={styles.samples} aria-labelledby="samples-title">
             <h2 id="samples-title" className={styles.samplesTitle}>
               {T.samplesTitle[lang]}
             </h2>
-            <ul className={styles.sampleList}>
-              {samples.map((smp) => (
-                <li key={smp.id}>
-                  <button type="button" className={styles.sampleBtn} onClick={() => onSample(smp.id, smp.title)}>
-                    <span className={styles.sampleIcon} data-kind={smp.kind} aria-hidden="true">
-                      <Icon name={smp.kind === "image" ? "camera" : "file"} size={24} strokeWidth={1.8} />
-                    </span>
-                    <span className={styles.sampleText}>
-                      <span className={styles.sampleName}>{smp.title[lang]}</span>
-                      <span className={styles.sampleSub}>{smp.subtitle[lang]}</span>
+            <ul className={`${styles.gCard} ${styles.gList}`}>
+              {featured && (
+                <li>
+                  <button type="button" className={styles.gRowBtn} data-sample={featured.id} onClick={() => onSample(featured.id, featured.title)}>
+                    <Icon name="camera" size={24} strokeWidth={1.8} className={styles.gRowIcon} />
+                    <span className={styles.gRowText}>
+                      <span className={styles.sampleName}>
+                        <span className={styles.sampleNameText}>{featured.title[lang]}</span>
+                      </span>
+                      <span className={styles.sampleSub}>{featured.shows[lang]}</span>
                     </span>
                   </button>
                 </li>
-              ))}
+              )}
+              <li>
+                <button ref={allBtn} type="button" className={styles.gRowBtn} data-all-samples onClick={onAllSamples}>
+                  <Icon name="list" size={24} strokeWidth={1.8} className={styles.gRowIcon} />
+                  <span className={styles.gRowText}>
+                    <span className={styles.sampleName}>{T.allSamples[lang]}</span>
+                    <span className={`${styles.sampleSub} ${styles.sampleSubWrap}`}>
+                      {formatNumber(shown.length, lang)}
+                      {STRINGS.samples.scenarios[lang]} · {groups.map((g) => g.name[lang]).join(" · ")}
+                    </span>
+                  </span>
+                  <Icon name="chevronRight" size={20} strokeWidth={2.25} />
+                </button>
+              </li>
             </ul>
           </section>
         )}

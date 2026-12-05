@@ -8,11 +8,33 @@ export type Severity = "critical" | "high" | "medium" | "low";
 export type Verdict = "verified" | "partial" | "dropped";
 export type GateStatus = "pass" | "warn" | "fail" | "skip";
 
+/** the sample gallery's groups (spec 33 step 0.3); `control` is Counsel's precision check */
+export type SampleGroup = "abroad" | "notice" | "factory" | "control";
+
 export interface Sample {
   id: string;
   kind: "text" | "image";
+  /** "<country or place> · <who or what>"; the analyzing screen names the sample with it (spec 29 step 4.4) */
   title: L10n;
-  subtitle: L10n;
+  group: SampleGroup;
+  /** entries that share a scenario are variants of one row */
+  scenario: string;
+  /** the variant's pill label (ছবি / লেখা / + কোম্পানির নীতি); null for a scenario with one entry */
+  variant: L10n | null;
+  /** the variant a tap on the row itself runs */
+  primary: boolean;
+  /** registry code of the destination, or BD */
+  country: string;
+  who: L10n;
+  /** one line on what the sample shows */
+  shows: L10n;
+  /** Counsel's "what it proves" line */
+  proves: { en: string };
+  /** Citizen home's one-tap sample (exactly one) */
+  featured: boolean;
+  /** the "নতুন" badge */
+  new: boolean;
+  surfaces: ("citizen" | "counsel")[];
   /** the sample also sends the employer's own policy */
   with_policy?: boolean;
   /** its plain-chatbot comparison from the last clean warm (spec 29 step 5.4); null until one has run */

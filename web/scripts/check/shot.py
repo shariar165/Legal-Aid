@@ -167,7 +167,7 @@ def sign_in(tab):
         raise SystemExit("could not sign in or create desk-check@example.test (is the backend on :8000?)")
 
 
-HELPERS = citizen_js.WAIT + citizen_js.CLICK_TEXT
+HELPERS = citizen_js.WAIT + citizen_js.CLICK_TEXT + citizen_js.OPEN_SAMPLE
 SLEEP = "await new Promise(r => setTimeout(r, {0}));"
 
 
@@ -212,15 +212,14 @@ def _citizen_result(lang):
             return tab.js(drive("await until(() => document.querySelector('[class*=resultScroll]'), 30000);" + SLEEP.format(600)
                                 + citizen_js.GROW + "return document.querySelector('h2')?.textContent || '';"))
         tab.goto(ORIGIN + "/", 2000)  # the EN switch is on the home screen only, so English runs the sample from home
-        return tab.js(citizen_js.to_result(ctx["sample_index"], "en", True))
+        return tab.js(citizen_js.to_result(ctx["sample"], "en", True))
     return run
 
 
 def _salary_check(tab, ctx):
     tab.goto(ORIGIN + "/", 2000)
     return tab.js(drive(f"""
-      const btns = await until(() => {{ const l = [...document.querySelectorAll('button')].filter(b => b.className.includes('sampleBtn')); return l.length ? l : null; }});
-      btns[{ctx['photo_index']}].click();
+      await openSample('{ctx['photo_sample']}');
       await until(() => document.getElementById('ocr-title'), 60000);
       {SLEEP.format(500)} {citizen_js.GROW}
       return document.getElementById('ocr-title').textContent;"""))
@@ -231,8 +230,7 @@ def _analyzing(tab, ctx):
     slow fake run (AIN_FAKE_PACE=0.35) or a live one. The note lists any Latin words left on the screen."""
     tab.goto(ORIGIN + "/", 2000)
     note = tab.js(drive(f"""
-      const btns = await until(() => {{ const l = [...document.querySelectorAll('button')].filter(b => b.className.includes('sampleBtn')); return l.length ? l : null; }});
-      btns[{ctx['sample_index']}].click();
+      await openSample('{ctx['sample']}');
       await until(() => document.body.innerText.includes('আপনার হাতে আসবে') || document.querySelector('[class*=resultScroll]'), 60000);
       {SLEEP.format(1500)} {citizen_js.GROW}
       if (!document.body.innerText.includes('আপনার হাতে আসবে')) return '';
@@ -241,6 +239,20 @@ def _analyzing(tab, ctx):
     if not note:
         raise Skip("the run ended before the analyzing screen could be seen (start the backend with AIN_FAKE_PACE=0.35)")
     return note
+
+
+def _samples(group=None):
+    """the samples screen (spec 33 step 0.3), opened from home's "সব নমুনা দেখুন", under one filter chip"""
+    def run(tab, ctx):
+        tab.goto(ORIGIN + "/", 2000)
+        chip = (f"(await until(() => document.querySelector('[data-group={group}]'), 5000)).click();" if group else "")
+        return tab.js(drive(f"""
+          (await until(() => document.querySelector('[data-all-samples]'))).click();
+          await until(() => document.querySelector('[data-sample]'));
+          {chip} {SLEEP.format(400)} {citizen_js.GROW}
+          return [...document.querySelectorAll('[aria-pressed=true][data-group], [aria-pressed=true]:not([data-group])')]
+            .map(b => b.textContent).filter(t => !/^(বাংলা|EN)$/.test(t)).join(' ');"""))
+    return run
 
 
 def _promise_form(tab, ctx):
@@ -328,6 +340,9 @@ def _login(tab, ctx):
 
 STATES = [
     ("citizen-home", "Citizen · home", _plain("/")),
+    ("citizen-samples", "Citizen · samples (all)", _samples()),
+    ("citizen-samples-abroad", "Citizen · samples (contracts abroad)", _samples("abroad")),
+    ("citizen-samples-factory", "Citizen · samples (factory)", _samples("factory")),
     ("citizen-salary-check", "Citizen · salary check (photo OCR confirm)", _salary_check),
     ("citizen-analyzing", "Citizen · analyzing (bn, mid-run)", _analyzing),
     ("citizen-promise-form", "Citizen · promise form", _promise_form),
@@ -371,9 +386,9 @@ def audit_all(tab, a):
     samples = tab.js(f"fetch('{API}/api/samples', {{credentials: 'include'}}).then(r => r.json())")
     ids = [s["id"] for s in samples]
     health = tab.js(f"fetch('{API}/api/health').then(r => r.json())")
-    ctx = {"sample": a.sample, "sample_index": ids.index(a.sample),
-           "photo_index": next(i for i, s in enumerate(samples) if s.get("kind") == "image")}
-    ctx["photo_sample"] = ids[ctx["photo_index"]]
+    if a.sample not in ids:
+        raise SystemExit(f"no sample {a.sample!r}; the samples are {ids}")
+    ctx = {"sample": a.sample, "photo_sample": next(s["id"] for s in samples if s.get("kind") == "image")}
     ctx["job"] = start_job(tab, a.sample)
     print("job", ctx["job"], wait_job(tab, ctx["job"]), flush=True)
 
