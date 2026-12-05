@@ -238,6 +238,19 @@ b8b147a.
 - A wrong quote or a wrong figure fails the test.
 - Prompt hashes are unchanged.
 
+**Result (2026-12-05, branch `registry-quotes`).**
+- **Quotes:** 9 quotes on 9 figures: 7 caps, MY's minimum wage, and MY's hours, which has one quote per number. The
+  cap and minimum-wage quotes are the playbook's anchor quotes for the same sections; the hours phrases are cut from
+  s.60A by script.
+- **Why hours carry two quotes:** one quote spanning both numbers would also hold s.60A(1)(c)'s "ten hours", so a
+  wrong `day: 10` would pass.
+- **The rule for later steps:** a figure with one number has one `quote`; a figure with several numbers has a
+  `quote` dict with the same keys. Steps 1.1, 2.3 and 3.3 follow it.
+- **How a number is read:** as digits (never inside a longer number), as cardinal words (`number_words`), or for a
+  percentage as its fraction. SA states its cap as "half" and OM as "one-fourth".
+- **Checks:** 9 mutation cases fail as they should. Prompt hashes are unchanged for all 6 samples, with the ledger
+  off and on. Coverage totals are unchanged.
+
 ### 0.3 Sample gallery: one section that scales [API][UI] M · `sample-gallery` · Q14
 **Why:** the list already looks cluttered with 3 scenarios, and this round adds about five more. Build the structure
 before any new sample lands; every later step then only adds an entry.
