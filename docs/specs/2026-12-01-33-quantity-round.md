@@ -527,12 +527,28 @@ and `migrant_sa_policy` (and the eval-only long MSA), nothing else.
   - PB-PASSPORT where an official text exists (QA, KW, BH have none in their packs);
   - a minimum wage where an official English text exists (README: none yet for Qatar or Kuwait).
 - **Every cell still empty gets a `coverage_gaps.yaml` row** with a reason and a source.
-- **Warm cost:** none of the live samples routes to these packs, so only IDF shifts can move a hash. The report says
-  which, and the spare nights cover them.
+- **Re-source the amended packs (found by step 0.1's report).** Every AE (5), QA (4) and KW (3) section is
+  `status: amended`, so Gate 4 warns on each of their citations, as it did for SA (Q1). Today's sources:
+  - **AE:** a FAOLEX copy of MOHRE's 2021 English text, later amended by FDL 14/2022 and 20/2023.
+  - **QA:** the Qatari Embassy's 2004 translation (an alkarama.org copy), amended since, e.g. by Law 18/2020.
+  - **KW:** the Hungarian Embassy's unofficial translation (archived), amended since, e.g. Articles 51 and 70 in
+    2017–2018.
+
+  For each country, look for current official text first: the UAE's legislation portal (uaelegislation.gov.ae) and
+  Qatar's Al Meezan. Kuwait may have no official English text.
+  - **Where current text exists:** re-cut it between literal markers, **keeping the citation ids**, as step 1.1
+    does. Name the amending laws in `amendment_notes`, and set `status: in_force` only if the text includes the
+    known amendments. If an anchored quote's wording changed, re-quote it with MCP `get_section`.
+  - **Where it does not:** keep `status: amended` and its warning. The coverage report then says so for that
+    country: it lists every section still `amended`, with its `amendment_notes`, under its own heading, so the
+    warning is visible in the report and not only in the "Amended" count.
+- **Warm cost:** none of the live samples routes to these packs, so only IDF shifts can move a hash, from new
+  sections and re-cut text alike. The report says which, and the spare nights cover them.
 
 **Done when:**
 - Coverage shows no `missing` cell, only ✓ or a sourced `n/a`.
 - `test_registry_figures…` passes with the new figures.
+- No AE, QA or KW section is `amended` without the coverage report naming it and its note.
 
 ### 2.4 A gold contract for every destination [API] M · `gold-all` · Q5
 - **Contracts:** one short fictional contract for each country without one (AE, QA, OM, KW, SG, BH) in
