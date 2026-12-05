@@ -316,6 +316,25 @@ rows can link straight to a sample.
 - Counsel shows the grouped table, with the control last.
 - The tour is unchanged.
 
+**Result (2026-12-05, branch `sample-gallery`).**
+- **API:** the six entries carry the gallery fields; `subtitle` became `shows`, cut to at most 32 Bangla code points
+  so it fits one line at 390 px. Titles follow `<place> · <who>`, e.g. "মালয়েশিয়া · মেশিন অপারেটর". No entry is `new`
+  (all six shipped before this round). Groups in use: `abroad` (2 scenarios), `factory` (1), `control` (Counsel only).
+- **Citizen:** home has the label and two rows: the featured photo sample, and "সব নমুনা দেখুন" (its subline may wrap,
+  since it lists the group names). The samples screen has chips for the groups in use; a row with variants is the row
+  button plus pill buttons, never nested. Back returns focus to "সব নমুনা দেখুন". The analyzing screen's sample path
+  opens the samples screen.
+- **Counsel:** one table per group, with fixed column widths so the groups line up, and the control last as
+  "Precision check". Rows stack below 820 px.
+- **`?try=<id>`** (decided in plan mode): built in both modes. An unknown id leaves the page as it is.
+- **The audit** now drives samples by `data-sample` id, not by button index (home shows only one sample), and has three
+  new states: `citizen-samples`, `citizen-samples-abroad`, `citizen-samples-factory`.
+- **Checks:** Gate 1 passes (450). 0 axe violations on every state touched, at 390, 820 and 1440 px, light and dark
+  (`docs/design/audit/sample-gallery.md`, against `sample-gallery-before` from main). `contrast.py` passes. Counsel
+  start's text under 14 px went down by 6. A headless-Chrome check confirms: home has two rows, every Citizen sample
+  sits in its group on the samples screen, and no title or `shows` line wraps or is cut, in bn and en, at all three
+  widths. `?tour=1` still runs. Prompt hashes are unchanged for all 6 samples, with the ledger off and on.
+
 ## Phase 1 — Saudi Arabia first
 
 ### 1.1 Saudi Labor Law: today's text, ~30 articles [PROMPT] M · `sa-labor-current` · Q1 Q4 · night

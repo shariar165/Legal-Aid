@@ -1070,92 +1070,201 @@ a.citeChip:hover {
   margin-top: 8px;
 }
 
-.startGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 12px;
-  margin-top: 12px;
-}
+/* ---- the sample gallery (spec 33 step 0.3): one table per group, control last; rows stack below 820px */
 
-.sampleCard {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 20px;
-  min-height: 190px;
+.sampleGroup {
+  margin-top: 16px;
   border-radius: var(--r-lg);
   border: 1px solid var(--c-line);
   background: var(--c-card);
   box-shadow: var(--shadow-1);
-  font: inherit;
-  color: var(--c-ink);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  overflow: hidden;
 }
 
-.sampleCard:hover:not(:disabled) {
-  border-color: var(--c-line-strong);
-  box-shadow: var(--shadow-2);
-  transform: translateY(-1px);
-}
-
-.sampleCard:disabled {
-  cursor: progress;
-  opacity: 0.7;
-}
-
-.sampleKind {
-  display: inline-flex;
+.sampleGroupHead {
+  display: flex;
   align-items: center;
   gap: 8px;
-  align-self: flex-start;
-  padding: 2px 8px;
-  border-radius: 999px;
+  margin: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--c-line);
   background: var(--c-subtle);
-  font-size: var(--fs-12);
+  font-size: var(--fs-14);
+  font-weight: 700;
+  color: var(--c-ink-2);
+}
+
+.sampleTable {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: var(--fs-14);
+}
+
+.colSample {
+  width: 25%;
+}
+
+.colLaw {
+  width: 19%;
+}
+
+.colInput {
+  width: 23%;
+}
+
+.colAct {
+  width: 136px;
+}
+
+.sampleTable thead th {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--c-line);
+  font-size: var(--fs-14);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  text-align: left;
   color: var(--c-muted);
 }
 
+.sampleTable tbody th,
+.sampleTable td {
+  padding: 14px 16px;
+  vertical-align: top;
+  text-align: left;
+  font-weight: 400;
+  color: var(--c-ink-2);
+}
+
+.sampleTable tbody tr + tr > * {
+  border-top: 1px solid var(--c-line);
+}
+
 .sampleTitle {
-  margin-top: 4px;
+  display: block;
   font-family: var(--c-serif);
-  font-size: var(--fs-20);
+  font-size: var(--fs-16);
   font-weight: 600;
   line-height: 1.3;
+  color: var(--c-ink);
 }
 
 .sampleBn {
+  display: block;
+  margin-top: 2px;
   font-size: var(--fs-14);
   color: var(--c-ink-2);
 }
 
-.sampleSubline {
-  font-size: var(--fs-14);
-  line-height: 1.5;
+.sampleLaw {
+  display: block;
+  margin-top: 2px;
   color: var(--c-muted);
 }
 
-.sampleGo {
+.sampleVariants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.variantBtn {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 8px;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  font: inherit;
   font-size: var(--fs-14);
   font-weight: 600;
   color: var(--c-accent);
+  cursor: pointer;
 }
 
-.sampleCard:hover .sampleGo svg {
-  transform: translateX(2px);
+.variantBtn:hover:not(:disabled) {
+  border-color: var(--c-accent);
+  background: var(--c-accent-tint);
 }
 
-.sampleGo svg {
-  transition: transform 0.15s;
+.variantBtn:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.sampleProves {
+  line-height: 1.5;
+}
+
+.sampleAct {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+@media (max-width: 819px) {
+  .sampleTable {
+    table-layout: auto;
+  }
+
+  .sampleTable colgroup {
+    display: none;
+  }
+
+  .sampleTable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .sampleTable tr,
+  .sampleTable tbody th,
+  .sampleTable td {
+    display: block;
+    width: auto;
+  }
+
+  .sampleTable tbody th,
+  .sampleTable td {
+    padding: 4px 16px;
+  }
+
+  .sampleTable tbody tr {
+    padding: 10px 0 14px;
+  }
+
+  .sampleTable tbody tr + tr {
+    border-top: 1px solid var(--c-line);
+  }
+
+  .sampleTable tbody tr + tr > * {
+    border-top: none;
+  }
+
+  .sampleTable td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: var(--fs-14);
+    font-weight: 600;
+    color: var(--c-muted);
+  }
+
+  .sampleAct {
+    text-align: left !important;
+    padding-top: 10px !important;
+  }
+
+  .variantBtn {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+
+  .sampleAct > button {
+    min-height: 44px;
+  }
 }
 
 .howSteps {

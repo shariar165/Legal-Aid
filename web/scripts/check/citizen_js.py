@@ -4,16 +4,20 @@ import sys
 WAIT = "const until = async (f, t = 30000) => { const t0 = Date.now(); while (Date.now() - t0 < t) { const v = f(); if (v) return v; await new Promise(r => setTimeout(r, 200)); } throw new Error('timeout'); };"
 # Citizen draws inside a fixed phone frame with its own scroll: this lets the page grow to its full height
 GROW = "const st = document.createElement('style'); st.textContent = '[class$=_app]{height:auto!important;margin:0 auto!important;border-radius:0!important} [class$=_screen],[class$=_resultScroll]{overflow:visible!important}'; document.head.appendChild(st);"
+# spec 33 step 0.3: home shows only the featured sample; any other opens from the samples screen ("সব নমুনা দেখুন")
+OPEN_SAMPLE = ("const openSample = async (id) => { let b = document.querySelector(`[data-sample=\"${id}\"]`);"
+               " if (!b) { (await until(() => document.querySelector('[data-all-samples]'))).click();"
+               " b = await until(() => document.querySelector(`[data-sample=\"${id}\"]`)); } b.click(); };")
 CLICK_TEXT = "const clickText = async (txt) => { const b = await until(() => [...document.querySelectorAll('button')].find(x => !x.disabled && x.textContent.includes(txt))); b.click(); return b; };"
 
-def to_result(sample_index: int, lang: str = "bn", full: bool = True) -> str:
+def to_result(sample_id: str, lang: str = "bn", full: bool = True) -> str:
     lang_js = "await clickText('EN');" if lang == "en" else ""
     see = "See result" if lang == "en" else "ফলাফল দেখুন"
     grow = GROW if full else ""
-    return f"""(async () => {{ {WAIT} {CLICK_TEXT}
+    return f"""(async () => {{ {WAIT} {CLICK_TEXT} {OPEN_SAMPLE}
       {lang_js}
-      const btns = await until(() => {{ const l = [...document.querySelectorAll('button')].filter(b => b.className.includes('sampleBtn')); return l.length ? l : null; }});
-      btns[{sample_index}].click();
+      await until(() => document.querySelector('[data-all-samples]'));
+      await openSample('{sample_id}');
       const ocrYes = '{"Yes, correct" if lang == "en" else "হ্যাঁ, ঠিক আছে"}';
       await until(() => {{ const y = [...document.querySelectorAll('button')].find(x => !x.disabled && x.textContent.includes(ocrYes)); if (y) y.click(); return [...document.querySelectorAll('button')].find(x => !x.disabled && x.textContent.includes('{see}')); }}, 60000);
       await clickText('{see}');
@@ -49,7 +53,7 @@ def form(submit: bool) -> str:
 if __name__ == "__main__":
     lang = sys.argv[2] if len(sys.argv) > 2 else "bn"
     full = (sys.argv[3] if len(sys.argv) > 3 else "full") == "full"
-    js = to_result(int(sys.argv[1]), lang, full)
+    js = to_result(sys.argv[1], lang, full)
     if len(sys.argv) > 4:
         js = f"{js}.then(() => {form(sys.argv[4] == 'submit')})"
     print(js)

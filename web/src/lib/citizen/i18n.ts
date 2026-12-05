@@ -47,13 +47,26 @@ export const STRINGS = {
     policyRemove: { bn: "বাদ দিন", en: "Remove" },
     more: { bn: "আরও বিকল্প", en: "More options" },
     moreSub: { bn: "কাজের দেশ, কোম্পানির নীতিমালা", en: "Country of work, company policy" },
-    samplesTitle: { bn: "অথবা একটি নমুনা চুক্তি দিয়ে দেখুন", en: "Or try a sample contract" },
+    samplesTitle: { bn: "নমুনা দিয়ে দেখুন", en: "Try a sample" },
+    allSamples: { bn: "সব নমুনা দেখুন", en: "See all samples" },
     counselLink: { bn: "আইনজীবী / এনজিও মোড", en: "Lawyer / NGO mode" },
     saveLink: { bn: "অ্যাকাউন্ট খুলে ফলাফল সংরক্ষণ করুন", en: "Save my results in an account" },
     offline: {
       bn: "সার্ভারের সঙ্গে যোগাযোগ হচ্ছে না। একটু পরে আবার চেষ্টা করুন।",
       en: "Cannot reach the server. Please try again in a moment.",
     },
+  },
+
+  /** the samples screen (spec 33 step 0.3) */
+  samples: {
+    title: { bn: "সব নমুনা", en: "All samples" },
+    lead: { bn: "আসল ধরনের কাগজ, নাম ও জায়গা বানানো।", en: "Real kinds of paper, invented names and places." },
+    back: { bn: "ফিরে যান", en: "Back" },
+    filter: { bn: "ধরন অনুযায়ী দেখুন", en: "Show by kind" },
+    all: { bn: "সব", en: "All" },
+    new: { bn: "নতুন", en: "New" },
+    variants: { bn: "যেভাবে চালাবেন", en: "Run it as" },
+    scenarios: { bn: "টি পরিস্থিতি", en: " scenarios" },
   },
 
   analyzing: {
