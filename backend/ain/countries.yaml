@@ -8,6 +8,9 @@
 # currency:  the code facts use for this country's money; currency_aliases are how contracts write it
 # pack:      the Jurisdiction Router pack with this country's law excerpts
 # min_wage / deduction_cap: null when our corpus has no official text for the figure
+# quote:     on every figure, the verbatim phrase of the cited section that states it (copied from the corpus, never
+#            typed). A figure with one number has one quote; hours_limit has one per number ({day, week}), so each
+#            number is checked against its own words. tests/test_countries.py checks quote and number alike.
 
 - code: SA
   name: {en: Saudi Arabia, bn: সৌদি আরব}
@@ -18,7 +21,7 @@
   pack: sa_labour
   label: Saudi Labor Law (Royal Decree M/51)
   min_wage: null
-  deduction_cap: {pct: 50, citation_id: SA-LABOR-2005-a93}
+  deduction_cap: {pct: 50, citation_id: SA-LABOR-2005-a93, quote: "In all cases, deductions made may not exceed half the worker’s due wage"}
   help: {en: "Labour Wing, Bangladesh Embassy in Riyadh / Consulate General in Jeddah", bn: "শ্রম উইং, বাংলাদেশ দূতাবাস রিয়াদ / কনস্যুলেট জেনারেল জেদ্দা"}
 
 - code: AE
@@ -30,7 +33,7 @@
   pack: ae_labour
   label: UAE Labour Relations Decree-Law 33/2021
   min_wage: null
-  deduction_cap: {pct: 50, citation_id: AE-LABOUR-2021-a25}
+  deduction_cap: {pct: 50, citation_id: AE-LABOUR-2021-a25, quote: "in all cases the percentage of deduction and/or withholding may not exceed (50%) fifty percent of the wage"}
   help: {en: "Labour Wing, Bangladesh Embassy in Abu Dhabi / Consulate General in Dubai", bn: "শ্রম উইং, বাংলাদেশ দূতাবাস আবুধাবি / কনস্যুলেট জেনারেল দুবাই"}
 
 - code: MY
@@ -41,9 +44,9 @@
   currency_aliases: [rm, myr, ringgit]
   pack: my_employment
   label: Malaysia Employment Act 1955 · Minimum Wages Order 2024
-  min_wage: {amount: 1700, citation_id: MY-MWO-2024-p3}
-  deduction_cap: {pct: 50, citation_id: MY-EA-1955-s24}
-  hours_limit: {day: 8, week: 45, citation_id: MY-EA-1955-s60A}  # s.60A(1)(b) and (d); PB-HOURS
+  min_wage: {amount: 1700, citation_id: MY-MWO-2024-p3, quote: "Minimum Wages Rate: Monthly: RM1,700"}
+  deduction_cap: {pct: 50, citation_id: MY-EA-1955-s24, quote: "shall not exceed fifty per centum of the wages earned by that employee in that month"}
+  hours_limit: {day: 8, week: 45, citation_id: MY-EA-1955-s60A, quote: {day: "more than eight hours in one day", week: "more than forty-five hours in one week"}}  # s.60A(1)(b) and (d); PB-HOURS
   help: {en: "Labour Wing, Bangladesh High Commission in Kuala Lumpur", bn: "শ্রম উইং, বাংলাদেশ হাইকমিশন কুয়ালালামপুর"}
 
 - code: QA
@@ -55,7 +58,7 @@
   pack: qa_labour
   label: Qatar Labour Law (Law 14/2004)
   min_wage: null  # Law 17/2020 sets one, but we have no official English text of it yet
-  deduction_cap: {pct: 50, citation_id: QA-LABOUR-2004-a70}
+  deduction_cap: {pct: 50, citation_id: QA-LABOUR-2004-a70, quote: "The total of the sums to be deducted from the wage of the worker in settlement of the deductibles and debts due from him shall not exceed 50% of his aggregate wage."}
   help: {en: "Labour Wing, Bangladesh Embassy in Doha", bn: "শ্রম উইং, বাংলাদেশ দূতাবাস দোহা"}
 
 - code: OM
@@ -67,7 +70,7 @@
   pack: om_labour
   label: Oman Labour Law (Royal Decree 53/2023)
   min_wage: null
-  deduction_cap: {pct: 25, citation_id: OM-LABOUR-2023-a96}
+  deduction_cap: {pct: 25, citation_id: OM-LABOUR-2023-a96, quote: "It is not permitted to withhold or waive the wages owed to the worker except within the limits of one-fourth"}
   help: {en: "Labour Wing, Bangladesh Embassy in Muscat", bn: "শ্রম উইং, বাংলাদেশ দূতাবাস মাস্কাট"}
 
 - code: KW
@@ -79,7 +82,7 @@
   pack: kw_labour
   label: Kuwait Private Sector Labour Law (Law 6/2010)
   min_wage: null
-  deduction_cap: {pct: 25, citation_id: KW-LABOUR-2010-a59}
+  deduction_cap: {pct: 25, citation_id: KW-LABOUR-2010-a59, quote: "except within the limit of ( 25 per cent) of the wage"}
   help: {en: "Labour Wing, Bangladesh Embassy in Kuwait City", bn: "শ্রম উইং, বাংলাদেশ দূতাবাস কুয়েত সিটি"}
 
 - code: SG
@@ -91,7 +94,7 @@
   pack: sg_labour
   label: Singapore Employment Act · Employment of Foreign Manpower Act
   min_wage: null
-  deduction_cap: {pct: 50, citation_id: SG-EA-1968-s32}
+  deduction_cap: {pct: 50, citation_id: SG-EA-1968-s32, quote: "must not exceed 50% (or such other percentage prescribed in substitution by the Minister) of the salary payable to the employee in respect of that period"}
   help: {en: "Labour Wing, Bangladesh High Commission in Singapore", bn: "শ্রম উইং, বাংলাদেশ হাইকমিশন সিঙ্গাপুর"}
 
 - code: BH
