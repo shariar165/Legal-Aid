@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, type Destination, type Health, type Sample, type SampleComparison } from "@/lib/api";
 import { AccountMenu } from "./Account";
 import { ERRORS, errorCodeOf, errorDetail } from "@/lib/errors";
+import { grouped, scenarios, type Scenario } from "@/lib/samples";
 import { Icon, type IconName } from "@/components/shared/Icons";
 import styles from "./counsel.module.css";
 import { Logo } from "@/components/brand/Logo";
@@ -43,13 +44,22 @@ export function CounselStart() {
       .then(([h, s]) => {
         setHealth(h);
         setSamples(s);
+        const q = new URLSearchParams(location.search);
         // spec 29 step 8.2: /counsel?tour=1 runs the Malaysia sample and walks a judge through it
-        if (new URLSearchParams(location.search).get("tour") === "1" && s.some((x) => x.id === TOUR_SAMPLE)) {
+        if (q.get("tour") === "1" && s.some((x) => x.id === TOUR_SAMPLE)) {
           setBusy(TOUR_SAMPLE);
           api
             .analyzeSample(TOUR_SAMPLE)
             .then((job) => router.push(`/counsel/${job.job_id}?tour=1`))
             .catch(() => setBusy(null)); // the start page stays, with its samples
+        } else if (q.get("try") && s.some((x) => x.id === q.get("try") && x.surfaces.includes("counsel"))) {
+          // spec 33 step 0.3: /counsel?try=<id> starts a sample from a link; an unknown id leaves the start page
+          const id = q.get("try")!;
+          setBusy(id);
+          api
+            .analyzeSample(id)
+            .then((job) => router.push(`/counsel/${job.job_id}`))
+            .catch(() => setBusy(null));
         }
       })
       .catch(() => setError({ text: "The analysis server is not reachable at the configured address. Start the backend and reload.", detail: null }));
@@ -233,25 +243,40 @@ export function CounselStart() {
                 <span className={styles.sectionMeta}>Real-world patterns, no personal data</span>
               </div>
               <ProofLine samples={samples} />
-              <div className={styles.startGrid}>
-                {samples.map((s) => (
-                  <button key={s.id} type="button" className={styles.sampleCard} disabled={!!busy} onClick={() => go(() => api.analyzeSample(s.id), s.id)}>
-                    <span className={styles.sampleKind}>
-                      <Icon name={s.kind === "image" ? "camera" : "file"} size={13} />
-                      {s.kind === "image" ? "Phone photo" : s.with_policy ? "Contract + policy" : "Document"}
-                    </span>
-                    <span className={styles.sampleTitle}>{s.title.en}</span>
-                    <span className={styles.sampleBn} lang="bn">
-                      {s.title.bn}
-                    </span>
-                    <span className={styles.sampleSubline}>{s.subtitle.en}</span>
-                    <span className={styles.sampleGo}>
-                      {busy === s.id ? "Starting…" : "Analyse this sample"}
-                      <Icon name="arrowRight" size={15} />
-                    </span>
-                  </button>
-                ))}
-              </div>
+              {grouped(scenarios(samples, "counsel")).map((g) => (
+                <div key={g.id} className={styles.sampleGroup}>
+                  <h3 id={`samples-${g.id}`} className={styles.sampleGroupHead}>
+                    <Icon name={g.icon} size={16} />
+                    {g.name.en}
+                  </h3>
+                  <table className={styles.sampleTable} aria-labelledby={`samples-${g.id}`}>
+                    {/* fixed widths, so the columns line up from one group's table to the next */}
+                    <colgroup>
+                      <col className={styles.colSample} />
+                      <col className={styles.colLaw} />
+                      <col className={styles.colInput} />
+                      <col />
+                      <col className={styles.colAct} />
+                    </colgroup>
+                    <thead>
+                      <tr>
+                        <th scope="col">Sample</th>
+                        <th scope="col">Law</th>
+                        <th scope="col">Input</th>
+                        <th scope="col">What it proves</th>
+                        <th scope="col">
+                          <span className={styles.srOnly}>Analyse</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {g.scenarios.map((sc) => (
+                        <SampleRow key={sc.id} sc={sc} countries={countries} busy={busy} run={(id) => go(() => api.analyzeSample(id), id)} />
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
             </section>
           )}
 
@@ -272,6 +297,70 @@ export function CounselStart() {
         </div>
       </main>
     </div>
+  );
+}
+
+const inputOf = (s: Sample) => (s.kind === "image" ? "Phone photo" : s.with_policy ? "Contract + policy" : "Document");
+
+/* spec 33 step 0.3: one row per scenario; a scenario's variants (photo / text, + policy) are buttons in Input */
+function SampleRow({ sc, countries, busy, run }: { sc: Scenario; countries: Destination[]; busy: string | null; run: (id: string) => void }) {
+  const p = sc.primary;
+  const dest = countries.find((c) => c.code === p.country);
+  return (
+    <tr>
+      <th scope="row" data-label="Sample">
+        <span className={styles.sampleTitle}>{p.title.en}</span>
+        <span className={styles.sampleBn} lang="bn">
+          {p.title.bn}
+        </span>
+      </th>
+      <td data-label="Law">
+        {dest ? (
+          <>
+            {dest.name.en}
+            <span className={styles.sampleLaw}>{dest.law}</span>
+          </>
+        ) : p.country === "BD" ? (
+          <>
+            Bangladesh
+            {p.law && <span className={styles.sampleLaw}>{p.law.en}</span>}
+          </>
+        ) : (
+          p.country
+        )}
+      </td>
+      <td data-label="Input">
+        {sc.entries.length > 1 ? (
+          <span className={styles.sampleVariants}>
+            {sc.entries.map((e) => (
+              <button
+                key={e.id}
+                type="button"
+                className={styles.variantBtn}
+                data-sample={e.id}
+                disabled={!!busy}
+                aria-label={`Analyse ${p.title.en}: ${e.variant?.en ?? inputOf(e)}`}
+                onClick={() => run(e.id)}
+              >
+                <Icon name={e.kind === "image" ? "camera" : "file"} size={13} />
+                {busy === e.id ? "Starting…" : e.variant?.en ?? inputOf(e)}
+              </button>
+            ))}
+          </span>
+        ) : (
+          inputOf(p)
+        )}
+      </td>
+      <td data-label="What it proves" className={styles.sampleProves}>
+        {p.proves.en}
+      </td>
+      <td className={styles.sampleAct}>
+        <button type="button" className={styles.secondaryBtn} data-sample={p.id} disabled={!!busy} onClick={() => run(p.id)}>
+          {busy === p.id ? "Starting…" : "Analyse"}
+          <Icon name="arrowRight" size={15} />
+        </button>
+      </td>
+    </tr>
   );
 }
 

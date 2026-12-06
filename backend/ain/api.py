@@ -16,7 +16,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field, ValidationError
 from sse_starlette.sse import EventSourceResponse
 
-from ain import auth, automation, config, countries, coverage, mcp_server, seat_health
+from ain import auth, automation, config, countries, coverage, mcp_server, naming, seat_health
 from ain.agents import ablation, council, ingestion
 from ain.auth import Principal, owned_job, require_account, require_principal
 from ain.export import memo_docx
@@ -45,50 +45,111 @@ from ain.retrieval import get_corpus
 MAX_BYTES = 15 * 1024 * 1024
 ALLOWED = {".pdf", ".docx", ".txt", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
 
+# The sample gallery (spec 33 step 0.3). Entries that share a `scenario` are variants of one row; `primary` is the one
+# a tap on the row runs. Titles follow one grammar, "<country or place> · <who or what>", and reach no prompt; `shows`
+# is written from the sample's gold expectations, never as a count that a warm could change. Ids and files are fixed:
+# the replay cache, comparisons.json, the Counsel tour and README links key on them.
+SAMPLE_GROUPS = ("abroad", "notice", "factory", "control")
+_MY = {
+    "group": "abroad", "scenario": "migrant_my", "country": "MY",
+    "title": {"bn": "মালয়েশিয়া · মেশিন অপারেটর", "en": "Malaysia · machine operator"},
+    "who": {"bn": "মেশিন অপারেটর", "en": "machine operator"},
+    "shows": {"bn": "পাসপোর্ট আটকে, ফি কাটা, কম বেতন", "en": "Passport held, fee deducted, low pay"},
+}
+_SA = {
+    "group": "abroad", "scenario": "migrant_sa", "country": "SA",
+    "title": {"bn": "সৌদি আরব · নির্মাণ শ্রমিক", "en": "Saudi Arabia · construction labourer"},
+    "who": {"bn": "নির্মাণ শ্রমিক", "en": "construction labourer"},
+}
+_BOTH = ["citizen", "counsel"]
 SAMPLES = [
     {
         "id": "migrant_photo",
         "file": "migrant_my_contract_photo.jpg",
         "kind": "image",
-        "title": {"bn": "মালয়েশিয়ার চাকরির চুক্তি (ছবি)", "en": "Malaysia job contract (photo)"},
-        "subtitle": {"bn": "প্রবাসী কর্মী · মোবাইলে তোলা ছবি", "en": "Migrant worker · phone photo"},
+        **_MY,
+        "variant": {"bn": "ছবি", "en": "Photo"},
+        "primary": True,
+        "proves": {"en": "A phone photo becomes a verified memo: OCR, a salary check, then Malaysian and Bangladeshi law"},
+        "featured": True,
+        "new": False,
+        "surfaces": _BOTH,
     },
     {
         "id": "migrant_text",
         "file": "migrant_my_contract.txt",
         "promises_file": "migrant_text.json",  # fictional; loaded only when ledger.enabled is on
         "kind": "text",
-        "title": {"bn": "মালয়েশিয়ার চাকরির চুক্তি (লেখা)", "en": "Malaysia job contract (text)"},
-        "subtitle": {"bn": "প্রবাসী কর্মী · ডিজিটাল কপি", "en": "Migrant worker · digital copy"},
+        **_MY,
+        "variant": {"bn": "লেখা", "en": "Text"},
+        "primary": False,
+        "proves": {"en": "The same contract as text: the sample the guided tour runs"},
+        "featured": False,
+        "new": False,
+        "surfaces": _BOTH,
     },
     {
         "id": "migrant_sa",
         "file": "migrant_sa_contract.txt",
         "kind": "text",
-        "title": {"bn": "সৌদি আরবের চাকরির চুক্তি", "en": "Saudi Arabia job contract"},
-        "subtitle": {"bn": "প্রবাসী কর্মী · নির্মাণ শ্রমিক", "en": "Migrant worker · construction labourer"},
+        **_SA,
+        "variant": {"bn": "চুক্তি", "en": "Contract"},
+        "primary": True,
+        "shows": {"bn": "পাসপোর্ট আটকে, ফেরার টিকিট নেই", "en": "Passport held, no ticket home"},
+        "proves": {"en": "Country routing: Saudi law is cited, Malaysian law never"},
+        "featured": False,
+        "new": False,
+        "surfaces": _BOTH,
     },
     {
         "id": "migrant_sa_policy",
         "file": "migrant_sa_contract.txt",
         "policy_file": "employer_policy_sample.txt",
         "kind": "text",
-        "title": {"bn": "সৌদি চুক্তি + কোম্পানির নিজের নীতি", "en": "Saudi contract + the employer's own policy"},
-        "subtitle": {"bn": "চুক্তি কি কোম্পানির নিজের প্রতিশ্রুতি ভাঙছে?", "en": "Does the contract break the company's own promises?"},
+        **_SA,
+        "variant": {"bn": "+ কোম্পানির নীতি", "en": "+ employer's policy"},
+        "primary": False,
+        "shows": {"bn": "কোম্পানি কি নিজের কথা ভাঙছে?", "en": "Does it break the company's own promises?"},
+        "proves": {"en": "The contract checked against the employer's own published promises"},
+        "featured": False,
+        "new": False,
+        "surfaces": _BOTH,
     },
     {
         "id": "rmg_epz",
         "file": "rmg_dhaka_epz.txt",
         "kind": "text",
-        "title": {"bn": "ঢাকা ইপিজেড কারখানা · ইইউ ক্রেতার চুক্তি", "en": "Dhaka EPZ factory · EU buyer agreement"},
-        "subtitle": {"bn": "সাপ্লাই চুক্তি + নিয়োগপত্র", "en": "Supply agreement + appointment letter"},
+        "group": "factory",
+        "scenario": "rmg_epz",
+        "country": "BD",
+        "title": {"bn": "ঢাকা ইপিজেড · কারখানা ও ক্রেতা", "en": "Dhaka EPZ · factory and EU buyer"},
+        "who": {"bn": "কারখানা ও ক্রেতা", "en": "factory and EU buyer"},
+        # the regime the sample proves: Counsel's Law column shows this act's existing short label (naming.SHORT_ACT)
+        "act": "BD-EPZLABOUR-2019",
+        "variant": None,
+        "primary": True,
+        "shows": {"bn": "এখানে শ্রম আইন নয়, ইপিজেড আইন", "en": "The EPZ Act, not the Labour Act"},
+        "proves": {"en": "Regime switch: the EPZ Act replaces the Labour Act"},
+        "featured": False,
+        "new": False,
+        "surfaces": _BOTH,
     },
     {
         "id": "control",
         "file": "control_clean.txt",
         "kind": "text",
-        "title": {"bn": "নিয়ন্ত্রণ চুক্তি (আইনসম্মত শর্ত)", "en": "Control agreement (compliant terms)"},
-        "subtitle": {"bn": "নির্ভুলতা যাচাইয়ের জন্য", "en": "For precision testing"},
+        "group": "control",
+        "scenario": "control",
+        "country": "BD",
+        "title": {"bn": "গাজীপুর · আইনসম্মত চুক্তি", "en": "Gazipur · compliant agreement"},
+        "who": {"bn": "আইনসম্মত চুক্তি", "en": "compliant agreement"},
+        "variant": None,
+        "primary": True,
+        "shows": {"bn": "আইনসম্মত শর্ত: কোনো ঝুঁকি নেই", "en": "Compliant terms: nothing to flag"},
+        "proves": {"en": "Precision: compliant terms should raise no risk"},
+        "featured": False,
+        "new": False,
+        "surfaces": ["counsel"],
     },
 ]
 
@@ -303,12 +364,20 @@ def sample_comparisons() -> dict[str, dict]:
         return {}
 
 
+def sample_law(s: dict) -> dict | None:
+    """The act a sample's row names in Counsel (spec 33 step 0.3), from the short labels the citations use; never typed."""
+    if "act" not in s:
+        return None
+    en, bn = naming.SHORT_ACT[s["act"]]
+    return {"en": en, "bn": bn}
+
+
 @app.get("/api/samples")
 def samples() -> list[dict]:
     comparisons = sample_comparisons()
     return [
-        {**{k: v for k, v in s.items() if k not in ("file", "policy_file", "promises_file")}, "with_policy": "policy_file" in s,
-         "comparison": comparisons.get(s["id"])}
+        {**{k: v for k, v in s.items() if k not in ("file", "policy_file", "promises_file", "act")}, "with_policy": "policy_file" in s,
+         "comparison": comparisons.get(s["id"]), "law": sample_law(s)}
         for s in SAMPLES
         if (config.DEMO_DIR / "docs" / s["file"]).exists()
     ]

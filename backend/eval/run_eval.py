@@ -1,9 +1,12 @@
 """Evaluation harness: recall / precision against the gold set, citation validity, drop rate,
 latency, and the plain-LLM ablation.
 
-    python -m eval.run_eval                 (uses AIN_LLM_MODE / keys from .env)
-    AIN_LLM_MODE=fake python -m eval.run_eval
-    python -m eval.run_eval --stop-on-quota (live, over several days: stop when OpenRouter's free quota runs out)
+    python -m eval.run_eval                 (fake, or replay if AIN_LLM_MODE=replay: never a live call by default)
+    python -m eval.run_eval --live          (live when AIN_LLM_MODE / keys say live; AIN_EVAL_LIVE=1 does the same)
+    python -m eval.run_eval --live --stop-on-quota (live, over several days: stop when OpenRouter's free quota runs out)
+
+A live run spends the free daily quota, so it must be asked for: with AIN_LLM_MODE=live (or keys and no mode) and
+neither --live nor AIN_EVAL_LIVE=1, the run is fake and says so in one line.
     python -m eval.run_eval --doc migrant_my_contract.txt   (only these gold documents; last_eval.json is left as it is)
 
 With --stop-on-quota no call goes to a backup model once OpenRouter's daily quota is used up: that answer would be cached
@@ -17,6 +20,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import sys
 import time
 
@@ -104,11 +108,23 @@ async def evaluate(stop_on_quota: bool = False, only: list[str] | None = None) -
     return {"results": rows, "incomplete": None}
 
 
+def guard_live(live: bool) -> str:
+    """Run live only when asked: a live setup without --live or AIN_EVAL_LIVE=1 runs fake. Returns the mode used."""
+    mode = config.llm_mode()
+    if mode == "live" and not (live or os.getenv("AIN_EVAL_LIVE") == "1"):
+        os.environ["AIN_LLM_MODE"] = "fake"
+        print("eval: live mode is set, but neither --live nor AIN_EVAL_LIVE=1 was given, so this run is fake (no model calls).")
+        return "fake"
+    return mode
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--live", action="store_true", help="allow live model calls (spends the free quota); AIN_EVAL_LIVE=1 does the same")
     ap.add_argument("--stop-on-quota", action="store_true", help="stop when OpenRouter's daily quota runs out instead of answering on a backup")
     ap.add_argument("--doc", action="append", help="run only this gold document (repeatable); the full report is not overwritten")
     args = ap.parse_args()
+    guard_live(args.live)
     out = asyncio.run(evaluate(args.stop_on_quota, args.doc))
     print(f"{'document':<28}{'risks':>6}{'adv':>5}{'rest':>5}{'recall':>8}{'prec':>7}{'cite-ok':>9}{'drop':>7}{'secs':>8}  plain-LLM")
     for r in out["results"]:
