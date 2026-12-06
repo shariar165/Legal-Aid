@@ -42,7 +42,7 @@ python -m eval.run_eval --live --stop-on-quota   # live over several days: stops
 python -m eval.bench_quality               # Virtual Bench trap set: a quota-saver flag stays off until this passes
 python -m eval.coverage --out ../docs/design/audit/coverage-<branch>.md   # sections, rule cells, samples per country
 python -m scripts.smoke_live --docs 1      # live keys: model check, cache warm-up, free-quota left
-python -m scripts.warm_clean <sample_id>   # re-warm a sample until no cached answer is a fallback (--dry: replay, purge only)
+python -m scripts.warm_clean <sample_id>   # re-warm a sample until no cached answer is a fallback (--dry: replay, list only; --dry --purge: delete them)
 cd web && npm run lint && npm run build
 python scripts/check/contrast.py           # WCAG contrast of the globals.css tokens, light + dark
 python scripts/check/shot.py snap / 390 out.png --full   # headless-Chrome screenshot / JS check (Gate 3); see citizen_js.py
