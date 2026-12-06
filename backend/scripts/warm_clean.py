@@ -7,8 +7,13 @@ OpenRouter's free quota left falls under --reserve. Prints counts only, never a 
 labelled backup, and a backup given live is deleted and asked again on every pass but the last, which keeps it,
 so a replay server still has an answer (it says which model gave it).
 
+--dry is a replay pass that only lists the cached fallback answers: it deletes nothing. --dry --purge also deletes
+them, so the next live warm asks the configured model again. (A live warm needs no --purge: deleting a fallback and
+asking again is what it does.)
+
   python -m scripts.warm_clean <sample_id> [--passes 3] [--reserve 6] [--keep-backups]
-  AIN_LLM_MODE=replay python -m scripts.warm_clean <sample_id> --dry    # list + delete cached fallbacks, no network
+  AIN_LLM_MODE=replay python -m scripts.warm_clean <sample_id> --dry            # list cached fallbacks, no network
+  AIN_LLM_MODE=replay python -m scripts.warm_clean <sample_id> --dry --purge    # ... and delete them
 """
 import argparse
 import asyncio
@@ -43,9 +48,12 @@ def save_comparison(sample_id: str, ab) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("sample_id"); ap.add_argument("--passes", type=int, default=3); ap.add_argument("--reserve", type=int, default=6)
-    ap.add_argument("--dry", action="store_true", help="replay mode: list cached fallback answers, delete them, call nothing")
+    ap.add_argument("--dry", action="store_true", help="replay mode: list cached fallback answers, call nothing, delete nothing")
+    ap.add_argument("--purge", action="store_true", help="with --dry: also delete the fallback answers it lists")
     ap.add_argument("--keep-backups", action="store_true", help="keep cached answers; keep live backup answers on the last pass")
     a = ap.parse_args()
+    if a.purge and not a.dry:
+        ap.error("--purge goes with --dry: a live warm already deletes each fallback answer and asks again")
 
     # Spy on the cache to learn which key each answer came from, and on _record to see which answers were fallbacks.
     cache = llm_mod._get_cache()
@@ -85,6 +93,9 @@ def main() -> None:
 
         def purge() -> list[str]:  # also when a pass stops on the quota, so a resumed run does not take its backups as cached
             drop = [k for k in bad if k not in before and not (a.keep_backups and n == a.passes)]
+            if a.dry and not a.purge:  # a dry pass only lists
+                if drop: print(f"   listed {len(drop)} fallback answers; nothing deleted (add --purge to delete them)")
+                return []
             if a.keep_backups and len(drop) < len(bad): print(f"   kept {len(bad) - len(drop)} labelled backup answers")
             for k in drop: cache.delete(k)
             if drop: print(f"   deleted {len(drop)} fallback answers from the cache")
