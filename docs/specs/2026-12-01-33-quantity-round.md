@@ -327,6 +327,15 @@ rows can link straight to a sample.
 - **Counsel:** one table per group, with fixed column widths so the groups line up, and the control last as
   "Precision check". Rows stack below 820 px.
 - **`?try=<id>`** (decided in plan mode): built in both modes. An unknown id leaves the page as it is.
+- **Review round (2026-12-06):**
+  - The EPZ sample is now "ঢাকা ইপিজেড · কারখানা ও ক্রেতা" / "Dhaka EPZ · factory and EU buyer". Its entry names the
+    act it proves (`act: BD-EPZLABOUR-2019`); `/api/samples` turns that into `law` from `naming.SHORT_ACT`, so Counsel's
+    Law column reads "EPZ Labour Act 2019" without a hand-typed name.
+  - The dark strip under the samples screen in the audit shots was the audit's own `GROW` (`.app{height:auto}` let a
+    short screen shrink the frame). The page itself fills the viewport (`.app` 900 px at 390×900); `GROW` now keeps
+    `min-height:100dvh`.
+  - `eval.run_eval` runs live only with `--live` or `AIN_EVAL_LIVE=1`. Otherwise a live setup runs fake and says so in
+    one line, after a bare run spent free quota on 2026-12-05.
 - **The audit** now drives samples by `data-sample` id, not by button index (home shows only one sample), and has three
   new states: `citizen-samples`, `citizen-samples-abroad`, `citizen-samples-factory`.
 - **Checks:** Gate 1 passes (450). 0 axe violations on every state touched, at 390, 820 and 1440 px, light and dark

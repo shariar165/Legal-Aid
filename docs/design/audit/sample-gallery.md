@@ -1,6 +1,6 @@
-# UI audit: sample-gallery @ 1d343d9
+# UI audit: sample-gallery @ 8d28138
 
-`python web/scripts/check/shot.py audit-all` · 2026-12-05 14:44 · llm_mode `fake` · dense retrieval `False` · Four Ledgers `?` · sample `migrant_text` · Chrome/158.0.8127.108 · http://localhost:3000
+`python web/scripts/check/shot.py audit-all` · 2026-12-06 21:38 · llm_mode `fake` · dense retrieval `False` · Four Ledgers `?` · sample `migrant_text` · Chrome/158.0.8127.108 · http://localhost:3000
 
 Rules: `web/scripts/check/audit_js.py`. Bytes are a first visit (cache off), since the page was opened, decoded and on the wire. axe-core: WCAG 2.0/2.1/2.2 A + AA tags. "Running" is the photo sample paused at its salary check. Δ is the change from `sample-gallery-before`.
 
@@ -12,7 +12,7 @@ Rules: `web/scripts/check/audit_js.py`. Bytes are a first visit (cache off), sin
 | Citizen · samples (factory) | 390 | light | 0 |  | 0 | 0 |  | 0 | 0 | 0 |  | 0 |  | 0 |  | 0 |  | 900 |  | 183 |  | 187 | 149 |  | 28 |
 | Citizen · salary check (photo OCR confirm) | 390 | light | 0 |  | 0 | 0 |  | 0 | 0 | 0 |  | 0 |  | 1 |  | 0 |  | 940 |  | 183 |  | 187 | 149 |  | 28 |
 | Citizen · result (en) | 390 | light | 0 |  | 0 | 0 |  | 0 | 0 | 4 |  | 4 |  | 1 |  | 0 |  | 2,860 |  | 261 |  | 265 | 149 |  | 28 |
-| Counsel · start | 390 | light | 0 |  | 0 | 0 |  | 4 | 0 | 8 | -6 | 5 | -6 | 4 | -2 | 0 |  | 3,348 | +165 | 233 |  | 237 | 149 | +3 | 28 |
+| Counsel · start | 390 | light | 0 |  | 0 | 0 |  | 4 | 0 | 8 | -6 | 5 | -6 | 4 | -2 | 0 |  | 3,372 | +189 | 233 |  | 237 | 149 | +3 | 28 |
 | Citizen · home | 820 | light | 0 |  | 0 | 2 |  |  | 0 | 0 |  | 0 |  | 0 |  | 0 |  | 900 |  | 183 |  | 187 | 149 | +3 | 28 |
 | Citizen · samples (all) | 820 | light | 0 |  | 0 | 0 |  |  | 0 | 0 |  | 0 |  | 0 |  | 0 |  | 900 |  | 183 |  | 187 | 149 |  | 28 |
 | Citizen · samples (contracts abroad) | 820 | light | 0 |  | 0 | 0 |  |  | 0 | 0 |  | 0 |  | 0 |  | 0 |  | 900 |  | 183 |  | 187 | 149 |  | 28 |
@@ -33,7 +33,7 @@ Rules: `web/scripts/check/audit_js.py`. Bytes are a first visit (cache off), sin
 | Citizen · samples (factory) | 390 | dark | 0 |  | 0 | 0 |  | 0 | 0 | 0 |  | 0 |  | 0 |  | 0 |  | 900 |  | 183 |  | 187 | 149 |  | 28 |
 | Citizen · salary check (photo OCR confirm) | 390 | dark | 0 |  | 0 | 0 |  | 0 | 0 | 0 |  | 0 |  | 1 |  | 0 |  | 940 |  | 183 |  | 187 | 149 |  | 28 |
 | Citizen · result (en) | 390 | dark | 0 |  | 0 | 0 |  | 0 | 0 | 4 |  | 4 |  | 1 |  | 0 |  | 2,860 |  | 261 |  | 265 | 149 |  | 28 |
-| Counsel · start | 390 | dark | 0 |  | 0 | 0 |  | 4 | 0 | 8 | -6 | 5 | -6 | 4 | -2 | 0 |  | 3,348 | +165 | 233 |  | 237 | 149 | +3 | 28 |
+| Counsel · start | 390 | dark | 0 |  | 0 | 0 |  | 4 | 0 | 8 | -6 | 5 | -6 | 4 | -2 | 0 |  | 3,372 | +189 | 233 |  | 237 | 149 | +3 | 28 |
 | Citizen · home | 820 | dark | 0 |  | 0 | 2 |  |  | 0 | 0 |  | 0 |  | 0 |  | 0 |  | 900 |  | 183 |  | 187 | 149 | +3 | 28 |
 | Citizen · samples (all) | 820 | dark | 0 |  | 0 | 0 |  |  | 0 | 0 |  | 0 |  | 0 |  | 0 |  | 900 |  | 183 |  | 187 | 149 |  | 28 |
 | Citizen · samples (contracts abroad) | 820 | dark | 0 |  | 0 | 0 |  |  | 0 | 0 |  | 0 |  | 0 |  | 0 |  | 900 |  | 183 |  | 187 | 149 |  | 28 |
@@ -107,7 +107,7 @@ Reached: RM 650 a month is taken from the salary on paper
 
 ### Counsel · start · 1440
 Reached: Review a contract for legal risk, with every citation verified.
-- Latin sizes: 12px×5, 14px×55, 16px×9, 20px×1, 52px×1
+- Latin sizes: 12px×5, 14px×56, 16px×9, 20px×1, 52px×1
 - Bangla sizes: 14px×4, 16px×1
 - small text: en 12px span.chip "Offline demo"
 - small text: en 12px span.avatar "D"

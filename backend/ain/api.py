@@ -16,7 +16,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field, ValidationError
 from sse_starlette.sse import EventSourceResponse
 
-from ain import auth, automation, config, countries, coverage, mcp_server, seat_health
+from ain import auth, automation, config, countries, coverage, mcp_server, naming, seat_health
 from ain.agents import ablation, council, ingestion
 from ain.auth import Principal, owned_job, require_account, require_principal
 from ain.export import memo_docx
@@ -122,8 +122,10 @@ SAMPLES = [
         "group": "factory",
         "scenario": "rmg_epz",
         "country": "BD",
-        "title": {"bn": "ঢাকা ইপিজেড · নিয়োগপত্র", "en": "Dhaka EPZ · appointment letter"},
-        "who": {"bn": "নিয়োগপত্র", "en": "appointment letter"},
+        "title": {"bn": "ঢাকা ইপিজেড · কারখানা ও ক্রেতা", "en": "Dhaka EPZ · factory and EU buyer"},
+        "who": {"bn": "কারখানা ও ক্রেতা", "en": "factory and EU buyer"},
+        # the regime the sample proves: Counsel's Law column shows this act's existing short label (naming.SHORT_ACT)
+        "act": "BD-EPZLABOUR-2019",
         "variant": None,
         "primary": True,
         "shows": {"bn": "এখানে শ্রম আইন নয়, ইপিজেড আইন", "en": "The EPZ Act, not the Labour Act"},
@@ -362,12 +364,20 @@ def sample_comparisons() -> dict[str, dict]:
         return {}
 
 
+def sample_law(s: dict) -> dict | None:
+    """The act a sample's row names in Counsel (spec 33 step 0.3), from the short labels the citations use; never typed."""
+    if "act" not in s:
+        return None
+    en, bn = naming.SHORT_ACT[s["act"]]
+    return {"en": en, "bn": bn}
+
+
 @app.get("/api/samples")
 def samples() -> list[dict]:
     comparisons = sample_comparisons()
     return [
-        {**{k: v for k, v in s.items() if k not in ("file", "policy_file", "promises_file")}, "with_policy": "policy_file" in s,
-         "comparison": comparisons.get(s["id"])}
+        {**{k: v for k, v in s.items() if k not in ("file", "policy_file", "promises_file", "act")}, "with_policy": "policy_file" in s,
+         "comparison": comparisons.get(s["id"]), "law": sample_law(s)}
         for s in SAMPLES
         if (config.DEMO_DIR / "docs" / s["file"]).exists()
     ]

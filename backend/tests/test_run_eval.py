@@ -111,3 +111,42 @@ def test_a_subset_run_keeps_the_full_report(monkeypatch, tmp_path):
     monkeypatch.setattr("sys.argv", ["run_eval", "--doc", "control_clean.txt"])
     run_eval.main()
     assert not (tmp_path / "eval" / "last_eval.json").exists() and (tmp_path / "eval" / "last_eval.subset.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("argv", "env_live", "expect"),
+    [
+        ([], None, "fake"),  # AIN_LLM_MODE=live alone no longer spends quota
+        (["--live"], None, "live"),
+        ([], "1", "live"),
+        ([], "yes", "fake"),  # only 1 opens it
+    ],
+)
+def test_a_live_eval_must_be_asked_for(monkeypatch, tmp_path, capsys, argv, env_live, expect):
+    seen = {}
+
+    async def spy(stop_on_quota, only=None):
+        seen["mode"] = config.llm_mode()  # the mode every LLM of the run would get
+        return {"results": [], "incomplete": None}
+
+    monkeypatch.setattr(run_eval, "evaluate", spy)
+    monkeypatch.setattr(config, "BACKEND", tmp_path)
+    (tmp_path / "eval").mkdir()
+    monkeypatch.setenv("AIN_LLM_MODE", "live")
+    if env_live is None:
+        monkeypatch.delenv("AIN_EVAL_LIVE", raising=False)
+    else:
+        monkeypatch.setenv("AIN_EVAL_LIVE", env_live)
+    monkeypatch.setattr("sys.argv", ["run_eval", *argv])
+    run_eval.main()
+    assert seen["mode"] == expect
+    said = [line for line in capsys.readouterr().out.splitlines() if "--live" in line]
+    assert len(said) == (1 if expect == "fake" else 0)
+
+
+def test_replay_and_fake_runs_are_left_as_they_are(monkeypatch, capsys):
+    monkeypatch.delenv("AIN_EVAL_LIVE", raising=False)
+    for mode in ("replay", "fake"):
+        monkeypatch.setenv("AIN_LLM_MODE", mode)
+        assert run_eval.guard_live(False) == mode and config.llm_mode() == mode
+    assert capsys.readouterr().out == ""

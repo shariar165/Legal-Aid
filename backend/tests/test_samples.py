@@ -5,8 +5,8 @@ from collections import defaultdict
 import pytest
 from fastapi.testclient import TestClient
 
-from ain import api, countries
-from ain.retrieval import nfc
+from ain import api, countries, naming
+from ain.retrieval import get_corpus, nfc
 
 FIELDS = {"group", "scenario", "variant", "primary", "country", "who", "shows", "proves", "featured", "new", "surfaces"}
 
@@ -60,6 +60,16 @@ def test_bangla_titles_and_shows_are_short():
             assert len(nfc(s[key]["bn"])) <= 32, (s["id"], key, len(nfc(s[key]["bn"])))
 
 
+def test_a_sample_act_is_in_the_corpus_and_has_a_short_label():
+    # Counsel's Law column reads the label from naming.SHORT_ACT; the act key must be one the corpus holds
+    acts = {sec.act_key for sec in get_corpus().sections}
+    named = [s for s in api.SAMPLES if "act" in s]
+    assert [s["id"] for s in named] == ["rmg_epz"]
+    for s in named:
+        assert s["act"] in acts and s["act"] in naming.SHORT_ACT, s["id"]
+        assert api.sample_law(s) == dict(zip(("en", "bn"), naming.SHORT_ACT[s["act"]]))
+
+
 def test_control_is_counsel_only():
     assert next(s for s in api.SAMPLES if s["id"] == "control")["surfaces"] == ["counsel"]
 
@@ -69,5 +79,6 @@ def test_samples_endpoint_sends_the_gallery_fields_and_no_file_names():
         out = c.get("/api/samples").json()
     assert [s["id"] for s in out] == [s["id"] for s in api.SAMPLES]
     for s in out:
-        assert FIELDS <= set(s)
-        assert not {"file", "policy_file", "promises_file"} & set(s)
+        assert FIELDS <= set(s) and "law" in s
+        assert not {"file", "policy_file", "promises_file", "act"} & set(s)
+    assert {s["id"]: s["law"] for s in out}["rmg_epz"]["en"] == naming.SHORT_ACT["BD-EPZLABOUR-2019"][0]

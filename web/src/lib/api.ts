@@ -35,6 +35,8 @@ export interface Sample {
   /** the "নতুন" badge */
   new: boolean;
   surfaces: ("citizen" | "counsel")[];
+  /** the act the sample is about, from the citations' own short labels (e.g. the EPZ Act); null when the country says it */
+  law?: L10n | null;
   /** the sample also sends the employer's own policy */
   with_policy?: boolean;
   /** its plain-chatbot comparison from the last clean warm (spec 29 step 5.4); null until one has run */

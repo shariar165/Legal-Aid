@@ -321,7 +321,10 @@ function SampleRow({ sc, countries, busy, run }: { sc: Scenario; countries: Dest
             <span className={styles.sampleLaw}>{dest.law}</span>
           </>
         ) : p.country === "BD" ? (
-          "Bangladesh"
+          <>
+            Bangladesh
+            {p.law && <span className={styles.sampleLaw}>{p.law.en}</span>}
+          </>
         ) : (
           p.country
         )}

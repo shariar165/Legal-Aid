@@ -2,8 +2,10 @@
 import sys
 
 WAIT = "const until = async (f, t = 30000) => { const t0 = Date.now(); while (Date.now() - t0 < t) { const v = f(); if (v) return v; await new Promise(r => setTimeout(r, 200)); } throw new Error('timeout'); };"
-# Citizen draws inside a fixed phone frame with its own scroll: this lets the page grow to its full height
-GROW = "const st = document.createElement('style'); st.textContent = '[class$=_app]{height:auto!important;margin:0 auto!important;border-radius:0!important} [class$=_screen],[class$=_resultScroll]{overflow:visible!important}'; document.head.appendChild(st);"
+# Citizen draws inside a fixed phone frame with its own scroll: this lets the page grow to its full height. min-height
+# keeps a screen shorter than the viewport (the samples screen) at full height, as the page renders it, instead of
+# shrinking the frame and showing the body's darker background under it.
+GROW = "const st = document.createElement('style'); st.textContent = '[class$=_app]{height:auto!important;min-height:100dvh!important;margin:0 auto!important;border-radius:0!important} [class$=_screen],[class$=_resultScroll]{overflow:visible!important}'; document.head.appendChild(st);"
 # spec 33 step 0.3: home shows only the featured sample; any other opens from the samples screen ("সব নমুনা দেখুন")
 OPEN_SAMPLE = ("const openSample = async (id) => { let b = document.querySelector(`[data-sample=\"${id}\"]`);"
                " if (!b) { (await until(() => document.querySelector('[data-all-samples]'))).click();"

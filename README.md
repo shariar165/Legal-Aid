@@ -389,7 +389,7 @@ The tests cover:
      Malaysia, so the memo cites the 2014 Protocol first).
    - **Checks:** the group marked "dropped" holds the 2012 Trafficking Act citation that fails the currency gate, and
      the Critic's re-anchored 2026 citation passes ✓.
-   - Open the *Dhaka EPZ · appointment letter* sample. The Router strikes out the Labour Act, Labour Act s.176 (trade unions) is dropped as
+   - Open the *Dhaka EPZ · factory and EU buyer* sample. The Router strikes out the Labour Act, Labour Act s.176 (trade unions) is dropped as
      inapplicable inside an EPZ, and **Council** opens on "Where they disagree" with its 2 flagged risks. Ask "Should I
      sign this contract as it stands?", press **Hold a deliberation**, and read the Chief Justice's ruling (also in বাংলা).
 3. **Proof, 30 s.** The memo header says how a plain chatbot did. **Checks → Compare with a plain chatbot** shows it in
