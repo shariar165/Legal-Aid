@@ -1,6 +1,8 @@
 """Destination countries: the registry, detection, routing, wage limits and the country-aware playbook."""
 
+import dataclasses
 import re
+import unicodedata
 
 import pytest
 
@@ -11,9 +13,60 @@ from ain.agents.risk_analyst import load_rules
 from ain.agents.router import PACK_LABELS, decide
 from ain.models import Deduction, DocFacts, PackDecision, RouteDecision
 
-# how each statute words the cap or floor the registry claims it states
-FIGURE_WORDING = {50: ("50%", "half", "fifty"), 25: ("25 per cent", "one-fourth", "25%")}
-HOURS_WORDS = {8: "eight", 45: "forty-five"}
+# Registry figures (spec 33 step 0.2): each number, and the keys of a quote dict when a figure has several numbers
+FIGURE_NUMBERS = {"min_wage": ("amount",), "deduction_cap": ("pct",), "hours_limit": ("day", "week")}
+ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+        "seventeen eighteen nineteen").split()
+TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+# a percentage that is a whole fraction may be written as that fraction ("half the wage", "one-fourth")
+FRACTIONS = {2: ("half",), 3: ("one-third", "a third"), 4: ("one-fourth", "one-quarter", "a quarter", "quarter"),
+             5: ("one-fifth",), 10: ("one-tenth",)}
+
+
+def number_words(n: int) -> str:
+    if n < 20:
+        return ONES[n]
+    if n < 100:
+        return TENS[n // 10] + (f"-{ONES[n % 10]}" if n % 10 else "")
+    if n < 1000:
+        return f"{ONES[n // 100]} hundred" + (f" {number_words(n % 100)}" if n % 100 else "")
+    return f"{number_words(n // 1000)} thousand" + (f" {number_words(n % 1000)}" if n % 1000 else "")
+
+
+def _norm(t: str) -> str:
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFC", t)).strip()
+
+
+def states_number(quote: str, n: int, pct: bool = False) -> bool:
+    """The quote writes n as digits (never inside a longer number), as words, or for a percentage as its fraction."""
+    digits = re.sub(r"(?<=\d),(?=\d{3})", "", quote)
+    if re.search(rf"(?<!\d){n}(?!\d)", digits):
+        return True
+    words = [number_words(n)] + (list(FRACTIONS.get(100 // n, ())) if pct and 100 % n == 0 else [])
+    return any(re.search(r"\b" + re.escape(w).replace(r"\-", "[- ]").replace(r"\ ", "[- ]") + r"\b", quote, re.I) for w in words)
+
+
+def figure_problems(c: countries.Country, corpus) -> list[str]:
+    """Why a registry figure is not stated, verbatim, by the section it cites (empty when every figure is)."""
+    out = []
+    for name, keys in FIGURE_NUMBERS.items():
+        fig = getattr(c, name)
+        if not fig:
+            continue
+        sec = corpus.get(fig["citation_id"])
+        if sec is None or c.pack not in sec.packs:
+            out.append(f"{c.code} {name}: {fig['citation_id']} is not {c.code} law in the corpus")
+            continue
+        for key in keys:
+            quote = fig.get("quote")
+            quote = quote.get(key) if isinstance(quote, dict) else quote if len(keys) == 1 else None
+            if not quote:
+                out.append(f"{c.code} {name}.{key}: no quote")
+            elif _norm(quote) not in _norm(sec.text):
+                out.append(f"{c.code} {name}.{key}: quote is not verbatim in {fig['citation_id']}")
+            elif not states_number(_norm(quote), fig[key], pct=key == "pct"):
+                out.append(f"{c.code} {name}.{key}: the quote does not state {fig[key]}")
+    return out
 
 
 def _route(*packs):
@@ -30,19 +83,49 @@ def test_registry_covers_the_main_destinations():
 
 def test_registry_figures_are_stated_in_the_cited_sections(corpus):
     for c in countries.load_countries():
-        if c.deduction_cap:
-            sec = corpus.get(c.deduction_cap["citation_id"])
-            assert sec is not None and c.pack in sec.packs, c.code
-            assert any(w in sec.text for w in FIGURE_WORDING[c.deduction_cap["pct"]]), c.code
-        if c.min_wage:
-            sec = corpus.get(c.min_wage["citation_id"])
-            assert sec is not None and c.pack in sec.packs, c.code
-            assert f"{c.min_wage['amount']:,}" in sec.text, c.code
-        if c.hours_limit:
-            sec = corpus.get(c.hours_limit["citation_id"])
-            assert sec is not None and c.pack in sec.packs, c.code
-            day, week = (HOURS_WORDS[c.hours_limit[k]] for k in ("day", "week"))
-            assert f"more than {day} hours in one day" in sec.text and f"more than {week} hours in one week" in sec.text, c.code
+        assert figure_problems(c, corpus) == [], c.code
+    figures = [n for c in countries.load_countries() for n in FIGURE_NUMBERS if getattr(c, n)]
+    assert len(figures) >= 9  # 7 deduction caps, Malaysia's minimum wage and hours on main at spec 33 step 0.2
+
+
+def _country(code):
+    return next(c for c in countries.load_countries() if c.code == code)
+
+
+@pytest.mark.parametrize(
+    "code, change, problem",
+    [
+        # a wrong quote
+        ("SA", lambda c: {"deduction_cap": {**c.deduction_cap, "quote": c.deduction_cap["quote"].replace("half", "most")}}, "not verbatim"),
+        ("MY", lambda c: {"min_wage": {**c.min_wage, "citation_id": "MY-EA-1955-s24"}}, "not verbatim"),
+        ("QA", lambda c: {"deduction_cap": {k: v for k, v in c.deduction_cap.items() if k != "quote"}}, "no quote"),
+        ("SA", lambda c: {"deduction_cap": {**c.deduction_cap, "citation_id": "MY-EA-1955-s24"}}, "is not SA law"),
+        # a wrong figure
+        ("SA", lambda c: {"deduction_cap": {**c.deduction_cap, "pct": 25}}, "does not state 25"),
+        ("KW", lambda c: {"deduction_cap": {**c.deduction_cap, "pct": 50}}, "does not state 50"),
+        ("MY", lambda c: {"min_wage": {**c.min_wage, "amount": 1800}}, "does not state 1800"),
+        ("MY", lambda c: {"hours_limit": {**c.hours_limit, "day": 10}}, "hours_limit.day: the quote does not state 10"),
+        ("MY", lambda c: {"hours_limit": {**c.hours_limit, "quote": c.hours_limit["quote"]["day"]}}, "hours_limit.day: no quote"),
+    ],
+)
+def test_a_wrong_quote_or_figure_fails(corpus, code, change, problem):
+    c = _country(code)
+    problems = figure_problems(dataclasses.replace(c, **change(c)), corpus)
+    assert any(problem in p for p in problems), problems
+
+
+def test_numbers_are_read_as_digits_words_or_fractions():
+    assert [number_words(n) for n in (8, 45, 50, 1700)] == ["eight", "forty-five", "fifty", "one thousand seven hundred"]
+    assert states_number("Monthly: RM1,700", 1700) and states_number("not exceed (50%) fifty percent", 50)
+    assert states_number("more than forty five hours", 45)
+    assert states_number("may not exceed half the wage", 50, pct=True) and states_number("within the limits of one-fourth", 25, pct=True)
+    assert not states_number("a fee of 150 riyals", 50) and not states_number("RM 1,7000", 1700)
+    assert not states_number("half the wage", 50)  # a fraction counts only for a percentage
+    assert not states_number("three quarters of his wage", 25, pct=True)
+
+
+def test_registry_has_room_for_domestic_and_end_of_service_blocks():
+    assert all(c.domestic is None and c.end_of_service is None for c in countries.load_countries())
 
 
 def test_every_country_has_its_own_law_in_the_playbook(corpus):

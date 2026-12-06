@@ -57,7 +57,7 @@ def _gold_docs() -> list[str] | None:
 
 def _figures(c: countries.Country) -> dict[str, str | None]:
     mw, cap, hours = c.min_wage, c.deduction_cap, c.hours_limit
-    eos = getattr(c, "end_of_service", None)  # registry field from step 3.3
+    eos = c.end_of_service
     return {
         "min_wage": f"{c.currency} {mw['amount']:,}" if mw else None,
         "deduction_cap": f"{cap['pct']}%" if cap else None,
@@ -67,7 +67,7 @@ def _figures(c: countries.Country) -> dict[str, str | None]:
 
 
 def _domestic(c: countries.Country) -> str | None:
-    d = getattr(c, "domestic", None)  # registry field from step 1.2
+    d = c.domestic
     return (d.get("general_law") or "yes") if d else None
 
 
