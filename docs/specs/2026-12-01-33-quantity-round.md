@@ -795,8 +795,12 @@ One sample per night, after `smoke_live` shows enough quota. Fill in the dates w
 | 4 | 2.1 | `migrant_mv` | new sample |
 | 5 | 2.2 | `migrant_jo` | new sample |
 | 6 | 4.1 | both notice samples | single judge (Groq) only, so both fit one night |
-| 7 | — | spare: samples the IDF report moved; bench trap set re-run | |
-| 8 | — | spare | |
+| 7 | — | spare: samples the IDF report moved; bench trap set re-run | `migrant_photo` here only for the keys BM25 moved (`--keep-backups`: misses only) |
+| 8 | — | `migrant_photo` | featured sample: warm every key before a deploy. **Done 2026-12-06:** 106 of 106 calls replay (ledger=1, dense=0); 18 Remedies (Sunny) answers are labelled Groq backups (gemma 429); OpenRouter 50 → 24 |
+
+Replay-miss audit, 2026-12-06 (Railway's flags: `AIN_LEDGER=1`, `AIN_DENSE=0`): `migrant_sa` misses 5 calls and
+`migrant_sa_policy` 49 (its Adversary chain was never warmed). Nights 1–2 warm both after 1.1, which moves every Saudi
+key anyway. `migrant_text`, `rmg_epz` and `control` miss none.
 
 **Code freeze:** three days before final judging. No [PROMPT] merge after the last free night.
 
