@@ -4,7 +4,7 @@ and warms the LLM cache so the demo can later run with AIN_LLM_MODE=replay (no n
     python -m scripts.smoke_live            (from backend/, with keys in ../.env)
     python -m scripts.smoke_live --docs 1   (warm one hero doc: the OpenRouter free tier allows 50 requests/day)
     python -m scripts.smoke_live --doc long_migrant_msa.txt   (one named document, e.g. the ~25 page long-context sample)
-    python -m scripts.smoke_live --docs 0 --probe openrouter/baidu/ernie-5.5-flash-preview:free   (a candidate model)
+    python -m scripts.smoke_live --docs 0 --probe openrouter/recursive/flint-v1.1:free   (a candidate model)
 """
 
 from __future__ import annotations

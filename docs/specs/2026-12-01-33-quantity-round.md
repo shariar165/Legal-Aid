@@ -795,12 +795,25 @@ One sample per night, after `smoke_live` shows enough quota. Fill in the dates w
 | 4 | 2.1 | `migrant_mv` | new sample |
 | 5 | 2.2 | `migrant_jo` | new sample |
 | 6 | 4.1 | both notice samples | single judge (Groq) only, so both fit one night |
-| 7 | — | spare: samples the IDF report moved; bench trap set re-run | `migrant_photo` here only for the keys BM25 moved (`--keep-backups`: misses only) |
+| 7 | `regal-flint` | `migrant_text` + `rmg_epz` | Regal → Flint v1.1 moves 50 + 25 keys; ≤ 45 OpenRouter requests (3n: Regal's opinions and reviews, Sunny's reviews). Also any sample the IDF report moved, if quota is left |
 | 8 | — | `migrant_photo` | featured sample: warm every key before a deploy. **Done 2026-12-06:** 106 of 106 calls replay (ledger=1, dense=0); 18 Remedies (Sunny) answers are labelled Groq backups (gemma 429); OpenRouter 50 → 24 |
+| T | `regal-flint` | Regal trap probe | `python -m eval.bench_quality --arms "" --no-pressure --probe bench_b=openrouter/recursive/flint-v1.1:free`: 1 request a trap, 38 traps, so a night of its own, any free night before 9 |
+| 9 | `regal-flint` | `migrant_photo` | featured sample, again: Regal → Flint v1.1 moves 50 of its keys (≤ 30 OpenRouter requests). Covers the keys BM25 moved too. Replaces night 8's bench answers |
 
 Replay-miss audit, 2026-12-06 (Railway's flags: `AIN_LEDGER=1`, `AIN_DENSE=0`): `migrant_sa` misses 5 calls and
 `migrant_sa_policy` 49 (its Adversary chain was never warmed). Nights 1–2 warm both after 1.1, which moves every Saudi
 key anyway. `migrant_text`, `rmg_epz` and `control` miss none.
+
+**Regal → Flint v1.1 (branch `regal-flint`, 2026-12-07).** OpenRouter made ERNIE paid-only and withdrew Flint v1.0, so
+Regal moves to Flint v1.1 and every Flint v1.0 backup to v1.1. A model is part of the cache key, and each judge's peer
+review quotes the others' opinions, so every bench case moves 5 keys: Regal's opinion and review, Sunny's and Grey's
+reviews, the Chief Justice (the memo too if a verdict changes). Per sample: `migrant_photo` 50, `migrant_text` 50,
+`migrant_sa` 45, `migrant_sa_policy` 65, `rmg_epz` 25, `control` 0. Nights 1–2 warm the Saudi samples with the new
+routing (1.1 moves them anyway), and nights 3–6 warm new samples with it. After each warm, `warm_clean --dry` must list
+no Regal (`bench_b`) answer as a fallback: a cached Groq-backup answer for Regal is read before Flint is asked
+(`rmg_epz` holds one, gpt-oss-20b, from before 2026-12-07), so `--dry --purge` it and warm again.
+**Deploy rule: the `regal-flint` routing deploys only after night 9** (and night T). Until then Railway keeps main's
+routing, where Regal answers on its labelled Groq backup.
 
 **Code freeze:** three days before final judging. No [PROMPT] merge after the last free night.
 

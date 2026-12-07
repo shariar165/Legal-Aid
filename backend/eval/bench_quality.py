@@ -3,7 +3,7 @@
     python -m eval.bench_quality                            # every arm on the trap set (Groq judges, no OpenRouter quota)
     python -m eval.bench_quality --arms baseline_1,baseline_2 --keep
     python -m eval.bench_quality --probe bench_b=allam-2-7b  # a candidate fallback judge: first opinions only
-    python -m eval.bench_quality --arms "" --no-pressure --probe bench_b=openrouter/baidu/ernie-5.5-flash-preview:free
+    python -m eval.bench_quality --arms "" --no-pressure --probe bench_b=openrouter/recursive/flint-v1.1:free
                                                             # a seat's own OpenRouter model, no fallback (1 free request a trap)
     python -m eval.bench_quality --gold                     # also gold.yaml recall/precision through the whole pipeline
     python -m eval.bench_quality --arms "" --keep           # only the council pressure trap (see below)

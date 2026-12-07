@@ -66,7 +66,7 @@ offline replay mode" · "Token-bucket rate pacing from provider headers".
 
 **Tick:** ChatGPT (OpenAI's open-weight **GPT-OSS 120B / 20B**, via Groq) · Qwen (**Qwen 3.8 27B**, via Groq) ·
 Claude (**development**: the code was written with Claude Code). **Add:** Google **Gemma 4 31B / 26B** ·
-Baidu **ERNIE 5.5 Flash** · Recursive **Flint v1.0** (backups) · **multilingual-e5-small** (embeddings) · **EasyOCR** (bn + en).
+Recursive **Flint v1.1** (Regal, and backups) · **multilingual-e5-small** (embeddings) · **EasyOCR** (bn + en).
 (Not Gemini, Llama, Grok, Mistral, DeepSeek or Kimi: don't tick them.)
 
 ## How & why did you use these LLMs? (/5)
