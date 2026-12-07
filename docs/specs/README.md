@@ -38,3 +38,4 @@ the current state.
 | 30 | 2026-11-29 | [ILO forced-labour indicators (spec 29 step 7.2)](2026-11-29-30-ilo-indicators.md) |
 | 32 | 2026-11-29 | [Law-change alerts (spec 29 step 7.3)](2026-11-29-32-law-alerts.md) |
 | 33 | 2026-12-01 | [Quantity round: more countries, more workers, more documents (work order)](2026-12-01-33-quantity-round.md) |
+| 34 | 2026-12-07 | [Live run: Case Room, speed, risk card, vote table (work order)](2026-12-07-34-live-run.md) |
