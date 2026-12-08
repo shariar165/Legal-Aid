@@ -406,6 +406,15 @@ The tests cover:
 - **Live timings are estimates.** The live view's "time left" comes from the pace of the last few law checks, so it
   jumps when a free model queues. Verifying the playbook's claims while the Adversary still works is built
   (`pipeline.overlap_verify`) but off until a live run shows it is faster.
+- **A few new uploads a day on the free tier.** This is an estimate from the timing harness (`python -m
+  eval.timing_sim`, spec 34.1), on fake answers with uncalibrated latencies, and it holds until a live run checks it.
+  - **How many fit:** about 4 uploads a day of a 14-clause services contract, or 3 of a 9–12-risk labour contract,
+    before Groq's gpt-oss-120b runs out of its 200K tokens a day. The judges and the drafter then fall back to their
+    backups.
+  - **Why that bucket:** gpt-oss-120b carries the Adversary, the Chief Justice and the memo, plus Sunny's fallback,
+    because Gemma answers 429 to every call today.
+  - **How long one takes:** a new upload takes about 5–10 minutes, most of it queued behind those per-model limits.
+  - **Samples are free:** their cached replays cost nothing.
 - **The start page's chatbot numbers come from the last clean warm-up** (`demo/comparisons.json`); the line is hidden
   until one exists. A sample run shows its own comparison.
 - **No case law yet.** The corpus has statutes, regulations, voluntary standards and three ILO supervisory (CEACR) observations. It has no court judgments: no Bangladesh High Court or Appellate Division rulings, and no CourtListener or Caselaw Access Project data. Adding judgments needs verbatim official text and a citation format, and is the next corpus step.

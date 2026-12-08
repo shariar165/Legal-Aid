@@ -99,6 +99,32 @@ class _KeyRejected(_RouteFailed):
     reason = "key rejected"
 
 
+@dataclass
+class _Timing:
+    """Where one route's attempt at a call spent its time (spec 34.1). Filled by `_post`; read only for reporting."""
+
+    wait_s: float = 0.0
+    http_s: float = 0.0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    remaining_tokens: int | None = None
+
+    def usage(self, payload: dict) -> None:
+        u = payload.get("usage") if isinstance(payload, dict) else None
+        if isinstance(u, dict):  # summed: an answer that was not JSON and was asked again still spent its tokens
+            self.prompt_tokens += int(u.get("prompt_tokens") or 0)
+            self.completion_tokens += int(u.get("completion_tokens") or 0)
+
+    def remaining(self, raw: str | None) -> None:
+        try:
+            self.remaining_tokens = int(float(raw)) if raw is not None else self.remaining_tokens
+        except ValueError:
+            pass
+
+    def spent(self) -> float:
+        return self.wait_s + self.http_s
+
+
 @dataclass(frozen=True)
 class Route:
     prov: config.ProviderConfig
@@ -382,7 +408,7 @@ class LLM:
         if self.mode == "fake":
             if fake is None:
                 raise LLMError(f"No fake response for task {task}")
-            self._record(info, OutboundCall(agent=agent, role=role, provider="fake", model="fake", chars=len(system) + len(user)))
+            self._record(info, OutboundCall(agent=agent, role=role, task=task, provider="fake", model="fake", chars=len(system) + len(user)))
             if pace := fake_pace():  # dev only: lets a browser check watch the live views fill in (spec 29 step 4.3)
                 await asyncio.sleep(pace)
             return fake()
@@ -401,11 +427,11 @@ class LLM:
                 data, used = _unwrap(hit, r.model)
                 if not isinstance(data, dict):  # saved before answers were checked: ask again rather than crash on it
                     continue
-                self._record(info, OutboundCall(agent=agent, role=role, provider=r.prov.name, model=used, chars=chars, cached=True, fallback=_is_fallback(r, used), fallback_reason=_fallback_why(role, r, used, None)))
+                self._record(info, OutboundCall(agent=agent, role=role, task=task, provider=r.prov.name, model=used, chars=chars, cached=True, fallback=_is_fallback(r, used), fallback_reason=_fallback_why(role, r, used, None)))
                 return data
         if self.mode == "replay":
             if fake is not None:
-                self._record(info, OutboundCall(agent=agent, role=role, provider="fake", model="fake", chars=0))
+                self._record(info, OutboundCall(agent=agent, role=role, task=task, provider="fake", model="fake", chars=0))
                 return fake()
             raise LLMError(f"replay mode: no cached answer for {agent}/{task}")
 
@@ -413,11 +439,16 @@ class LLM:
         errors: list[str] = []
         malformed = False
         failed: str | None = None  # why the first route that failed did: what a fallback answer says
+        failover = 0.0  # time spent on routes that failed (spec 34.1)
         for i, r in enumerate(routes):
+            t = _Timing()
+            asked = time.monotonic()
             try:
                 async with self._sem, self._model_slot(r):
-                    data, used = await self._post(r, messages, temperature, max_tokens, last=i == len(routes) - 1)
+                    t.wait_s += time.monotonic() - asked
+                    data, used = await self._post(r, messages, temperature, max_tokens, last=i == len(routes) - 1, timing=t)
             except _RouteFailed as e:
+                failover += time.monotonic() - asked
                 if isinstance(e, _Gone):
                     mark_gone(r.prov.name, r.model)
                 log.warning("%s: %s", agent, e)
@@ -426,7 +457,12 @@ class LLM:
                 failed = failed or e.reason
                 continue
             cache[key(r)] = {"__ain__": 1, "data": data, "model": used}
-            self._record(info, OutboundCall(agent=agent, role=role, provider=r.prov.name, model=used, chars=chars, fallback=_is_fallback(r, used), fallback_reason=_fallback_why(role, r, used, failed)))
+            self._record(info, OutboundCall(
+                agent=agent, role=role, task=task, provider=r.prov.name, model=used, chars=chars, fallback=_is_fallback(r, used),
+                fallback_reason=_fallback_why(role, r, used, failed), wait_s=round(t.wait_s, 3), http_s=round(t.http_s, 3),
+                failover_s=round(failover, 3), prompt_tokens=t.prompt_tokens, completion_tokens=t.completion_tokens,
+                remaining_tokens=t.remaining_tokens,
+            ))
             return data
         raise (MalformedAnswer if malformed else LLMError)(f"{agent}: every route for role '{role}' failed: " + " | ".join(errors))
 
@@ -452,8 +488,16 @@ class LLM:
         if self._on_call:
             self._on_call(call)
 
-    async def _post(self, route: Route, messages: list, temperature: float, max_tokens: int, last: bool) -> tuple[dict, str]:
+    async def _post(
+        self, route: Route, messages: list, temperature: float, max_tokens: int, last: bool, timing: _Timing | None = None,
+    ) -> tuple[dict, str]:
         prov, model = route.prov, route.model
+        t = timing or _Timing()
+
+        async def pause(seconds: float) -> None:  # every wait on this route, so the trace can say where the time went
+            start = time.monotonic()
+            await asyncio.sleep(seconds)
+            t.wait_s += time.monotonic() - start
         body: dict[str, Any] = {
             "model": model,
             "messages": messages,
@@ -488,17 +532,21 @@ class LLM:
                     delay = max(delay, bucket.reserve(need))  # the two clocks run together: the longer one decides
                 if delay > 0:
                     self._rate_wait(delay, prov, model)
-                    await asyncio.sleep(delay)
+                    await pause(delay)
                 # here, just before sending, and not in json(): calls queued behind a semaphore or a pacing wait when the
                 # quota ran out must not go out either, and a backup route is tried only after the primary failed
                 if _halted:
                     raise QuotaHalt(f"{_halted[0]}'s daily quota is used up: stopping rather than answering on {where}")
+                sent = time.monotonic()
                 try:
                     r = await client.post(f"{prov.base_url}/chat/completions", json=body, headers=headers)
                 except httpx.TransportError as e:
+                    t.http_s += time.monotonic() - sent
                     last_err = e
-                    await asyncio.sleep(min(20, 2 ** attempt))
+                    await pause(min(20, 2 ** attempt))
                     continue
+                t.http_s += time.monotonic() - sent
+                t.remaining(r.headers.get("x-ratelimit-remaining-tokens"))
                 if bucket:
                     bucket.sync(r.headers.get("x-ratelimit-remaining-tokens"))
                 if r.status_code == 413:
@@ -517,7 +565,7 @@ class LLM:
                         raise _RouteFailed(f"{where}: rate limited for {wait:.0f}s", "rate limited")
                     if r.status_code == 429 or r.headers.get("retry-after"):
                         self._rate_wait(wait, prov, model)
-                    await asyncio.sleep(wait)
+                    await pause(wait)
                     continue
                 if r.status_code == 400 and "response_format" in body and "json" in r.text.lower():
                     body.pop("response_format")  # some models reject json mode; prompt still demands JSON
@@ -530,6 +578,7 @@ class LLM:
                     # no endpoint for our data policy, a bad request: this route cannot answer
                     raise _RouteFailed(f"{where}: {r.status_code} {r.text[:200]}", f"error {r.status_code}")
                 payload = r.json()
+                t.usage(payload)
                 content = (payload.get("choices") or [{}])[0].get("message", {}).get("content") or ""
                 used = payload.get("model") or model
                 if not content.strip():
@@ -542,7 +591,7 @@ class LLM:
                 except ValueError as e:  # includes json.JSONDecodeError
                     self.json_retries += 1
                     last_err = e
-                    await asyncio.sleep(min(20, 2 ** attempt))
+                    await pause(min(20, 2 ** attempt))
         raise (_Malformed if isinstance(last_err, ValueError) else _RouteFailed)(f"{where} failed after retries: {last_err}")
 
 
