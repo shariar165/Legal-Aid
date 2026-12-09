@@ -58,14 +58,17 @@ async def test_usage_and_remaining_tokens_land_on_the_call(clock, monkeypatch):
 
 async def test_a_pacing_wait_shows_as_wait(clock, monkeypatch):
     serve(monkeypatch, lambda req, body: answer(body["model"]))
-    llm_mod._pacer("groq").slots = [clock[0]] * config.provider("groq").rpm  # a full minute's requests just went out
+    prov = config.provider("groq")
+    llm_mod._pacer(llm_mod.pacer_key(prov, config.role("judge").model)).slots = [clock[0]] * prov.rpm  # a full minute's requests just went out
     llm = LLM(mode="live")
     await call(llm)
     assert llm.calls[-1].wait_s == pytest.approx(60, abs=0.01)
 
 
 async def test_time_on_a_route_that_failed_is_failover(clock, monkeypatch):
-    """Sunny's Gemma answers 429 three times (1, 2 and 4 s apart), then the Groq backup answers."""
+    """Without spec 34.2d's fail-fast, Sunny's Gemma answers 429 three times (1, 2 and 4 s apart), then the Groq backup
+    answers: those 7 s are failover."""
+    monkeypatch.setattr(config, "scheduler", lambda: config.Scheduler(cooldown_s=0))
     def handler(req, body):
         if req.url.host == "openrouter.ai":
             return httpx.Response(429, json={"error": {"message": "rate-limited upstream"}})

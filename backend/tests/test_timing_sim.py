@@ -38,11 +38,24 @@ def test_adversary_grounding_queues_on_gpt_oss_120b(perf):
     assert all(c["tokens"] > 3000 for c in grounding)
 
 
-def test_sunny_spends_three_requests_on_gemma_per_opinion(perf):
-    """Gemma answers 429 to every call today: each of Sunny's calls asks it 3 times, then falls back to gpt-oss-120b."""
-    sunny = [c for c in run_timing.calls(perf) if c["role"] == "bench_a" and not c["cached"]]
+@pytest.fixture(scope="module")
+def perf_before():
+    return timing_sim.simulate("perf", fixes="none")
+
+
+def test_before_34_2_sunny_spent_three_requests_on_gemma_per_opinion(perf_before):
+    """Gemma answers 429 to every call today: without spec 34.2 each of Sunny's calls asked it 3 times, then fell back to
+    gpt-oss-120b."""
+    sunny = [c for c in run_timing.calls(perf_before) if c["role"] == "bench_a" and not c["cached"]]
     assert sunny and all(c["fallback"] and c["bucket"] == "groq/openai/gpt-oss-120b" for c in sunny)
-    assert perf["_sim"]["requests"][config.role("bench_a").model] == 3 * len(sunny)
+    assert perf_before["_sim"]["requests"][config.role("bench_a").model] == 3 * len(sunny)
+
+
+def test_with_34_2_gemma_gets_one_request_per_cool_down_and_the_run_is_faster(perf, perf_before):
+    """The perf run fits in one cool-down window: one request to Gemma, one to ERNIE, and the backups answer the rest."""
+    assert perf["_sim"]["requests"][config.role("bench_a").model] == 1
+    assert perf["_sim"]["requests"][config.role("bench_b").model] == 1
+    assert run_timing.report(perf)["wall_s"] < run_timing.report(perf_before)["wall_s"]
 
 
 def test_nothing_rate_limited_means_no_failover():

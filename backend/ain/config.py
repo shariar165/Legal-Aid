@@ -156,6 +156,32 @@ def overlap_verify() -> bool:
     return bool((_raw().get("pipeline") or {}).get("overlap_verify"))
 
 
+@dataclass(frozen=True)
+class Scheduler:
+    """`scheduler:` in config.yaml (spec 34.2): how the LLM layer spends the free tier. Each switch is cache-neutral, and
+    turning it off gives back the behaviour before spec 34.2. All off is `Scheduler.off()`."""
+
+    slot_after_wait: bool = True  # (a) take a concurrency slot only to send, never while waiting for a rate limit
+    rpm_per_model: tuple[str, ...] = ("groq",)  # (b) providers whose requests-per-minute limit is per model
+    true_up_tokens: bool = True  # (c) reserve the expected output once; settle on the provider's own usage
+    cooldown_s: float = 600.0  # (d) a free OpenRouter model that answers 429 sits out this long; 0 = off
+
+    @classmethod
+    def off(cls) -> "Scheduler":
+        return cls(slot_after_wait=False, rpm_per_model=(), true_up_tokens=False, cooldown_s=0.0)
+
+
+def scheduler() -> Scheduler:
+    s = _raw().get("scheduler") or {}
+    d = Scheduler()
+    return Scheduler(
+        slot_after_wait=bool(s.get("slot_after_wait", d.slot_after_wait)),
+        rpm_per_model=tuple(s.get("rpm_per_model", d.rpm_per_model) or ()),
+        true_up_tokens=bool(s.get("true_up_tokens", d.true_up_tokens)),
+        cooldown_s=float(s.get("cooldown_s", d.cooldown_s) or 0),
+    )
+
+
 def ocr_confirm_floor(engine: str | None) -> float:
     """Salary confidence under which the worker confirms the figure, per OCR engine (spec 28); 0.9 if unlisted."""
     floors = ((_raw().get("ocr") or {}).get("confirm_floor") or {})

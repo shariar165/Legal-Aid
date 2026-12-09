@@ -163,17 +163,18 @@ def test_judge_seats_never_share_a_model():
 
 
 async def test_free_endpoints_run_at_most_max_parallel_per_model(live, monkeypatch):
+    """Counted at the provider: the slot is taken inside `_post`, for the send only (spec 34.2a)."""
     active = peak = 0
 
-    async def slow_post(self, route, *a, **kw):
+    async def slow(req, body):
         nonlocal active, peak
         active += 1
         peak = max(peak, active)
         await REAL_SLEEP(0.01)
         active -= 1
-        return {"ok": True}, route.model
+        return answer(body["model"])
 
-    monkeypatch.setattr(LLM, "_post", slow_post)
+    serve(monkeypatch, slow)
     llm = LLM(mode="live")
     await asyncio.gather(*(call(llm, user=f"q{i}") for i in range(6)))
     assert peak == config.provider("openrouter").max_parallel
@@ -254,7 +255,7 @@ async def test_the_requests_per_minute_pacer_announces_its_wait(live, monkeypatc
     serve(monkeypatch, lambda req, body: answer(body["model"]))
     prov = config.provider("groq")
     now = llm_mod.time.monotonic()
-    llm_mod._pacer("groq").slots = [now] * prov.rpm
+    llm_mod._pacer(llm_mod.pacer_key(prov, config.role("fast").model)).slots = [now] * prov.rpm
     llm, events, _ = waits(monkeypatch)
     await call(llm, role="fast")
     assert [t for t, _ in events] == ["rate_wait"] and events[0][1]["seconds"] > 50
@@ -265,7 +266,7 @@ async def test_pacer_and_token_bucket_together_wait_the_longer_of_the_two(live, 
     serve(monkeypatch, lambda req, body: answer(body["model"]))
     prov = config.provider("groq")
     model = config.role("fast").model
-    llm_mod._pacer("groq").slots = [llm_mod.time.monotonic()] * prov.rpm
+    llm_mod._pacer(llm_mod.pacer_key(prov, model)).slots = [llm_mod.time.monotonic()] * prov.rpm
     llm_mod._bucket(prov, model).level = -2000.0
     llm, events, sleeps = waits(monkeypatch)
     await call(llm, role="fast")

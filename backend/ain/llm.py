@@ -174,36 +174,71 @@ class _TokenBucket:
 
     Reservations are synchronous, so concurrent calls queue up without a lock. The level may go negative: later
     callers then wait for the debt to refill. After each answer the level is re-synced from the provider's own
-    `x-ratelimit-remaining-tokens` header, so a wrong estimate corrects itself."""
+    `x-ratelimit-remaining-tokens` header, so a wrong estimate corrects itself.
+
+    With honest accounting (spec 34.2c) the bucket also keeps `pending`, the tokens reserved by calls not yet settled:
+    the header sync subtracts the other calls still pending instead of only ever lowering the level, and an answer
+    without that header settles on its `usage`, refunding an over-reservation."""
 
     def __init__(self, tpm: int) -> None:
         self.tpm = tpm
         self.level = float(tpm)
         self.at = time.monotonic()
+        self.pending = 0.0
 
     def _refill(self) -> None:
         now = time.monotonic()
         self.level = min(self.tpm, self.level + (now - self.at) * self.tpm / 60)
         self.at = now
 
-    def reserve(self, tokens: int) -> float:
-        """Take `tokens` (capped at one minute's budget) and return how long to wait before sending."""
+    def reserve(self, tokens: int, hold: bool = False) -> float:
+        """Take `tokens` (capped at one minute's budget) and return how long to wait before sending. `hold`: count them
+        as pending until `settle` or `refund`."""
         self._refill()
-        self.level -= min(tokens, self.tpm)
+        take = min(tokens, self.tpm)
+        self.level -= take
+        if hold:
+            self.pending += take
         return max(0.0, -self.level * 60 / self.tpm)
 
-    def sync(self, remaining: str | None) -> None:
+    def held(self, tokens: int) -> float:
+        """What `reserve(tokens, hold=True)` took: what to pass to `settle` or `refund` later."""
+        return float(min(tokens, self.tpm))
+
+    def settle(self, reserved: float, used: int | None, synced: bool) -> None:
+        """The call answered. After a header sync the level already holds the provider's count; otherwise true it up to
+        `used` (the provider's usage), refunding or charging the difference."""
+        self.pending = max(0.0, self.pending - reserved)
+        if used is not None and not synced:
+            self._refill()
+            self.level = min(self.tpm, self.level + reserved - used)
+
+    def refund(self, reserved: float) -> None:
+        """The call never reached the provider's budget (its route failed): give its reservation back."""
+        self.pending = max(0.0, self.pending - reserved)
+        self._refill()
+        self.level = min(self.tpm, self.level + reserved)
+
+    def sync(self, remaining: str | None, mine: float | None = None) -> bool:
+        """Re-sync from the provider's header. `mine=None`: the old rule, only ever lower the level. Otherwise the level is
+        what the provider says is left, less what the other calls still pending will spend (spec 34.2c)."""
         try:
             left = float(remaining) if remaining is not None else None
         except ValueError:
-            return
-        if left is not None:
-            self._refill()
-            self.level = min(self.level, left)
+            return False
+        if left is None:
+            return False
+        self._refill()
+        self.level = min(self.level, left) if mine is None else min(self.tpm, left - max(0.0, self.pending - mine))
+        return True
 
 
 _pacers: dict[str, _Pacer] = {}
 _buckets: dict[tuple[str, str], _TokenBucket] = {}
+_out_avg: dict[tuple[str, str, str], float] = {}  # (provider, model, task kind) -> usual completion tokens (spec 34.2c)
+_cooling: dict[tuple[str, str], float] = {}  # (provider, model) -> when its cool-down ends (spec 34.2d)
+_proven: set[tuple[str, str]] = set()  # free models that answered since they last cooled: no longer one-at-a-time
+_probes: dict[tuple[str, str], asyncio.Lock] = {}
 _tripped: dict[str, float] = {}  # provider -> wall-clock time its daily quota resets
 _gone: dict[tuple[str, str], float] = {}  # (provider, model) -> when to try it again
 _picks: dict[str, tuple[str, str]] = {}  # role -> (provider, model) the seat health check chose to answer first
@@ -214,7 +249,50 @@ _halted: list[str] = []
 
 
 def _pacer(name: str) -> _Pacer:
+    """A requests-per-minute window: `provider`, or `provider/model` for a provider whose limit is per model."""
     return _pacers.setdefault(name, _Pacer())
+
+
+def pacer_key(prov: config.ProviderConfig, model: str) -> str:
+    return f"{prov.name}/{model}" if prov.name in config.scheduler().rpm_per_model else prov.name
+
+
+def _expected_output(prov: config.ProviderConfig, model: str, task: str, default: int) -> int:
+    return round(_out_avg.get((prov.name, model, task.split(":")[0]), default))
+
+
+def _learn_output(prov: config.ProviderConfig, model: str, task: str, completion: int) -> None:
+    if completion > 0:
+        k = (prov.name, model, task.split(":")[0])
+        _out_avg[k] = completion if k not in _out_avg else 0.5 * _out_avg[k] + 0.5 * completion
+
+
+def mark_cooling(provider: str, model: str, seconds: float) -> None:
+    _cooling[(provider, model)] = time.time() + seconds
+    _proven.discard((provider, model))
+
+
+def is_cooling(provider: str, model: str) -> bool:
+    until = _cooling.get((provider, model))
+    if until is not None and time.time() >= until:
+        _cooling.pop((provider, model), None)  # its next request is a probe again (`_proven` was cleared)
+        return False
+    return until is not None
+
+
+def cooling() -> list[dict]:
+    """Models sitting out a cool-down after a 429, for /api/health."""
+    now = time.time()
+    return [{"provider": p, "model": m, "seconds_left": round(until - now)} for (p, m), until in sorted(_cooling.items()) if until > now]
+
+
+def _coolable(prov: config.ProviderConfig, model: str, last: bool) -> bool:
+    """A free OpenRouter model that fails fast and cools on a 429 (spec 34.2d): only when the call has another route."""
+    return not last and prov.name == "openrouter" and config.is_free_model(model) and config.scheduler().cooldown_s > 0
+
+
+def _probe(prov: config.ProviderConfig, model: str) -> asyncio.Lock:
+    return _probes.setdefault((prov.name, model), asyncio.Lock())
 
 
 def _bucket(prov: config.ProviderConfig, model: str) -> _TokenBucket | None:
@@ -273,11 +351,13 @@ def pick(role: str, provider: str, model: str, why: str | None = None) -> None:
         _pick_why[role] = why
 
 
-def plan(role: str) -> list[Route]:
-    """The role's routes as they stand: gone models taken out, the health check's pick first, the rest in configured
-    order. Models left of one configured route stay together, so OpenRouter still gets them as `models: [...]`."""
+def plan(role: str, skip_cooling: bool = True) -> list[Route]:
+    """The role's routes as they stand: gone models taken out (and cooling ones, unless `skip_cooling` is off), the
+    health check's pick first, the rest in configured order. Models left of one configured route stay together, so
+    OpenRouter still gets them as `models: [...]`."""
     configured = all_routes(role)
-    flat = [(i, r, m) for i, r in enumerate(configured) for m in (r.model, *r.fallbacks) if not is_gone(r.prov.name, m)]
+    flat = [(i, r, m) for i, r in enumerate(configured) for m in (r.model, *r.fallbacks)
+            if not is_gone(r.prov.name, m) and not (skip_cooling and is_cooling(r.prov.name, m))]
     chosen = _picks.get(role)
     if chosen:
         flat.sort(key=lambda x: (x[1].prov.name, x[2]) != chosen)  # stable: only the pick moves
@@ -299,6 +379,10 @@ def reset_breakers() -> None:
     _halted.clear()
     _pacers.clear()
     _buckets.clear()
+    _out_avg.clear()
+    _cooling.clear()
+    _proven.clear()
+    _probes.clear()
 
 
 def _quota_reset(r: httpx.Response) -> float | None:
@@ -373,7 +457,11 @@ class LLM:
 
     def routes(self, role: str) -> list[Route]:
         """Routes that can be called right now: the provider has a key and is not out of quota."""
-        live = [r for r in plan(role) if r.prov.api_key and not is_tripped(r.prov.name)]
+        def usable(routes: list[Route]) -> list[Route]:
+            return [r for r in routes if r.prov.api_key and not is_tripped(r.prov.name)]
+
+        # a cooling model is skipped only while the role has another way to answer: the last route is never cooled away
+        live = usable(plan(role)) or usable(plan(role, skip_cooling=False))
         if not live and self.mode == "live":
             primary = all_routes(role)[0]
             raise LLMError(f"No usable provider for role '{role}' ({primary.prov.key_env} missing or quota exhausted)")
@@ -440,13 +528,18 @@ class LLM:
         malformed = False
         failed: str | None = None  # why the first route that failed did: what a fallback answer says
         failover = 0.0  # time spent on routes that failed (spec 34.1)
+        slot_after_wait = config.scheduler().slot_after_wait
         for i, r in enumerate(routes):
             t = _Timing()
             asked = time.monotonic()
+            last = i == len(routes) - 1
             try:
-                async with self._sem, self._model_slot(r):
-                    t.wait_s += time.monotonic() - asked
-                    data, used = await self._post(r, messages, temperature, max_tokens, last=i == len(routes) - 1, timing=t)
+                if slot_after_wait:  # spec 34.2a: _post takes the slots for each send, not while it waits
+                    data, used = await self._post(r, messages, temperature, max_tokens, last=last, timing=t, task=task)
+                else:
+                    async with self._sem, self._model_slot(r):
+                        t.wait_s += time.monotonic() - asked
+                        data, used = await self._post(r, messages, temperature, max_tokens, last=last, timing=t, task=task, held=True)
             except _RouteFailed as e:
                 failover += time.monotonic() - asked
                 if isinstance(e, _Gone):
@@ -490,9 +583,12 @@ class LLM:
 
     async def _post(
         self, route: Route, messages: list, temperature: float, max_tokens: int, last: bool, timing: _Timing | None = None,
+        task: str = "", held: bool = False,
     ) -> tuple[dict, str]:
+        """One route's attempts at a call. `held`: the caller already holds this job's concurrency slots (spec 34.2a off)."""
         prov, model = route.prov, route.model
         t = timing or _Timing()
+        opts = config.scheduler()
 
         async def pause(seconds: float) -> None:  # every wait on this route, so the trace can say where the time went
             start = time.monotonic()
@@ -521,78 +617,139 @@ class LLM:
         where = f"{prov.name}/{model}"
         last_err: Exception | None = None
         bucket = _bucket(prov, model)
-        # prompt + a typical answer; the provider's header corrects the level after the call
-        need = sum(estimate_tokens(m["content"]) for m in messages) + min(body["max_tokens"], 1000)
+        pacer = _pacer(pacer_key(prov, model))  # spec 34.2b: per model where the provider's limit is
+        # prompt + the answer: a typical one (1000 tokens), or this task's usual one once seen (spec 34.2c)
+        answer_guess = min(body["max_tokens"], 1000)
+        if opts.true_up_tokens:
+            answer_guess = _expected_output(prov, model, task, answer_guess)
+        need = sum(estimate_tokens(m["content"]) for m in messages) + answer_guess
+        honest = opts.true_up_tokens and bucket is not None
+        reserved = 0.0  # tokens this call holds in the bucket (honest accounting): settled or refunded before leaving
+        settled = False
+        coolable = _coolable(prov, model, last)  # spec 34.2d
         # with a backup route waiting, fail over fast instead of sitting out a long backoff
         attempts = 6 if last else 3
-        async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=15.0)) as client:
-            for attempt in range(attempts):
-                delay = _pacer(prov.name).slot(prov.rpm)
-                if bucket:
-                    delay = max(delay, bucket.reserve(need))  # the two clocks run together: the longer one decides
-                if delay > 0:
-                    self._rate_wait(delay, prov, model)
-                    await pause(delay)
-                # here, just before sending, and not in json(): calls queued behind a semaphore or a pacing wait when the
-                # quota ran out must not go out either, and a backup route is tried only after the primary failed
-                if _halted:
-                    raise QuotaHalt(f"{_halted[0]}'s daily quota is used up: stopping rather than answering on {where}")
-                sent = time.monotonic()
-                try:
-                    r = await client.post(f"{prov.base_url}/chat/completions", json=body, headers=headers)
-                except httpx.TransportError as e:
-                    t.http_s += time.monotonic() - sent
-                    last_err = e
-                    await pause(min(20, 2 ** attempt))
-                    continue
-                t.http_s += time.monotonic() - sent
-                t.remaining(r.headers.get("x-ratelimit-remaining-tokens"))
-                if bucket:
-                    bucket.sync(r.headers.get("x-ratelimit-remaining-tokens"))
-                if r.status_code == 413:
-                    # one request bigger than this model's whole per-minute token budget: it can never pass here
-                    raise _RouteFailed(f"{where}: request too large for the per-minute token limit: {r.text[:200]}")
-                if r.status_code == 429 and "per-day" in r.text:
-                    trip(prov.name, _quota_reset(r))
-                    raise _RouteFailed(f"{where}: daily free quota exhausted", "daily quota used up")
-                if r.status_code == 429 and "per day" in r.text:
-                    # one model's daily token/request limit (Groq: "tokens per day (TPD)"); its siblings still work
-                    raise _RouteFailed(f"{where}: daily limit for this model reached", "daily limit reached")
-                if r.status_code == 429 or r.status_code >= 500:
-                    wait = float(r.headers.get("retry-after") or 0) or min(30, 2 ** attempt)
-                    last_err = LLMError(f"{r.status_code}: {r.text[:200]}")
-                    if wait > 60 and not last:
-                        raise _RouteFailed(f"{where}: rate limited for {wait:.0f}s", "rate limited")
-                    if r.status_code == 429 or r.headers.get("retry-after"):
-                        self._rate_wait(wait, prov, model)
-                    await pause(wait)
-                    continue
-                if r.status_code == 400 and "response_format" in body and "json" in r.text.lower():
-                    body.pop("response_format")  # some models reject json mode; prompt still demands JSON
-                    continue
-                if r.status_code == 404:
-                    raise _Gone(f"{where}: {r.status_code} {r.text[:200]}")
-                if r.status_code in (401, 403):
-                    raise _KeyRejected(f"{where}: {prov.name} key rejected ({r.status_code})")  # never the reply body
-                if r.status_code >= 400:
-                    # no endpoint for our data policy, a bad request: this route cannot answer
-                    raise _RouteFailed(f"{where}: {r.status_code} {r.text[:200]}", f"error {r.status_code}")
-                payload = r.json()
-                t.usage(payload)
-                content = (payload.get("choices") or [{}])[0].get("message", {}).get("content") or ""
-                used = payload.get("model") or model
-                if not content.strip():
-                    raise _Malformed(f"{where}: empty answer (reasoning used up the token budget)")
-                try:
-                    data = parse_json(content)
-                    if not isinstance(data, dict):
-                        raise ValueError(f"expected a JSON object, got {type(data).__name__}")
-                    return data, used
-                except ValueError as e:  # includes json.JSONDecodeError
-                    self.json_retries += 1
-                    last_err = e
-                    await pause(min(20, 2 ** attempt))
-        raise (_Malformed if isinstance(last_err, ValueError) else _RouteFailed)(f"{where} failed after retries: {last_err}")
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=15.0)) as client:
+                for attempt in range(attempts):
+                    if coolable and is_cooling(prov.name, model):  # it answered 429 while this call queued for it
+                        raise _RouteFailed(f"{where}: cooling down after a 429", "rate limited")
+                    delay = pacer.slot(prov.rpm)
+                    if bucket and not honest:
+                        delay = max(delay, bucket.reserve(need))  # the two clocks run together: the longer one decides
+                    elif bucket and not reserved:  # once per route: a retry is the same tokens, not new ones
+                        delay = max(delay, bucket.reserve(need, hold=True))
+                        reserved = bucket.held(need)
+                    if delay > 0:
+                        self._rate_wait(delay, prov, model)
+                        await pause(delay)
+                    # here, just before sending, and not in json(): calls queued behind a semaphore or a pacing wait when
+                    # the quota ran out must not go out either, and a backup route is tried only after the primary failed
+                    if _halted:
+                        raise QuotaHalt(f"{_halted[0]}'s daily quota is used up: stopping rather than answering on {where}")
+                    r: httpx.Response | None = None
+                    async with contextlib.AsyncExitStack() as stack:
+                        queued = time.monotonic()
+                        if coolable and (prov.name, model) not in _proven:
+                            # one request at a time until it answers once: a 429ing model costs one request, not one per slot
+                            probe = _probe(prov, model)
+                            await probe.acquire()
+                            if (prov.name, model) in _proven:  # the probe ahead of this call got an answer: no need to wait
+                                probe.release()
+                            else:
+                                stack.callback(probe.release)
+                                if is_cooling(prov.name, model):
+                                    raise _RouteFailed(f"{where}: cooling down after a 429", "rate limited")
+                        if opts.slot_after_wait and not held:  # spec 34.2a: the slots are for sending, not for waiting
+                            await stack.enter_async_context(self._sem)
+                            await stack.enter_async_context(self._model_slot(route))
+                        t.wait_s += time.monotonic() - queued
+                        sent = time.monotonic()
+                        try:
+                            r = await client.post(f"{prov.base_url}/chat/completions", json=body, headers=headers)
+                        except httpx.TransportError as e:
+                            last_err = e
+                        t.http_s += time.monotonic() - sent
+                        if r is not None and coolable:  # decided before the probe lock is let go
+                            if r.status_code == 429 and _upstream_limited(r):
+                                for m in (model, *route.fallbacks):
+                                    mark_cooling(prov.name, m, opts.cooldown_s)
+                            elif r.status_code < 400:
+                                _proven.add((prov.name, model))
+                    if r is None:
+                        await pause(min(20, 2 ** attempt))
+                        continue
+                    t.remaining(r.headers.get("x-ratelimit-remaining-tokens"))
+                    synced = False
+                    if bucket:
+                        # a 429 spent nothing at the provider: this call's own reservation still counts as pending
+                        mine = None if not honest else (reserved if r.status_code < 400 else 0.0)
+                        synced = bucket.sync(r.headers.get("x-ratelimit-remaining-tokens"), mine)
+                    if r.status_code == 413:
+                        # one request bigger than this model's whole per-minute token budget: it can never pass here
+                        raise _RouteFailed(f"{where}: request too large for the per-minute token limit: {r.text[:200]}")
+                    if r.status_code == 429 and "per-day" in r.text:
+                        trip(prov.name, _quota_reset(r))
+                        raise _RouteFailed(f"{where}: daily free quota exhausted", "daily quota used up")
+                    if r.status_code == 429 and "per day" in r.text:
+                        # one model's daily token/request limit (Groq: "tokens per day (TPD)"); its siblings still work
+                        raise _RouteFailed(f"{where}: daily limit for this model reached", "daily limit reached")
+                    if r.status_code == 429 and coolable and _upstream_limited(r):
+                        # spec 34.2d: no 1-2-4 s backoff on a free model that is rate-limited upstream; the next route answers
+                        raise _RouteFailed(f"{where}: rate limited upstream, skipped for {opts.cooldown_s:g} s", "rate limited")
+                    if r.status_code == 429 or r.status_code >= 500:
+                        wait = float(r.headers.get("retry-after") or 0) or min(30, 2 ** attempt)
+                        last_err = LLMError(f"{r.status_code}: {r.text[:200]}")
+                        if wait > 60 and not last:
+                            raise _RouteFailed(f"{where}: rate limited for {wait:.0f}s", "rate limited")
+                        if r.status_code == 429 or r.headers.get("retry-after"):
+                            self._rate_wait(wait, prov, model)
+                        await pause(wait)
+                        continue
+                    if r.status_code == 400 and "response_format" in body and "json" in r.text.lower():
+                        body.pop("response_format")  # some models reject json mode; prompt still demands JSON
+                        continue
+                    if r.status_code == 404:
+                        raise _Gone(f"{where}: {r.status_code} {r.text[:200]}")
+                    if r.status_code in (401, 403):
+                        raise _KeyRejected(f"{where}: {prov.name} key rejected ({r.status_code})")  # never the reply body
+                    if r.status_code >= 400:
+                        # no endpoint for our data policy, a bad request: this route cannot answer
+                        raise _RouteFailed(f"{where}: {r.status_code} {r.text[:200]}", f"error {r.status_code}")
+                    payload = r.json()
+                    t.usage(payload)
+                    usage = payload.get("usage") if isinstance(payload.get("usage"), dict) else {}
+                    _learn_output(prov, model, task, int(usage.get("completion_tokens") or 0))
+                    if reserved and not settled:
+                        total = int(usage.get("total_tokens") or 0) or None
+                        bucket.settle(reserved, total, synced)  # type: ignore[union-attr]
+                        settled = True
+                    content = (payload.get("choices") or [{}])[0].get("message", {}).get("content") or ""
+                    used = payload.get("model") or model
+                    if not content.strip():
+                        raise _Malformed(f"{where}: empty answer (reasoning used up the token budget)")
+                    try:
+                        data = parse_json(content)
+                        if not isinstance(data, dict):
+                            raise ValueError(f"expected a JSON object, got {type(data).__name__}")
+                        return data, used
+                    except ValueError as e:  # includes json.JSONDecodeError
+                        self.json_retries += 1
+                        last_err = e
+                        if reserved:  # asking again spends a new answer's tokens
+                            settled = False
+                            bucket.reserve(need, hold=True)  # type: ignore[union-attr]
+                        await pause(min(20, 2 ** attempt))
+            raise (_Malformed if isinstance(last_err, ValueError) else _RouteFailed)(f"{where} failed after retries: {last_err}")
+        finally:
+            if reserved and not settled:  # the route failed: whatever it held was never spent
+                bucket.refund(reserved)  # type: ignore[union-attr]
+
+
+def _upstream_limited(r: httpx.Response) -> bool:
+    """A 429 from the model's own upstream provider, not our account's per-minute or per-day limit."""
+    text = r.text.lower()
+    return not re.search(r"per[- ]?(min|day)", text)
 
 
 def _unwrap(hit: Any, model: str) -> tuple[dict, str]:
@@ -611,6 +768,9 @@ def _fallback_why(role: str, route: Route, used: str, failed: str | None) -> str
         return failed
     if _picks.get(role) == (route.prov.name, route.model):
         return _pick_why.get(role)
+    primary = all_routes(role)[0]
+    if route.model != primary.model and is_cooling(primary.prov.name, primary.model):  # spec 34.2d: skipped, not asked
+        return "rate limited"
     return None
 
 

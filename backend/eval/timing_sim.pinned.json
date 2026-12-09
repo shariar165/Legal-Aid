@@ -1,6 +1,6 @@
 {
  "perf": {
-  "wall_s": 298.8,
+  "wall_s": 257.0,
   "buckets": {
    "groq/openai/gpt-oss-120b": {
     "calls": 19,
@@ -25,15 +25,15 @@
   }
  },
  "migrant_text": {
-  "wall_s": 577.6,
+  "wall_s": 348.3,
   "buckets": {
    "groq/openai/gpt-oss-120b": {
-    "calls": 33,
-    "tokens": 54817
+    "calls": 31,
+    "tokens": 52380
    },
    "groq/openai/gpt-oss-20b": {
-    "calls": 17,
-    "tokens": 24800
+    "calls": 16,
+    "tokens": 23629
    },
    "groq/qwen/qwen3.8-27b": {
     "calls": 35,
