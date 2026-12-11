@@ -150,6 +150,14 @@ class OutboundCall(BaseModel):
     cached: bool = False
     fallback: bool = False  # answered by a backup provider or a fallback model, not the configured primary
     fallback_reason: str | None = None  # why: "key rejected", "model gone", "rate limited", "daily quota used up"…
+    task: str = ""  # the prompt's task ("entailment", "adversary_ground"…), so a timing report can group calls
+    # where the call's time went (spec 34.1); zeros for a cached or fake answer
+    wait_s: float = 0.0  # on the route that answered: concurrency slot, RPM/TPM pacing and rate-limit backoff
+    http_s: float = 0.0  # on the route that answered: the HTTP round trips
+    failover_s: float = 0.0  # on routes that failed before it (a 429ing free model's retries, say)
+    prompt_tokens: int = 0  # the provider's own `usage`, when it sends one
+    completion_tokens: int = 0
+    remaining_tokens: int | None = None  # the provider's x-ratelimit-remaining-tokens after the call (Groq)
 
 
 class PrivacyReceipt(BaseModel):

@@ -1,0 +1,35 @@
+MASTER SERVICES AGREEMENT
+
+This Master Services Agreement is made on 1 March 2026 between ABC Client Ltd. (fictional), House 12, Road 4, Dhanmondi, Dhaka, Bangladesh ("Client") and XYZ Services Ltd. (fictional), Agrabad, Chattogram, Bangladesh ("Service Provider"). This document is a timing test for Jukti (spec 34.1); both parties are invented.
+
+Client contact: Mr. Rafiq Hasan, Mobile: 01712345678, Email: rafiq.hasan@example.com
+
+1. Services. The Service Provider shall provide customer-support call handling, order processing and data entry services described in the Statement of Work issued by the Client from time to time.
+
+2. Fees. The Client shall pay the monthly fee set out in the Statement of Work. The Service Provider may increase the fee at any time if, in its sole opinion, the scope of the Services has changed, by giving notice in its next invoice.
+
+3. Payment. Invoices are payable within seven (7) days. Late payment carries interest at 3% per month, compounded monthly.
+
+4. Customer Data. The Client shall give the Service Provider access to its customer database, including names, phone numbers, addresses, national ID numbers and purchase history. The Service Provider may share the customer data with its affiliates, subcontractors and technology partners, in Bangladesh or abroad, as it considers necessary to perform the Services or to improve its products.
+
+5. Security. The Service Provider shall use the customer data only for the Services. Nothing in this Agreement requires the Service Provider to maintain any particular security measure, to encrypt the data, or to notify the Client of any unauthorised access.
+
+6. Subcontracting. The Service Provider may subcontract any part of the Services without the Client's consent and is not responsible for the acts of its subcontractors.
+
+7. Liability. The Service Provider's total liability under this Agreement, including for any loss or disclosure of customer data, shall not exceed the fees paid in the one (1) month before the claim.
+
+8. Term and Renewal. This Agreement runs for one (1) year and renews automatically for further one-year terms unless the Client gives notice at least one hundred and eighty (180) days before the end of a term.
+
+9. Termination. The Client may terminate early only on payment of all fees for the remainder of the current term. The Service Provider may terminate at any time on fifteen (15) days' notice.
+
+10. Amendment. The Service Provider may amend this Agreement or the Statement of Work by sending a message to the Client's contact by email, SMS or WhatsApp. The amendment takes effect on sending, and continued use of the Services is acceptance.
+
+11. Dispute Resolution. Any dispute arising out of this Agreement shall be finally resolved by arbitration in Singapore under the rules of the Singapore International Arbitration Centre, in English.
+
+12. Jurisdiction. The courts of Chattogram shall have exclusive jurisdiction over any dispute arising out of or in connection with this Agreement.
+
+13. Non-Solicitation. For three (3) years after this Agreement ends, the Client shall not employ or engage any person who worked on the Services, and shall pay the Service Provider twelve (12) months of that person's salary for each breach.
+
+14. Governing Law. This Agreement is governed by the laws of Bangladesh.
+
+Signed for the Client: ____________________    Signed for the Service Provider: ____________________

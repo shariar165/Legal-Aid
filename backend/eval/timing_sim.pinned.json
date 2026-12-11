@@ -1,0 +1,52 @@
+{
+ "perf": {
+  "wall_s": 298.8,
+  "buckets": {
+   "groq/openai/gpt-oss-120b": {
+    "calls": 19,
+    "tokens": 41429
+   },
+   "groq/openai/gpt-oss-20b": {
+    "calls": 9,
+    "tokens": 12796
+   },
+   "groq/qwen/qwen3.8-27b": {
+    "calls": 13,
+    "tokens": 15813
+   },
+   "openrouter/baidu/ernie-5.5-flash-preview:free": {
+    "calls": 0,
+    "tokens": 0
+   },
+   "openrouter/google/gemma-4-31b-it:free": {
+    "calls": 0,
+    "tokens": 0
+   }
+  }
+ },
+ "migrant_text": {
+  "wall_s": 577.6,
+  "buckets": {
+   "groq/openai/gpt-oss-120b": {
+    "calls": 33,
+    "tokens": 54817
+   },
+   "groq/openai/gpt-oss-20b": {
+    "calls": 17,
+    "tokens": 24800
+   },
+   "groq/qwen/qwen3.8-27b": {
+    "calls": 35,
+    "tokens": 38241
+   },
+   "openrouter/baidu/ernie-5.5-flash-preview:free": {
+    "calls": 0,
+    "tokens": 0
+   },
+   "openrouter/google/gemma-4-31b-it:free": {
+    "calls": 0,
+    "tokens": 0
+   }
+  }
+ }
+}

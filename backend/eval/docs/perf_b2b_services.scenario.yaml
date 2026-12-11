@@ -1,0 +1,66 @@
+# Stand-in Adversary answer for eval/timing_sim.py (spec 34.1). Not legal analysis, and never shown to a user.
+# The offline (`fake`) Adversary only recognises the hero samples, so on this document it would raise nothing and the
+# timing run would miss the grounding load that the live run on 2026-12-03 queued on gpt-oss-120b (screenshot 2).
+# These hypotheses take the model's place: their queries go through the real retrieval, and the harness grounds
+# each one on the first section retrieval returns. No citation id is written here (AGENTS.md hard rules 1-2).
+hypotheses:
+  - key: h1
+    title_en: Customer data shared with third parties, with no duty to keep it secure
+    title_bn: গ্রাহকের তথ্য তৃতীয় পক্ষের কাছে, অথচ নিরাপত্তার কোনো দায় নেই
+    category: interaction
+    severity: critical
+    clause_ids: [C5, C6, C8]
+    finding: The provider may pass the client's customer database to affiliates and partners at home or abroad, owes no security measure or breach notice, and caps its liability for a data loss at one month's fee.
+    why_non_obvious: Each clause reads as routine outsourcing language; together they leave the client answerable for its customers' data with no remedy against the party that lost it.
+    queries:
+      - ব্যক্তিগত তথ্য তৃতীয় পক্ষের নিকট হস্তান্তর নিরাপত্তা ব্যবস্থা
+      - personal data processor security measures breach notification
+      - transfer of personal data outside Bangladesh consent
+  - key: h2
+    title_en: Fee rises the provider sets alone whenever it says the scope changed
+    title_bn: পরিধি বদলেছে বললেই একতরফা ফি বৃদ্ধি
+    category: interaction
+    severity: high
+    clause_ids: [C3, C4]
+    finding: The provider may raise the fee at any time in its sole opinion that the scope changed, by a line in its next invoice, while late payment carries 3% a month compounded.
+    why_non_obvious: The scope clause looks like a normal change-request term, but with no agreed measure of scope the price is whatever the provider invoices.
+    queries:
+      - চুক্তির শর্ত একতরফাভাবে পরিবর্তন সম্মতি
+      - agreement uncertain meaning not certain void
+      - consideration and object lawful agreement
+  - key: h3
+    title_en: Two dispute forums that cannot both be exclusive
+    title_bn: দুটি বিরোধ-নিষ্পত্তির পথ, যা একসঙ্গে একচেটিয়া হতে পারে না
+    category: interaction
+    severity: high
+    clause_ids: [C12, C13]
+    finding: Clause 11 sends every dispute to final arbitration in Singapore, and clause 12 gives the Chattogram courts exclusive jurisdiction over the same disputes.
+    why_non_obvious: Each clause alone is common; together the stronger party can pick whichever forum suits it, and the other side may spend its claim fighting about where to bring it.
+    queries:
+      - agreement in restraint of legal proceedings void
+      - আইনগত কার্যধারা সীমিত করার চুক্তি বাতিল
+      - suits to be instituted where defendant resides or cause of action arises
+  - key: h4
+    title_en: Amendment by a message that takes effect when sent
+    title_bn: বার্তা পাঠালেই চুক্তি সংশোধন কার্যকর
+    category: absence
+    severity: high
+    clause_ids: [C11]
+    finding: The provider may change the agreement by email, SMS or WhatsApp, effective on sending, with continued use treated as acceptance.
+    why_non_obvious: It reads as a convenience clause, but it lets one party rewrite the price, the data terms or the forum without the other ever agreeing.
+    queries:
+      - communication of acceptance complete when
+      - proposal acceptance must be absolute and unqualified
+      - প্রস্তাব গ্রহণ সম্পূর্ণ ও শর্তহীন হইতে হইবে
+  - key: h5
+    title_en: Automatic renewal with a six-month notice window and a full-term exit fee
+    title_bn: স্বয়ংক্রিয় নবায়ন, ছয় মাসের নোটিশ আর পুরো মেয়াদের ফি দিয়ে প্রস্থান
+    category: interaction
+    severity: medium
+    clause_ids: [C9, C10, C14]
+    finding: The agreement renews unless the client objects 180 days ahead, the client can leave early only by paying the rest of the term, and a three-year no-hire clause charges a year's salary per breach.
+    why_non_obvious: Each term looks standard, but together they lock the client in while the provider can leave on fifteen days' notice.
+    queries:
+      - compensation for breach of contract stipulated penalty reasonable
+      - agreement in restraint of trade void
+      - চুক্তি ভঙ্গের ক্ষতিপূরণ জরিমানা যুক্তিসঙ্গত
