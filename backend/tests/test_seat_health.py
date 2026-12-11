@@ -14,7 +14,7 @@ from ain.llm import LLM
 from tests.test_llm_routing import answer, call, live, serve  # noqa: F401 - `live` is a fixture
 
 GONE = "no longer available on OpenRouter: no provider serves this model anymore"
-ERNIE = config.role("bench_c").backup.model
+GREY_BACKUP = config.role("bench_c").backup.model
 QWEN = config.role("bench_c").model
 
 
@@ -47,22 +47,24 @@ async def test_one_ping_per_seat_when_every_model_is_served(checking, monkeypatc
     assert llm_mod.plan("bench_c") == llm_mod.all_routes("bench_c"), "nothing moves while every model answers"
 
 
-async def test_a_withdrawn_model_moves_the_seat_to_another_family(checking, monkeypatch, caplog):
+async def test_a_withdrawn_model_moves_the_seat_to_its_backup_and_names_the_shared_family(checking, monkeypatch, caplog):
+    # Grey's backup is Regal's model (Flint is the one free family left besides Gemma), so the move is labelled
     seen = serve(monkeypatch, gone(QWEN))
     with caplog.at_level(logging.WARNING, logger="ain.seat_health"):
         report = await seat_health.check_seats()
     grey = next(h for h in report if h.role == "bench_c")
-    assert grey.gone == [f"groq/{QWEN}"] and grey.using == f"openrouter/{ERNIE}" and grey.same_family_as == []
-    assert config.model_family(ERNIE) not in {config.model_family(config.role(r).model) for r in ("chairman", "bench_a", "bench_b")}
-    assert f"Grey's model groq/{QWEN} is gone; Grey now answers on openrouter/{ERNIE}." in caplog.text
+    assert grey.gone == [f"groq/{QWEN}"] and grey.using == f"openrouter/{GREY_BACKUP}" and grey.same_family_as == ["Regal"]
+    assert config.model_family(GREY_BACKUP) == config.model_family(config.role("bench_b").model)
+    assert config.model_family(GREY_BACKUP) not in {config.model_family(config.role(r).model) for r in ("chairman", "bench_a")}
+    assert f"Grey's model groq/{QWEN} is gone; Grey now answers on openrouter/{GREY_BACKUP}, the same family as Regal." in caplog.text
     assert seat_health.last() == report
 
     # Grey's calls now go straight to the replacement, marked as a fallback, with no request spent on the 404
     before = len(seen)
     llm = LLM(mode="live")
     await call(llm, role="bench_c", user="A claim for Grey.")
-    assert [b["model"] for _, b in seen[before:]] == [ERNIE]
-    assert llm.calls[-1].model == ERNIE and llm.calls[-1].fallback
+    assert [b["model"] for _, b in seen[before:]] == [GREY_BACKUP]
+    assert llm.calls[-1].model == GREY_BACKUP and llm.calls[-1].fallback
 
 
 async def test_with_no_other_family_left_the_seat_takes_one_and_says_which_it_shares(checking, monkeypatch, caplog):
@@ -96,7 +98,7 @@ async def test_pings_are_kept_for_six_hours(checking, monkeypatch):
     llm_mod.reset_breakers()  # a restart: the routing state is gone, the cached pings are not
     report = await seat_health.check_seats()
     assert len(pings(seen)) == sent, "a restart within six hours spends no request"
-    assert next(h for h in report if h.role == "bench_c").using == f"openrouter/{ERNIE}"
+    assert next(h for h in report if h.role == "bench_c").using == f"openrouter/{GREY_BACKUP}"
     assert llm_mod.is_gone("groq", QWEN)
 
     real = time.time
@@ -109,9 +111,9 @@ async def test_a_404_on_an_ordinary_call_skips_that_model_from_then_on(live, mon
     seen = serve(monkeypatch, gone(QWEN))
     llm = LLM(mode="live")
     await call(llm, role="bench_c", user="first")
-    assert [b["model"] for _, b in seen] == [QWEN, ERNIE]
+    assert [b["model"] for _, b in seen] == [QWEN, GREY_BACKUP]
     await call(llm, role="bench_c", user="second")
-    assert [b["model"] for _, b in seen[2:]] == [ERNIE]
+    assert [b["model"] for _, b in seen[2:]] == [GREY_BACKUP]
     assert llm.calls[-1].fallback
 
 

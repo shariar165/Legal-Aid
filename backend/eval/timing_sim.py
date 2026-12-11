@@ -13,6 +13,7 @@ and two runs give the same numbers.
   python -m eval.timing_sim perf --rate-limited none # no model answers 429
   python -m eval.timing_sim perf --json out.json     # the run's AnalysisResult, for scripts/run_timing.py
   python -m eval.timing_sim --pin                     # rewrite eval/timing_sim.pinned.json (tests/test_timing_sim.py)
+  python -m eval.timing_sim perf rmg_epz --overlap off # pipeline.overlap_verify off for the run (spec 34.3)
 
 The latency and output-size tables below are guesses until a live run of the perf document calibrates them
 (spec 34 step 34.3). Prompts are the fake-mode prompts, the same set scripts/prompt_hashes.py hashes. Fake answers
@@ -53,8 +54,8 @@ PERF = DOCS / "perf_b2b_services.txt"
 PINNED = Path(__file__).parent / "timing_sim.pinned.json"
 PIN_DOCS = ["perf", "migrant_text"]
 
-# Models that answer every call with an upstream 429 today (2026-12-06 photo warm: 143 such 429s on Gemma). Regal's
-# ERNIE does the same until `regal-flint` lands.
+# Models that answer every call with an upstream 429 today (2026-12-06 photo warm: 143 such 429s on Gemma). ERNIE did
+# the same until Regal moved to Flint v1.1 (`regal-flint`); it is kept so a run of the old routing still means the same.
 RATE_LIMITED = ("google/gemma-4-31b-it:free", "google/gemma-4-26b-a4b-it:free", "baidu/ernie-5.5-flash-preview:free")
 
 # Provider limits held server-side, per model (Groq) or per account (OpenRouter): requests/min, tokens/min.
@@ -248,9 +249,10 @@ def scheduler_for(fixes: str) -> config.Scheduler:
     return dataclasses.replace(off, **{FIXES[k]: getattr(configured, FIXES[k]) for k in on})
 
 
-def simulate(name: str, rate_limited: set[str] | None = None, fixes: str | None = None) -> dict:
+def simulate(name: str, rate_limited: set[str] | None = None, fixes: str | None = None, overlap: bool | None = None) -> dict:
     """Run one document; returns its AnalysisResult as a dict, with the provider's 429 count under `_sim`. `fixes`
-    (see `scheduler_for`) overrides config.yaml's `scheduler:` for this run; None keeps it."""
+    (see `scheduler_for`) overrides config.yaml's `scheduler:` for this run, and `overlap` its
+    `pipeline.overlap_verify`; None keeps config.yaml's."""
     s = _source(name)
     path: Path = s["path"]
     scen_file = path.with_name(path.stem + ".scenario.yaml")
@@ -264,12 +266,14 @@ def simulate(name: str, rate_limited: set[str] | None = None, fixes: str | None 
     provider = Provider(loop, scenario, set(RATE_LIMITED if rate_limited is None else rate_limited))
     real_client = httpx.AsyncClient
     sched = scheduler_for(fixes) if fixes is not None else None
-    saved = {"scheduler": config.scheduler, "llm.time": llm_mod.time, "orch.time": orchestrator.time, "to_thread": asyncio.to_thread, "client": llm_mod.httpx.AsyncClient,
+    saved = {"scheduler": config.scheduler, "overlap": config.overlap_verify, "llm.time": llm_mod.time, "orch.time": orchestrator.time, "to_thread": asyncio.to_thread, "client": llm_mod.httpx.AsyncClient,
              "cache": llm_mod._cache, "env": {k: os.environ.get(k) for k in ("GROQ_API_KEY", "OPENROUTER_API_KEY")}}
     try:
         llm_mod.time = orchestrator.time = clock
         if sched is not None:
             config.scheduler = lambda: sched
+        if overlap is not None:
+            config.overlap_verify = lambda: overlap
         asyncio.to_thread = _inline
         llm_mod.httpx.AsyncClient = lambda **kw: real_client(transport=httpx.MockTransport(provider.handle), **kw)
         llm_mod._cache = {}
@@ -289,6 +293,7 @@ def simulate(name: str, rate_limited: set[str] | None = None, fixes: str | None 
         loop.close()
         llm_mod.time, orchestrator.time = saved["llm.time"], saved["orch.time"]
         config.scheduler = saved["scheduler"]
+        config.overlap_verify = saved["overlap"]
         asyncio.to_thread = saved["to_thread"]
         llm_mod.httpx.AsyncClient = saved["client"]
         llm_mod._cache = saved["cache"]
@@ -299,7 +304,7 @@ def simulate(name: str, rate_limited: set[str] | None = None, fixes: str | None 
                 os.environ[k] = v
         llm_mod.reset_breakers()
     out = job.result.model_dump(mode="json")
-    out["_sim"] = {"fixes": fixes, "rejected_429": provider.rejected, "requests": dict(sorted(provider.requests.items())),
+    out["_sim"] = {"fixes": fixes, "overlap": config.overlap_verify() if overlap is None else overlap, "rejected_429": provider.rejected, "requests": dict(sorted(provider.requests.items())),
                    "rate_limited": sorted(provider.rate_limited)}
     return out
 
@@ -350,6 +355,7 @@ def main() -> None:
     ap.add_argument("--json", help="write the (single) run's AnalysisResult here")
     ap.add_argument("--pin", action="store_true", help=f"rewrite {PINNED.name} for {', '.join(PIN_DOCS)}")
     ap.add_argument("--fixes", help="spec 34.2's scheduler fixes for this run: none, all, some of abcd, or -x (all but x)")
+    ap.add_argument("--overlap", choices=["on", "off"], help="pipeline.overlap_verify for this run (default: config.yaml's)")
     ap.add_argument("--compare", action="store_true", help="each fix alone and all-but-one, as a markdown table (default docs: perf migrant_text)")
     a = ap.parse_args()
     if a.compare:
@@ -364,7 +370,7 @@ def main() -> None:
     names = a.docs or ["perf", *(s["id"] for s in api.SAMPLES)]
     for name in names:
         t = time.perf_counter()
-        result = simulate(name, limited, a.fixes)
+        result = simulate(name, limited, a.fixes, None if a.overlap is None else a.overlap == "on")
         if a.json:
             Path(a.json).write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
         print(run_timing.format_report(run_timing.report(result), f"== {name}"))

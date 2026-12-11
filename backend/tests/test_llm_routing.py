@@ -155,11 +155,26 @@ def test_routed_free_model_is_not_a_fallback():
 
 
 def test_judge_seats_never_share_a_model():
-    # every model a seat can land on (primary, OpenRouter fallbacks, backup) belongs to that seat alone; a shared
-    # *family* after a fallback is allowed but marked on the ruling (see test_bench_savers)
-    chains = [{m for r in llm_mod.all_routes(role) for m in (r.model, *r.fallbacks)} for role in ("bench_a", "bench_b", "bench_c")]
-    assert not (chains[0] & chains[1]) and not (chains[0] & chains[2]) and not (chains[1] & chains[2])
+    # a seat's own models (primary and OpenRouter fallbacks) belong to that seat alone, in three families. Only a backup
+    # may be another seat's model: Grey's is Regal's Flint, the one free family left besides Gemma (2026-12-07). A shared
+    # model or family after a fallback is allowed but marked on the ruling (see test_bench_savers, test_seat_health)
+    roles = ("bench_a", "bench_b", "bench_c")
+    own = [{m for r in llm_mod.all_routes(role) if not r.backup for m in (r.model, *r.fallbacks)} for role in roles]
+    assert not (own[0] & own[1]) and not (own[0] & own[2]) and not (own[1] & own[2])
+    assert len({config.model_family(config.role(r).model) for r in roles}) == 3
+    chains = [{m for r in llm_mod.all_routes(role) for m in (r.model, *r.fallbacks)} for role in roles]
     assert all("openrouter/free" not in c for c in chains)
+
+
+def test_sunny_and_regal_backups_balance_the_groq_buckets():
+    """Spec 34.3. Gemma answers 429 nearly always, so Sunny's backup carries all of Sunny's load: it must not sit on the
+    Adversary's model (the reasoner's, which the Chief Justice and the memo share), and Sunny and Regal never fall back
+    onto one model."""
+    sunny, regal = config.role("bench_a").backup, config.role("bench_b").backup
+    assert sunny.provider == regal.provider == "groq"
+    assert sunny.model != config.role("reasoner").model
+    assert sunny.model != regal.model
+    assert config.model_family(sunny.model) != config.model_family(config.role("bench_c").model)  # Grey keeps its own family
 
 
 async def test_free_endpoints_run_at_most_max_parallel_per_model(live, monkeypatch):

@@ -1,51 +1,51 @@
 {
  "perf": {
-  "wall_s": 257.0,
+  "wall_s": 170.4,
   "buckets": {
    "groq/openai/gpt-oss-120b": {
-    "calls": 19,
-    "tokens": 41429
+    "calls": 11,
+    "tokens": 29888
    },
    "groq/openai/gpt-oss-20b": {
     "calls": 9,
-    "tokens": 12796
+    "tokens": 12920
    },
    "groq/qwen/qwen3.8-27b": {
     "calls": 13,
     "tokens": 15813
    },
-   "openrouter/baidu/ernie-5.5-flash-preview:free": {
-    "calls": 0,
-    "tokens": 0
-   },
    "openrouter/google/gemma-4-31b-it:free": {
     "calls": 0,
     "tokens": 0
+   },
+   "openrouter/recursive/flint-v1.1:free": {
+    "calls": 8,
+    "tokens": 11417
    }
   }
  },
  "migrant_text": {
-  "wall_s": 348.3,
+  "wall_s": 312.6,
   "buckets": {
    "groq/openai/gpt-oss-120b": {
-    "calls": 31,
-    "tokens": 52380
+    "calls": 16,
+    "tokens": 29707
    },
    "groq/openai/gpt-oss-20b": {
     "calls": 16,
-    "tokens": 23629
+    "tokens": 23862
    },
    "groq/qwen/qwen3.8-27b": {
     "calls": 35,
     "tokens": 38241
    },
-   "openrouter/baidu/ernie-5.5-flash-preview:free": {
-    "calls": 0,
-    "tokens": 0
-   },
    "openrouter/google/gemma-4-31b-it:free": {
     "calls": 0,
     "tokens": 0
+   },
+   "openrouter/recursive/flint-v1.1:free": {
+    "calls": 15,
+    "tokens": 22440
    }
   }
  }

@@ -11,29 +11,34 @@ roles:
   fast:     {provider: groq, model: openai/gpt-oss-20b,                   # facts extraction, routing confirmation
              backup: {provider: openrouter, model: "google/gemma-4-26b-a4b-it:free"}}  # was Xing 4.0, withdrawn 2026-11
   reasoner: {provider: groq, model: openai/gpt-oss-120b,                  # risk analysis, adversarial counsel, drafting
-             backup: {provider: openrouter, model: "recursive/flint-v1.0:free"}}
+             backup: {provider: openrouter, model: "recursive/flint-v1.1:free"}}
   judge:    {provider: groq, model: qwen/qwen3.8-27b,                     # single-judge entailment (different family from drafter)
              backup: {provider: openrouter, model: "google/gemma-4-31b-it:free"}}
   plain:    {provider: groq, model: openai/gpt-oss-120b}                  # ablation baseline: same model as the reasoner, one prompt, no tools
-  # The three judges' chains are disjoint, so two seats can never end up on the same model. (openrouter/free is
+  # The judges' primaries are three families. Their chains are disjoint except Grey's backup, which is Regal's model:
+  # if Groq fails, Grey lands on Flint beside Regal and the ruling shows "same family (fallback)". (openrouter/free is
   # deliberately not a judge fallback: it routes to whatever free model is up, coding models included.)
+  # Sunny's and Regal's backups (spec 34.3): Gemma answers 429 nearly always, so Sunny's backup carries all of Sunny's
+  # load. It sits on gpt-oss-20b, the idle bucket, not gpt-oss-120b, which the Adversary, the Chief Justice and the
+  # memo need: perf 257 -> 170 s in eval/timing_sim. Regal's backup takes 120b, so the two never land on one model.
   bench_a:  {provider: openrouter, model: "google/gemma-4-31b-it:free",   # Sunny - Google
              fallbacks: ["google/gemma-4-26b-a4b-it:free"],
-             backup: {provider: groq, model: openai/gpt-oss-120b}}  # Qwen is Grey's now; Groq has no third judge family
-  # Regal moved to ERNIE when OpenRouter withdrew dots-3-note-preview (2026-11-27); Ling 3.2 Flash was gone too, and
-  # Nvidia's free endpoints fail data_collection: deny.
-  bench_b:  {provider: openrouter, model: "baidu/ernie-5.5-flash-preview:free",   # Regal - Baidu
-             backup: {provider: groq, model: openai/gpt-oss-20b}}  # wanted: llama-3.3-70b (retired on Groq, no free OpenRouter endpoint)
+             backup: {provider: groq, model: openai/gpt-oss-20b}}  # Qwen is Grey's now; Groq has no third judge family
+  # Regal moved to ERNIE when OpenRouter withdrew dots-3-note-preview (2026-11-27), and to Flint v1.1 when ERNIE went
+  # paid-only (2026-12-07). Of the free list that day only Flint v1.1 answered under data_collection: deny: Particle-1
+  # and LFM 3 had no deny endpoint, Gemma 4 26B was 429, Nvidia's fail deny.
+  bench_b:  {provider: openrouter, model: "recursive/flint-v1.1:free",   # Regal - Recursive
+             backup: {provider: groq, model: openai/gpt-oss-120b}}  # Flint answers, so rarely used; wanted: llama-3.3-70b (retired on Groq, no free OpenRouter endpoint)
   # Grey moved to Groq when OpenRouter withdrew Xing 4.0 (2026-11-13): a free preview model can go without notice, and
   # Qwen is a different family from the Chief Justice (GPT-OSS). See docs/specs/2026-11-13-17-grey-on-qwen-and-seat-health.md
   bench_c:  {provider: groq, model: qwen/qwen3.8-27b,                     # Grey - Alibaba
-             backup: {provider: openrouter, model: "recursive/flint-v1.0:free"}}  # not ERNIE: that is Regal's family now
+             backup: {provider: openrouter, model: "recursive/flint-v1.1:free"}}  # Regal's model: see the note above bench_a
   # The Chief Justice only writes the ruling from the judges' votes, so it runs on Groq: reliable, and it saves
   # one of every seven OpenRouter free requests a bench would otherwise spend.
-  # Flint is the only other free family that passes deny (2026-11-27), so if Groq itself fails, Grey and the Chief
-  # Justice share it; seat health labels that as same-family.
+  # Flint is the only free family besides Gemma that passes deny (2026-12-07), so if Groq itself fails, Grey, Regal and
+  # the Chief Justice share it; seat health labels that as same-family.
   chairman: {provider: groq, model: openai/gpt-oss-120b,
-             backup: {provider: openrouter, model: "recursive/flint-v1.0:free"}}
+             backup: {provider: openrouter, model: "recursive/flint-v1.1:free"}}
 
 providers:
   # Free tier: ~8k tokens/minute per model. Calls are paced under `tpm` (re-synced from Groq's own headers); a single
@@ -90,5 +95,6 @@ ledger:
 
 pipeline:
   # Verify the playbook's claims while the Adversary still works, and join both before the Critic (spec 29 step 4.2).
-  # Prompts and cache keys do not change; off until a live night run shows the wall time drop.
-  overlap_verify: false
+  # Prompts and cache keys do not change (prompt-hash report, spec 34.3). On since spec 34.3: in eval/timing_sim it
+  # saves 76 s on rmg_epz and 24 s on migrant_text, and nothing on perf, whose claims are mostly the Adversary's.
+  overlap_verify: true

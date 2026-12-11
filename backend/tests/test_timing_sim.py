@@ -45,17 +45,36 @@ def perf_before():
 
 def test_before_34_2_sunny_spent_three_requests_on_gemma_per_opinion(perf_before):
     """Gemma answers 429 to every call today: without spec 34.2 each of Sunny's calls asked it 3 times, then fell back to
-    gpt-oss-120b."""
+    its Groq backup (gpt-oss-20b since spec 34.3)."""
     sunny = [c for c in run_timing.calls(perf_before) if c["role"] == "bench_a" and not c["cached"]]
-    assert sunny and all(c["fallback"] and c["bucket"] == "groq/openai/gpt-oss-120b" for c in sunny)
+    assert sunny and all(c["fallback"] and c["bucket"] == f"groq/{config.role('bench_a').backup.model}" for c in sunny)
     assert perf_before["_sim"]["requests"][config.role("bench_a").model] == 3 * len(sunny)
 
 
 def test_with_34_2_gemma_gets_one_request_per_cool_down_and_the_run_is_faster(perf, perf_before):
-    """The perf run fits in one cool-down window: one request to Gemma, one to ERNIE, and the backups answer the rest."""
+    """The perf run fits in one cool-down window: one request to Gemma, and Sunny's backup answers the rest. Regal's
+    Flint answers, so Regal never falls back."""
     assert perf["_sim"]["requests"][config.role("bench_a").model] == 1
-    assert perf["_sim"]["requests"][config.role("bench_b").model] == 1
+    regal = [c for c in run_timing.calls(perf) if c["role"] == "bench_b" and not c["cached"]]
+    assert regal and not any(c["fallback"] for c in regal)
+    assert perf["_sim"]["requests"][config.role("bench_b").model] == len(regal)
     assert run_timing.report(perf)["wall_s"] < run_timing.report(perf_before)["wall_s"]
+
+
+def test_sunny_leaves_the_adversarys_bucket(perf):
+    """Spec 34.3: Sunny's backup answers on gpt-oss-20b, so gpt-oss-120b keeps its 8K tokens a minute for the Adversary,
+    the Chief Justice and the memo."""
+    sunny = {c["bucket"] for c in run_timing.calls(perf) if c["role"] == "bench_a" and not c["cached"]}
+    assert sunny == {f"groq/{config.role('bench_a').backup.model}"}
+    assert f"groq/{config.role('reasoner').model}" not in sunny
+
+
+def test_overlap_verify_is_on_and_saves_time_on_a_labour_contract():
+    """Spec 34.3: pipeline.overlap_verify is on because the harness shows the drop; on rmg_epz the playbook's claims are
+    checked while the Adversary works."""
+    assert config.overlap_verify()
+    on, off = (run_timing.report(timing_sim.simulate("rmg_epz", overlap=o))["wall_s"] for o in (True, False))
+    assert on < off
 
 
 def test_nothing_rate_limited_means_no_failover():
@@ -68,3 +87,13 @@ def test_the_perf_document_is_not_a_sample():
     from ain import api
     assert timing_sim.PERF.name not in {s["file"] for s in api.SAMPLES}
     assert not (config.DEMO_DIR / "docs" / timing_sim.PERF.name).exists()
+
+
+def test_the_live_perf_run_needs_live_and_never_starts_without_it(monkeypatch):
+    """scripts/live_perf.py spends free quota, so it refuses to start (and asks no API) without --live."""
+    import sys
+    from scripts import live_perf, warm_clean
+    monkeypatch.setattr(warm_clean, "quota_left", lambda: pytest.fail("asked OpenRouter without --live"))
+    monkeypatch.setattr(sys, "argv", ["live_perf"])
+    with pytest.raises(SystemExit):
+        live_perf.main()
