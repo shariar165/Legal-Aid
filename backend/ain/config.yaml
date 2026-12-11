@@ -23,12 +23,16 @@ roles:
   # memo need: perf 257 -> 170 s in eval/timing_sim. Regal's backup takes 120b, so the two never land on one model.
   bench_a:  {provider: openrouter, model: "google/gemma-4-31b-it:free",   # Sunny - Google
              fallbacks: ["google/gemma-4-26b-a4b-it:free"],
-             backup: {provider: groq, model: openai/gpt-oss-20b}}  # Qwen is Grey's now; Groq has no third judge family
+             backup: {provider: groq, model: openai/gpt-oss-20b},  # Qwen is Grey's now; Groq has no third judge family
+             # Spec 34.3b: Sunny's answers warmed on its old backup still replay, labelled "recorded"; never called.
+             replay_only: [{provider: groq, model: openai/gpt-oss-120b}]}
   # Regal moved to ERNIE when OpenRouter withdrew dots-3-note-preview (2026-11-27), and to Flint v1.1 when ERNIE went
   # paid-only (2026-12-07). Of the free list that day only Flint v1.1 answered under data_collection: deny: Particle-1
   # and LFM 3 had no deny endpoint, Gemma 4 26B was 429, Nvidia's fail deny.
   bench_b:  {provider: openrouter, model: "recursive/flint-v1.1:free",   # Regal - Recursive
-             backup: {provider: groq, model: openai/gpt-oss-120b}}  # Flint answers, so rarely used; wanted: llama-3.3-70b (retired on Groq, no free OpenRouter endpoint)
+             backup: {provider: groq, model: openai/gpt-oss-120b},  # Flint answers, so rarely used; wanted: llama-3.3-70b (retired on Groq, no free OpenRouter endpoint)
+             # Spec 34.3b: Regal's warmed ERNIE answers still replay, labelled "recorded"; ERNIE is paid-only, never called.
+             replay_only: [{provider: openrouter, model: "baidu/ernie-5.5-flash-preview:free"}]}
   # Grey moved to Groq when OpenRouter withdrew Xing 4.0 (2026-11-13): a free preview model can go without notice, and
   # Qwen is a different family from the Chief Justice (GPT-OSS). See docs/specs/2026-11-13-17-grey-on-qwen-and-seat-health.md
   bench_c:  {provider: groq, model: qwen/qwen3.8-27b,                     # Grey - Alibaba

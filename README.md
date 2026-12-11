@@ -102,13 +102,13 @@ The orchestrator emits each step as an SSE event, so the UI progress and the age
 | Role | Primary | Backup | Used for |
 |---|---|---|---|
 | `fast` | Groq · GPT-OSS 20B | OpenRouter · Gemma 4 26B (free) | facts extraction, routing confirmation |
-| `reasoner` | Groq · GPT-OSS 120B | OpenRouter · Flint v1.0 (free) | risk analysis, adversarial counsel, drafting |
+| `reasoner` | Groq · GPT-OSS 120B | OpenRouter · Flint v1.1 (free) | risk analysis, adversarial counsel, drafting |
 | `judge` | Groq · Qwen 3.8 27B | OpenRouter · Gemma 4 31B (free) | single-judge entailment (a different family from the drafter) |
 | `plain` | Groq · GPT-OSS 120B | - | the "plain chatbot" baseline: the reasoner's own model with one prompt and no tools, so the ablation measures the pipeline, not the model |
-| `bench_a` | OpenRouter · Gemma 4 31B (free), then Gemma 4 26B | Groq · GPT-OSS 120B | Sunny |
-| `bench_b` | OpenRouter · ERNIE 5.5 Flash preview (free) | Groq · GPT-OSS 20B | Regal |
-| `bench_c` | Groq · Qwen 3.8 27B | OpenRouter · Flint v1.0 (free) | Grey |
-| `chairman` | Groq · GPT-OSS 120B | OpenRouter · Flint v1.0 (free) | Chief Justice: writes the ruling from the judges' votes |
+| `bench_a` | OpenRouter · Gemma 4 31B (free), then Gemma 4 26B | Groq · GPT-OSS 20B | Sunny (replays recorded GPT-OSS 120B answers) |
+| `bench_b` | OpenRouter · Flint v1.1 (free) | Groq · GPT-OSS 120B | Regal (replays recorded ERNIE 5.5 Flash answers) |
+| `bench_c` | Groq · Qwen 3.8 27B | OpenRouter · Flint v1.1 (free) | Grey |
+| `chairman` | Groq · GPT-OSS 120B | OpenRouter · Flint v1.1 (free) | Chief Justice: writes the ruling from the judges' votes |
 
 How a call is routed:
 - **OpenRouter uses free models only.** `config.py` refuses to load a routing table that names a paid OpenRouter model. Every call sends `data_collection: deny`, so only free endpoints that do not train on prompts are used; OpenRouter's Nvidia and Poolside free endpoints are filtered out by that policy.
@@ -117,6 +117,7 @@ How a call is routed:
 - **The judges' chains do not overlap**, so two seats never land on the same model. `openrouter/free` is not used as a judge fallback because it routes to whatever free model is up, coding models included. Free endpoints are rate-limited per model, so at most `max_parallel` calls per model run at once.
 - **Token pacing.** Groq's free tier allows about 8,000 tokens a minute per model (`tpm` in `config.yaml`). Calls wait for their share of that budget, and the budget is re-synced from Groq's `x-ratelimit-remaining-tokens` header after each answer, so a long document queues instead of failing with 429s.
 - **Backup provider.** The backup is used when the primary provider has no key, is out of its daily free quota, keeps failing, or returns an empty answer. A daily-quota error trips a breaker that skips OpenRouter until the quota resets. Fallback answers are marked "fallback" in the trace and the privacy receipt.
+- **Recorded answers** (`replay_only`, spec 34.3b). A seat can list models it no longer calls: their cached answers are still read, after the live routes', and are marked "recorded" with the model's name, never "fallback". Sunny lists GPT-OSS 120B (its backup until spec 34.3) and Regal lists ERNIE 5.5 Flash (paid-only since 2026-12-07), so the warmed samples replay without a new warm-up. A recorded model is never asked live.
 - **Free tier limits.** OpenRouter's free tier allows 50 free-model requests a day (1000 a day once $10 of credit has ever been bought; calls still use free models only). A full bench costs 6 OpenRouter calls (3 opinions, 3 reviews); the ruling runs on Groq. Gemma's free endpoint is often rate-limited upstream, so Sunny's seat falls back to its Groq backup more often than the others. Requests are paced under each provider's per-minute limit (`rpm` in `config.yaml`). A Groq model that reaches its own daily token limit fails over at once instead of waiting out a long `retry-after`.
 - **Quota savers and ruling changes, off until proven.** Three flags under `bench:` in `config.yaml` cut OpenRouter calls: `review_only_on_disagreement` skips peer review when all three first opinions already agree on verdict *and* severity; `batch_bench` asks each judge about up to 4 claims in one call (in a different order for each judge), and every answer must quote a phrase from its own statute text, checked in code, or that claim is asked again on its own; `statute_window` cuts long sections down to whole sub-sections, always keeping the sub-section the claim cites (e.g. "s.24(8)", "Art. 13(12)", "s.31(গ)"), the claim's quote, the definitions they use, and every proviso and exception, and never cutting a sentence (it saves tokens, not requests). Without it, the judges, the single-judge verifier and the council read the whole cited section; only the few sections over 8,000 characters (long definition and schedule sections) go through the same anchored window, and a test checks that no judge or verifier prompt drops part of any section the playbook or the trap set cites. Each stays off until `eval/bench_quality.py` shows it leaves the answers unchanged. So do `bench_leans: false`, `severity_rubric: true` (which must instead match the playbook rules' own severities at least as well) and `human_review_on_wide_spread: true`.
 
@@ -484,4 +485,6 @@ The tests cover:
   on Recursive's Flint v1.1, the one free model that answered a deny + JSON probe that day (Particle-1 and LFM 3 had no
   deny endpoint, Gemma 4 26B was rate-limited, Nvidia's fail deny), and Flint v1.1 replaces v1.0 as every backup. So
   Grey's backup is now Regal's own model: if Groq fails, Grey and Regal answer on the same model and the ruling shows
-  "same family (fallback)". Regal's trap-set check on Flint v1.1 runs before this routing is deployed.
+  "same family (fallback)". Regal's trap-set check on Flint v1.1 was cut with the 2026-12-15 deadline, so Flint v1.1's
+  bench quality is untested. The samples do not depend on it: Regal replays its recorded ERNIE answers (spec 34.3b),
+  labelled "recorded", and only a new upload asks Flint.

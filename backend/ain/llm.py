@@ -12,6 +12,8 @@ Routing (ain/config.yaml): each role has a primary model, optional same-provider
 OpenRouter as `models: [...]` so it retries upstream 429s itself) and a `backup` on the other provider.
 The backup is used when the primary provider has no key, is out of its daily free quota (a circuit
 breaker skips it until the quota resets) or keeps failing. Fallback answers are marked in the trace.
+A role may also list `replay_only` models (spec 34.3b): their cached answers are read after the live routes'
+and marked "recorded", but they are never planned or called.
 """
 
 from __future__ import annotations
@@ -132,6 +134,7 @@ class Route:
     fallbacks: tuple[str, ...] = ()
     backup: bool = False  # on the role's other provider
     rerouted: bool = False  # not the configured primary (that one is gone): its answers are fallbacks
+    recorded: bool = False  # a `replay_only` model (spec 34.3b): its cached answers replay, it is never called
 
 
 _cache: diskcache.Cache | None = None
@@ -439,6 +442,17 @@ def all_routes(role: str) -> list[Route]:
     return out
 
 
+def cache_key(route: Route, messages: list, temperature: float, task: str) -> str:
+    """A cached answer's key: the route's provider and model, the prompt, the temperature and the task. Not the role:
+    two roles that send one prompt to one model share an answer."""
+    return hashlib.sha256(json.dumps([route.prov.name, route.model, messages, temperature, task], ensure_ascii=False).encode()).hexdigest()
+
+
+def replay_routes(role: str) -> list[Route]:
+    """The role's `replay_only` models (spec 34.3b): looked up in the cache after the live routes, never in `plan()`."""
+    return [Route(config.provider(p), m, recorded=True) for p, m in config.role(role).replay_only]
+
+
 class LLM:
     """Per-job client. Records every call for the privacy receipt and the trace."""
 
@@ -506,16 +520,17 @@ class LLM:
         cache = _get_cache()
 
         def key(r: Route) -> str:
-            return hashlib.sha256(json.dumps([r.prov.name, r.model, messages, temperature, task], ensure_ascii=False).encode()).hexdigest()
+            return cache_key(r, messages, temperature, task)
 
         configured = all_routes(role)
-        for r in [*configured, *(p for p in plan(role) if p not in configured)]:  # a rerouted answer is cached under its own model
+        # a rerouted answer is cached under its own model; a recorded one (replay_only) is read only when no live route has one
+        for r in [*configured, *(p for p in plan(role) if p not in configured), *replay_routes(role)]:
             hit = cache.get(key(r))
             if hit is not None:
                 data, used = _unwrap(hit, r.model)
                 if not isinstance(data, dict):  # saved before answers were checked: ask again rather than crash on it
                     continue
-                self._record(info, OutboundCall(agent=agent, role=role, task=task, provider=r.prov.name, model=used, chars=chars, cached=True, fallback=_is_fallback(r, used), fallback_reason=_fallback_why(role, r, used, None)))
+                self._record(info, OutboundCall(agent=agent, role=role, task=task, provider=r.prov.name, model=used, chars=chars, cached=True, fallback=_is_fallback(r, used), fallback_reason=_fallback_why(role, r, used, None), recorded=r.recorded))
                 return data
         if self.mode == "replay":
             if fake is not None:
@@ -576,7 +591,7 @@ class LLM:
 
     def _record(self, info: dict | None, call: OutboundCall) -> None:
         if info is not None:
-            info.update(provider=call.provider, model=call.model, fallback=call.fallback, fallback_reason=call.fallback_reason, cached=call.cached)
+            info.update(provider=call.provider, model=call.model, fallback=call.fallback, fallback_reason=call.fallback_reason, cached=call.cached, recorded=call.recorded)
         self.calls.append(call)
         if self._on_call:
             self._on_call(call)
@@ -775,5 +790,8 @@ def _fallback_why(role: str, route: Route, used: str, failed: str | None) -> str
 
 
 def _is_fallback(route: Route, used: str) -> bool:
-    # openrouter/free always answers with some concrete free model; that is routing, not a fallback
+    # openrouter/free always answers with some concrete free model; that is routing, not a fallback.
+    # A recorded answer (spec 34.3b) is the seat's own earlier model, labelled "recorded", not a backup.
+    if route.recorded:
+        return False
     return route.backup or route.rerouted or (used != route.model and route.model != "openrouter/free")

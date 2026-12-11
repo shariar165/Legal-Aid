@@ -279,11 +279,12 @@ export function AblationPanel({ result }: { result: AnalysisResult }) {
 export function PrivacyPanel({ result }: { result: AnalysisResult }) {
   const p = result.privacy;
   const byModel = useMemo(() => {
-    const m = new Map<string, { calls: number; chars: number; cached: number; fallback: number; why: Set<string> }>();
+    const m = new Map<string, { calls: number; chars: number; cached: number; fallback: number; recorded: number; why: Set<string> }>();
     for (const c of p.outbound_calls) {
       const key = `${c.provider} · ${c.model}`;
-      const cur = m.get(key) ?? { calls: 0, chars: 0, cached: 0, fallback: 0, why: new Set<string>() };
+      const cur = m.get(key) ?? { calls: 0, chars: 0, cached: 0, fallback: 0, recorded: 0, why: new Set<string>() };
       cur.fallback += c.fallback ? 1 : 0;
+      cur.recorded += c.recorded && !c.fallback ? 1 : 0;
       if (c.fallback && c.fallback_reason) cur.why.add(c.fallback_reason);
       cur.calls++;
       cur.chars += c.chars;
@@ -340,6 +341,15 @@ export function PrivacyPanel({ result }: { result: AnalysisResult }) {
                   >
                     {v.fallback === v.calls ? "fallback" : `${v.fallback} as fallback`}
                     {v.why.size === 1 && ` · ${[...v.why][0]}`}
+                  </span>
+                )}
+                {v.recorded > 0 && (
+                  <span
+                    className={styles.chip}
+                    style={{ marginLeft: 8 }}
+                    title={`${v.recorded} of ${v.calls} calls replayed a recorded answer from this model; it is no longer called`}
+                  >
+                    {v.recorded === v.calls ? "recorded" : `${v.recorded} recorded`}
                   </span>
                 )}
               </td>

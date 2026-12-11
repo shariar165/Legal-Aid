@@ -150,6 +150,7 @@ class OutboundCall(BaseModel):
     cached: bool = False
     fallback: bool = False  # answered by a backup provider or a fallback model, not the configured primary
     fallback_reason: str | None = None  # why: "key rejected", "model gone", "rate limited", "daily quota used up"…
+    recorded: bool = False  # replayed from a `replay_only` model the role no longer calls (spec 34.3b); never a fallback
     task: str = ""  # the prompt's task ("entailment", "adversary_ground"…), so a timing report can group calls
     # where the call's time went (spec 34.1); zeros for a cached or fake answer
     wait_s: float = 0.0  # on the route that answered: concurrency slot, RPM/TPM pacing and rate-limit backoff
@@ -225,6 +226,7 @@ class BenchOpinion(BaseModel):
     revised: bool = False
     fallback: bool = False  # answered by a fallback or backup model, not the seat's configured one
     fallback_reason: str | None = None  # why the configured model did not answer, e.g. "key rejected"
+    recorded: bool = False  # replayed from a model the seat no longer calls (`replay_only`, spec 34.3b); shown as "recorded"
 
 
 class BenchResult(BaseModel):

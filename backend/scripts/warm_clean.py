@@ -109,7 +109,7 @@ def main() -> None:
             purge(); raise
         calls = r.privacy.outbound_calls
         print(f"pass {n}: {r.llm_mode} status={getattr(r, 'status', '')} risks={r.stats.risks_confirmed} calls={len(calls)} cached={sum(c.cached for c in calls)} "
-              f"live={sum(not c.cached for c in calls)} fallback={sum(c.fallback for c in calls)} halted={llm_mod.halted()} {time.time()-t:.0f}s")
+              f"live={sum(not c.cached for c in calls)} fallback={sum(c.fallback for c in calls)} recorded={sum(c.recorded for c in calls)} halted={llm_mod.halted()} {time.time()-t:.0f}s")
         for why, k in sorted(collections.Counter(bad.values()).items()): print(f"   fallback {k}x {why}")
         drop = purge()
         ab = r.ablation

@@ -176,7 +176,7 @@ async def _run(
     def on_call(call: OutboundCall) -> None:
         job.say("llm_call", call.agent, f"{call.provider}/{call.model}" + (" (cached)" if call.cached else ""), role=call.role, chars=call.chars, cached=call.cached,
                 # where its time went (spec 34.1): scripts/run_timing.py reads these
-                task=call.task, provider=call.provider, model=call.model, fallback=call.fallback, wait_s=call.wait_s, http_s=call.http_s, failover_s=call.failover_s,
+                task=call.task, provider=call.provider, model=call.model, fallback=call.fallback, recorded=call.recorded, wait_s=call.wait_s, http_s=call.http_s, failover_s=call.failover_s,
                 prompt_tokens=call.prompt_tokens, completion_tokens=call.completion_tokens, remaining_tokens=call.remaining_tokens)
 
     if llm is None:

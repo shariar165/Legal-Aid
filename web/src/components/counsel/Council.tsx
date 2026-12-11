@@ -635,6 +635,7 @@ export function CouncilPanel({ result, nav }: { result: AnalysisResult; nav: Cou
                               <>
                                 {o.model || (o.persona && model(o.persona))}
                                 {o.fallback && " · fallback"}
+                                {o.recorded && !o.fallback && " · recorded"}
                               </>
                             )}
                           </code>
