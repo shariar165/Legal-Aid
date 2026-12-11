@@ -19,7 +19,7 @@ import {
   type Section,
   type Severity,
 } from "@/lib/api";
-import { citeLabel, SEVERITY_LABEL } from "./format";
+import { citeLabel, SEVERITY_LABEL, SEVERITY_RANK } from "./format";
 import { Icon } from "@/components/shared/Icons";
 import { PixelSticker } from "./PixelSticker";
 import styles from "./counsel.module.css";
@@ -110,15 +110,41 @@ function dissents(o: BenchOpinion, b: BenchResult) {
   return o.verdict !== b.majority_verdict || o.severity !== b.majority_severity;
 }
 
-/* one line for a ruling: a 1-1-1 split is "split", never "majority"; a one-notch spread is shown as a range */
-export function benchOutcome(b: BenchResult) {
-  if (b.quorum === false) return "No quorum · single-judge check";
-  if (b.agreement === "split") return `Split ${b.vote} · no majority`;
-  const against = b.opinions.filter((o) => dissents(o, b) && o.persona).map((o) => LENS[o.persona as PersonaId]);
-  if (b.agreement === "majority") return `${b.vote} · ${against.join(" & ")} dissented`;
-  if (b.severity_range) return `Agreed · severity ${b.severity_range}`;
-  if (against.length) return `${b.vote} · ${against.join(" & ")} dissented`;
-  return `Unanimous ${b.vote}`;
+const VERDICT: Record<BenchOpinion["verdict"], string> = { supports: "Supports", neutral: "Neutral", contradicts: "Contradicts" };
+
+/* One ruling in words, built from the opinions (spec 34.5), with the verdict and the severity kept apart:
+   "Supports 3–0 · High (votes: Medium, High, Critical)", "Split 1–1–1 · not supported". The tally counts verdicts
+   only, so judges who all support but rate severity differently never read as a lost "1–2". UI only: bench.vote and
+   the prompts are unchanged. `votes` is null when every judge rated the same severity. */
+export function benchWords(b: BenchResult): { verdict: string; severity: string | null; votes: string | null } {
+  const answered = b.opinions;
+  const missing = b.no_opinion?.length ? ` (${b.no_opinion.length} no opinion)` : "";
+  if (b.quorum === false || b.agreement === "no_quorum" || answered.length < 2) {
+    return { verdict: "No quorum · single-judge check", severity: null, votes: null };
+  }
+  const tally = new Map<BenchOpinion["verdict"], number>();
+  for (const o of answered) tally.set(o.verdict, (tally.get(o.verdict) ?? 0) + 1);
+  const [top, n] = [...tally].sort((x, y) => y[1] - x[1])[0];
+  if (n < 2) return { verdict: `Split ${answered.map(() => "1").join("–")}${missing}`, severity: "not supported", votes: null };
+  const sevs = answered.map((o) => o.severity).sort((x, y) => SEVERITY_RANK[y] - SEVERITY_RANK[x]);
+  return {
+    verdict: `${VERDICT[top]} ${n}–${answered.length - n}${missing}`,
+    severity: SEVERITY_LABEL[b.majority_severity],
+    votes: new Set(sevs).size > 1 ? sevs.map((s) => SEVERITY_LABEL[s]).join(", ") : null,
+  };
+}
+
+/* The ruling as plain text with an icon (vote table and risk card): the verdict and severity, then the severity
+   votes, muted, when they differ. */
+export function BenchVerdict({ bench }: { bench: BenchResult }) {
+  const w = benchWords(bench);
+  return (
+    <span className={styles.benchWords}>
+      <b>{w.verdict}</b>
+      {w.severity && <> · {w.severity}</>}
+      {w.votes && <span className={styles.benchVotes}> (votes: {w.votes})</span>}
+    </span>
+  );
 }
 
 /* Each member's severity vote on one benched risk (risk card). */
@@ -559,6 +585,7 @@ export function CouncilPanel({ result, nav }: { result: AnalysisResult; nav: Cou
             {benched.map((r) => {
               const b = r.bench!;
               const settled = !b.human_review;
+              const sameFamily = Boolean(b.same_family?.length);
               return (
                 <details key={r.id} className={styles.voteCase}>
                   <summary>
@@ -588,19 +615,27 @@ export function CouncilPanel({ result, nav }: { result: AnalysisResult; nav: Cou
                       );
                     })}
                     <span className={styles.voteOutcome} data-split={!settled}>
-                      <Icon name={settled ? "check" : "flag"} size={13} />
-                      {benchOutcome(b)}
-                      {b.same_family && b.same_family.length > 0 && (
-                        <span className={styles.chip} data-tone="warn" title={`${b.same_family.join(" and ")} answered with models of one family after a fallback`}>
-                          same family (fallback)
-                        </span>
-                      )}
+                      <Icon name={settled ? "check" : "flag"} size={14} />
+                      <span>
+                        <BenchVerdict bench={b} />
+                        {!settled && <span className={styles.srOnly}> · flagged for human review</span>}
+                        {sameFamily && <span className={styles.familyMark}> · same family*</span>}
+                      </span>
                     </span>
                   </summary>
                   <div className={styles.voteBody}>
                     <p className={styles.majority}>
                       <b>{b.agreement === "split" ? "Chief Justice's note." : "Majority opinion."}</b> {b.majority_opinion}
                     </p>
+                    {sameFamily && (
+                      <p className={styles.dissentNote}>
+                        <Icon name="info" size={14} />
+                        <span>
+                          <b>* Same family.</b> After a fallback, {b.same_family!.join(" and ")} answered with models of one family, so
+                          their agreement is less independent than three different models&apos; would be.
+                        </span>
+                      </p>
+                    )}
                     {b.dissent && (
                       <p className={styles.dissentNote}>
                         <Icon name="flag" size={14} />
