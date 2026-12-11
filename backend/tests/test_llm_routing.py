@@ -166,6 +166,17 @@ def test_judge_seats_never_share_a_model():
     assert all("openrouter/free" not in c for c in chains)
 
 
+def test_sunny_and_regal_backups_balance_the_groq_buckets():
+    """Spec 34.3. Gemma answers 429 nearly always, so Sunny's backup carries all of Sunny's load: it must not sit on the
+    Adversary's model (the reasoner's, which the Chief Justice and the memo share), and Sunny and Regal never fall back
+    onto one model."""
+    sunny, regal = config.role("bench_a").backup, config.role("bench_b").backup
+    assert sunny.provider == regal.provider == "groq"
+    assert sunny.model != config.role("reasoner").model
+    assert sunny.model != regal.model
+    assert config.model_family(sunny.model) != config.model_family(config.role("bench_c").model)  # Grey keeps its own family
+
+
 async def test_free_endpoints_run_at_most_max_parallel_per_model(live, monkeypatch):
     """Counted at the provider: the slot is taken inside `_post`, for the send only (spec 34.2a)."""
     active = peak = 0

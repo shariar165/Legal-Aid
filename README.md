@@ -404,16 +404,19 @@ The tests cover:
   Adversary found it, the wage arithmetic did, or the employer's own policy contradicts the contract. Many playbook risks
   are hard to spot too; each card's "Why it is easy to miss" says why.
 - **Live timings are estimates.** The live view's "time left" comes from the pace of the last few law checks, so it
-  jumps when a free model queues. Verifying the playbook's claims while the Adversary still works is built
-  (`pipeline.overlap_verify`) but off until a live run shows it is faster.
+  jumps when a free model queues. The playbook's claims are verified while the Adversary still works
+  (`pipeline.overlap_verify`, on since spec 34.3): in the timing harness that saves 1–1.5 minutes on a labour contract
+  and nothing on a services contract. A live run has not checked it yet.
 - **A few new uploads a day on the free tier.** This is an estimate from the timing harness (`python -m
   eval.timing_sim`, spec 34.1), on fake answers with uncalibrated latencies, and it holds until a live run checks it.
-  - **How many fit:** about 4 uploads a day of a 14-clause services contract, or 3 of a 9–12-risk labour contract,
-    before Groq's gpt-oss-120b runs out of its 200K tokens a day. The judges and the drafter then fall back to their
-    backups.
-  - **Why that bucket:** gpt-oss-120b carries the Adversary, the Chief Justice and the memo, plus Sunny's fallback,
-    because Gemma answers 429 to every call today.
-  - **How long one takes:** a new upload takes about 4–8 minutes, most of it queued behind those per-model limits.
+  - **How many fit:** about 6 uploads a day of a 14-clause services contract, or 3–4 of a 9–12-risk labour contract,
+    before OpenRouter's 50 free requests a day run out. Regal answers on Flint v1.1 (OpenRouter), about two requests
+    for each risk the bench sits on (8 for the services contract, 12–15 for a labour contract); after that Regal
+    answers on its labelled Groq backup. Groq alone would allow 6 and 5 (200K tokens a day per model).
+  - **Why not Groq's gpt-oss-120b any more:** it carries the Adversary, the Chief Justice and the memo. Sunny's backup
+    used to land there too, because Gemma answers 429 to nearly every call; since spec 34.3 it is gpt-oss-20b, and
+    Regal's backup is gpt-oss-120b, so the two never fall back onto one model.
+  - **How long one takes:** a new upload takes about 3–6 minutes, most of it queued behind those per-model limits.
     A free model that answers 429 is skipped for 10 minutes (spec 34.2) instead of being asked three times on every
     call; `/api/health` lists it under `cooling`.
   - **Samples are free:** their cached replays cost nothing.
