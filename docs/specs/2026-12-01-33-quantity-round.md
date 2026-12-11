@@ -13,6 +13,11 @@ Set 2026-12-11. It overrides "Suggested order" and the "Must-do line" below.
 - **Warm calendar:** nights 1–4 (1.1, 1.2, 2.1) and night 8 (done). Nights 5 and 6 belong to cut steps. Nights 7, T and
   9 are gone: spec 34.3b's `replay_only` models replay the warmed ERNIE and gpt-oss-120b answers, so `regal-flint`
   needs no night of its own.
+- **`rmg_epz`'s 2 replay misses go into the warm on the night of 2026-12-14.**
+  - **The keys:** Regal's review on one case, and the Chief Justice ruling that quotes it (spec 34.3b's audit).
+  - **Why they miss:** that review was cached on Regal's backup before spec 34.3, gpt-oss-20b. gpt-oss-20b is not added
+    to `replay_only`, because it was a backup answer.
+  - **Cost:** Regal asks Flint first, so about 1 OpenRouter request. The ruling runs on Groq.
 
 ## How to run this with Claude Code
 1. Save this file as `docs/specs/2026-12-01-33-quantity-round.md`, add this row to `docs/specs/README.md`, commit on
