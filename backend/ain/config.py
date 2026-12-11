@@ -34,6 +34,9 @@ class RoleConfig:
     model: str
     fallbacks: tuple[str, ...] = ()  # same-provider alternates (OpenRouter `models` routing)
     backup: RoleConfig | None = None  # the other provider, when this one has no key or is exhausted
+    # (provider, model) pairs whose cached answers the role may replay, labelled "recorded", but that are never called
+    # (spec 34.3b): a seat's earlier model, so its warmed answers survive a routing change without a night warm
+    replay_only: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -84,6 +87,12 @@ def validate(raw: dict) -> None:
                 paid = [m for m in (entry["model"], *(entry.get("fallbacks") or ())) if not is_free_model(m)]
                 if paid:
                     raise ConfigError(f"role '{name}': {prov} is free-only, but {', '.join(paid)} is not a free model")
+        live = {(e["provider"], m) for e in (r, r.get("backup")) if e for m in (e["model"], *(e.get("fallbacks") or ()))}
+        for entry in r.get("replay_only") or ():
+            if entry.get("provider") not in providers:
+                raise ConfigError(f"role '{name}': replay_only names unknown provider '{entry.get('provider')}'")
+            if (entry["provider"], entry["model"]) in live:  # it would be called anyway, and its answers mislabelled
+                raise ConfigError(f"role '{name}': {entry['provider']}/{entry['model']} is both a live route and replay_only")
 
 
 @lru_cache
@@ -102,6 +111,7 @@ def _role(name: str, r: dict) -> RoleConfig:
         model=r["model"],
         fallbacks=tuple(r.get("fallbacks") or ()),
         backup=_role(name, backup) if backup else None,
+        replay_only=tuple((e["provider"], e["model"]) for e in r.get("replay_only") or ()),
     )
 
 

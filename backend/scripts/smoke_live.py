@@ -120,7 +120,7 @@ async def run_docs(docs: list[str]) -> None:
             if v.verdict == "dropped":
                 why = next((g.detail for g in v.gates if g.status == "fail"), "")
                 print(f"   x {v.claim.citation_id}: {why[:140]}")
-        models = sorted({f"{c.provider}/{c.model}{' (fallback)' if c.fallback else ''}" for c in r.privacy.outbound_calls})
+        models = sorted({f"{c.provider}/{c.model}{' (fallback)' if c.fallback else ' (recorded)' if c.recorded else ''}" for c in r.privacy.outbound_calls})
         print("   models: " + ", ".join(models))
 
 

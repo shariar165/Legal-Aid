@@ -157,6 +157,8 @@ export interface BenchOpinion {
   fallback?: boolean;
   /** why the seat's configured model did not answer, e.g. "key rejected" */
   fallback_reason?: string | null;
+  /** replayed from a recorded answer of a model the seat no longer calls (spec 34.3b); not a fallback */
+  recorded?: boolean;
 }
 
 export interface BenchResult {
@@ -330,6 +332,8 @@ export interface OutboundCall {
   fallback?: boolean;
   /** why: "key rejected", "model gone", "rate limited", "daily quota used up"… */
   fallback_reason?: string | null;
+  /** replayed from a recorded answer of a model the role no longer calls (spec 34.3b); not a fallback */
+  recorded?: boolean;
 }
 
 export interface PrivacyReceipt {
