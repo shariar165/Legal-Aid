@@ -29,6 +29,7 @@ os.environ.setdefault("AIN_DENSE", "0")  # the lite backend's retrieval, and wha
 import argparse
 import asyncio
 import contextvars
+import dataclasses
 import json
 import logging
 import re
@@ -235,8 +236,21 @@ def _source(name: str) -> dict:
     return {"id": Path(name).stem, "path": Path(name), "kind": "text"}
 
 
-def simulate(name: str, rate_limited: set[str] | None = None) -> dict:
-    """Run one document; returns its AnalysisResult as a dict, with the provider's 429 count under `_sim`."""
+FIXES = {"a": "slot_after_wait", "b": "rpm_per_model", "c": "true_up_tokens", "d": "cooldown_s"}  # spec 34.2
+
+
+def scheduler_for(fixes: str) -> config.Scheduler:
+    """`none`, `all`, some of `abcd` ("ad": those on), or `-x` (all but x): which of spec 34.2's fixes the run uses. A
+    fix that is on takes its value from config.yaml."""
+    on = {"none": "", "all": "abcd"}.get(fixes) if fixes in ("none", "all") else (
+        "".join(k for k in FIXES if k not in fixes[1:]) if fixes.startswith("-") else fixes)
+    configured, off = config.scheduler(), config.Scheduler.off()
+    return dataclasses.replace(off, **{FIXES[k]: getattr(configured, FIXES[k]) for k in on})
+
+
+def simulate(name: str, rate_limited: set[str] | None = None, fixes: str | None = None) -> dict:
+    """Run one document; returns its AnalysisResult as a dict, with the provider's 429 count under `_sim`. `fixes`
+    (see `scheduler_for`) overrides config.yaml's `scheduler:` for this run; None keeps it."""
     s = _source(name)
     path: Path = s["path"]
     scen_file = path.with_name(path.stem + ".scenario.yaml")
@@ -249,10 +263,13 @@ def simulate(name: str, rate_limited: set[str] | None = None) -> dict:
     clock = types.SimpleNamespace(monotonic=loop.time, time=lambda: 1_700_000_000 + loop.time(), perf_counter=loop.time)
     provider = Provider(loop, scenario, set(RATE_LIMITED if rate_limited is None else rate_limited))
     real_client = httpx.AsyncClient
-    saved = {"llm.time": llm_mod.time, "orch.time": orchestrator.time, "to_thread": asyncio.to_thread, "client": llm_mod.httpx.AsyncClient,
+    sched = scheduler_for(fixes) if fixes is not None else None
+    saved = {"scheduler": config.scheduler, "llm.time": llm_mod.time, "orch.time": orchestrator.time, "to_thread": asyncio.to_thread, "client": llm_mod.httpx.AsyncClient,
              "cache": llm_mod._cache, "env": {k: os.environ.get(k) for k in ("GROQ_API_KEY", "OPENROUTER_API_KEY")}}
     try:
         llm_mod.time = orchestrator.time = clock
+        if sched is not None:
+            config.scheduler = lambda: sched
         asyncio.to_thread = _inline
         llm_mod.httpx.AsyncClient = lambda **kw: real_client(transport=httpx.MockTransport(provider.handle), **kw)
         llm_mod._cache = {}
@@ -271,6 +288,7 @@ def simulate(name: str, rate_limited: set[str] | None = None) -> dict:
     finally:
         loop.close()
         llm_mod.time, orchestrator.time = saved["llm.time"], saved["orch.time"]
+        config.scheduler = saved["scheduler"]
         asyncio.to_thread = saved["to_thread"]
         llm_mod.httpx.AsyncClient = saved["client"]
         llm_mod._cache = saved["cache"]
@@ -281,7 +299,7 @@ def simulate(name: str, rate_limited: set[str] | None = None) -> dict:
                 os.environ[k] = v
         llm_mod.reset_breakers()
     out = job.result.model_dump(mode="json")
-    out["_sim"] = {"rejected_429": provider.rejected, "requests": dict(sorted(provider.requests.items())),
+    out["_sim"] = {"fixes": fixes, "rejected_429": provider.rejected, "requests": dict(sorted(provider.requests.items())),
                    "rate_limited": sorted(provider.rate_limited)}
     return out
 
@@ -292,6 +310,37 @@ def pin_view(result: dict) -> dict:
     return {"wall_s": rep["wall_s"], "buckets": {k: {"calls": b["calls"], "tokens": b["tokens"]} for k, b in rep["buckets"].items()}}
 
 
+COMPARE = ["none", "a", "b", "c", "d", "all", "-a", "-b", "-c", "-d"]
+
+
+def compare(docs: list[str]) -> list[dict]:
+    """Spec 34.2's fixes one at a time and all-but-one, on each document: wall time, requests to the rate-limited free
+    models, and time lost failing on them."""
+    rows = []
+    for fixes in COMPARE:
+        row = {"fixes": fixes}
+        for d in docs:
+            r = simulate(d, fixes=fixes)
+            rep = run_timing.report(r)
+            row[d] = {"wall_s": rep["wall_s"],
+                      "limited_requests": sum(n for m, n in r["_sim"]["requests"].items() if m in r["_sim"]["rate_limited"]),
+                      "failed_s": round(sum(b["failover_s"] for b in rep["buckets"].values()), 1)}
+        rows.append(row)
+    return rows
+
+
+def format_compare(rows: list[dict], docs: list[str]) -> str:
+    label = {"none": "none (before 34.2)", "all": "all four", **{k: f"({k}) only" for k in FIXES}, **{f"-{k}": f"all but ({k})" for k in FIXES}}
+    head = "| Fixes on | " + " | ".join(f"{d} wall" for d in docs) + " | Gemma + ERNIE requests | Failed s |"
+    out = [head, "|" + "---|" * (head.count("|") - 1)]
+    for r in rows:
+        walls = " | ".join(f"{r[d]['wall_s']:.0f} s" for d in docs)
+        reqs = " / ".join(str(r[d]["limited_requests"]) for d in docs)
+        failed = " / ".join(f"{r[d]['failed_s']:.0f}" for d in docs)
+        out.append(f"| {label[r['fixes']]} | {walls} | {reqs} | {failed} |")
+    return "\n".join(out)
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")  # agent names carry "·"
     logging.disable(logging.WARNING)  # every 429 would log a warning
@@ -300,7 +349,13 @@ def main() -> None:
     ap.add_argument("--rate-limited", default=",".join(RATE_LIMITED), help="comma-separated model ids that answer 429, or 'none'")
     ap.add_argument("--json", help="write the (single) run's AnalysisResult here")
     ap.add_argument("--pin", action="store_true", help=f"rewrite {PINNED.name} for {', '.join(PIN_DOCS)}")
+    ap.add_argument("--fixes", help="spec 34.2's scheduler fixes for this run: none, all, some of abcd, or -x (all but x)")
+    ap.add_argument("--compare", action="store_true", help="each fix alone and all-but-one, as a markdown table (default docs: perf migrant_text)")
     a = ap.parse_args()
+    if a.compare:
+        docs = a.docs or ["perf", "migrant_text"]
+        print(format_compare(compare(docs), docs))
+        return
     limited = set() if a.rate_limited == "none" else {m for m in a.rate_limited.split(",") if m}
     if a.pin:
         PINNED.write_text(json.dumps({d: pin_view(simulate(d)) for d in PIN_DOCS}, indent=1) + "\n", encoding="utf-8")
@@ -309,7 +364,7 @@ def main() -> None:
     names = a.docs or ["perf", *(s["id"] for s in api.SAMPLES)]
     for name in names:
         t = time.perf_counter()
-        result = simulate(name, limited)
+        result = simulate(name, limited, a.fixes)
         if a.json:
             Path(a.json).write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
         print(run_timing.format_report(run_timing.report(result), f"== {name}"))

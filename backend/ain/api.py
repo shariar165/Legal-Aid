@@ -21,6 +21,7 @@ from ain.agents import ablation, council, ingestion
 from ain.auth import Principal, owned_job, require_account, require_principal
 from ain.export import memo_docx
 from ain.llm import LLM, LLMError, PIILeakError
+from ain.llm import cooling as llm_cooling  # /api/health (spec 34.2d)
 from ain.llm import _get_cache as _llm_cache  # entry count for /api/metrics
 from ain.models import (
     AblationResult,
@@ -300,6 +301,7 @@ def health() -> dict:
         "ocr": ingestion.ocr_available(),  # false: the citizen app reads a new photo on the device instead (spec 28)
         "four_ledgers": config.ledger_enabled(),
         "seats": [h.model_dump() for h in seat_health.last()],  # empty until the live startup check has run
+        "cooling": llm_cooling(),  # free models sitting out a cool-down after a 429 (spec 34.2d), with seconds left
     }
 
 

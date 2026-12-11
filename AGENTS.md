@@ -43,7 +43,7 @@ python -m eval.bench_quality               # Virtual Bench trap set: a quota-sav
 python -m eval.coverage --out ../docs/design/audit/coverage-<branch>.md   # sections, rule cells, samples per country
 python -m scripts.smoke_live --docs 1      # live keys: model check, cache warm-up, free-quota left
 python -m scripts.warm_clean <sample_id>   # re-warm a sample until no cached answer is a fallback (--dry: replay, list only; --dry --purge: delete them)
-python -m eval.timing_sim perf migrant_text   # quota-free timing harness: real scheduler, virtual clock, per-bucket table (--pin after an intended change)
+python -m eval.timing_sim perf migrant_text   # quota-free timing harness: real scheduler, virtual clock, per-bucket table (--pin after an intended change; --compare: each scheduler fix alone)
 python -m scripts.run_timing <result.json>     # where a run's time went: per Groq/OpenRouter bucket and per stage
 cd web && npm run lint && npm run build
 python scripts/check/contrast.py           # WCAG contrast of the globals.css tokens, light + dark

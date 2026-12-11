@@ -44,6 +44,14 @@ providers:
   openrouter: {base_url: https://openrouter.ai/api/v1, key_env: OPENROUTER_API_KEY, rpm: 18, max_parallel: 2, free_only: true, max_tokens_floor: 6000,
                reasoning: {effort: low, exclude: true}}
 
+scheduler:
+  # How calls spend the free tier (spec 34.2). Cache-neutral: no prompt or cache key depends on these. Turning one off
+  # gives back the behaviour before spec 34.2; `python -m eval.timing_sim --compare` measures what each one saves.
+  slot_after_wait: true   # (a) take a concurrency slot only to send, never while waiting for a rate limit
+  rpm_per_model: [groq]   # (b) providers whose requests-per-minute limit is per model (Groq's is; OpenRouter's is per account)
+  true_up_tokens: true    # (c) reserve prompt + the task's usual output once; settle on the provider's own usage
+  cooldown_s: 600         # (d) a free OpenRouter model that answers 429 is skipped this long, if the call has another route; 0 = off
+
 bench:
   # The Virtual Bench sits on the entailment gate and severity adjudication for these severities only.
   severities: [critical, high]

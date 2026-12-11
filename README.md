@@ -413,7 +413,9 @@ The tests cover:
     backups.
   - **Why that bucket:** gpt-oss-120b carries the Adversary, the Chief Justice and the memo, plus Sunny's fallback,
     because Gemma answers 429 to every call today.
-  - **How long one takes:** a new upload takes about 5–10 minutes, most of it queued behind those per-model limits.
+  - **How long one takes:** a new upload takes about 4–8 minutes, most of it queued behind those per-model limits.
+    A free model that answers 429 is skipped for 10 minutes (spec 34.2) instead of being asked three times on every
+    call; `/api/health` lists it under `cooling`.
   - **Samples are free:** their cached replays cost nothing.
 - **The start page's chatbot numbers come from the last clean warm-up** (`demo/comparisons.json`); the line is hidden
   until one exists. A sample run shows its own comparison.
