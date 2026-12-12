@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from ain import api, config
 from ain.agents import ingestion
 from ain.llm import LLM, LLMError
-from ain.orchestrator import DOC_CLAUSE_CHARS, DOC_CLAUSES_MAX
+from ain.orchestrator import DOC_CLAUSE_CHARS, DOC_CLAUSES_MAX, clip_clause
 from ain.retrieval import get_corpus
 
 
@@ -258,12 +258,13 @@ def test_every_new_event_reaches_the_stream_for_the_epz_sample(client, monkeypat
     [doc] = of("document")
     served = result["document"]["clauses"]
     assert [c["id"] for c in doc["data"]["clauses"]] == [c["id"] for c in served][:DOC_CLAUSES_MAX]
-    assert all(c["text"] == s["text"][:DOC_CLAUSE_CHARS] for c, s in zip(doc["data"]["clauses"], served))
+    assert all(c["text"] == clip_clause(s["text"]) for c, s in zip(doc["data"]["clauses"], served))
     assert doc["data"]["identifiers"] > 0 and any(re.search(r"\[[A-Z]+_\d+\]", c["text"]) for c in doc["data"]["clauses"])
     queued = [c for e in of("claims_queued") for c in e["data"]["claims"]]
     verdicts = [e for e in events if e.get("type") in ("claim_verified", "claim_partial", "claim_dropped")]
     assert sorted(c["claim_id"] for c in queued) == sorted({e["data"]["claim_id"] for e in verdicts})
     assert all(c["label"] and c["risk_id"] != "P" for c in queued)
+    assert all(e["data"]["label"] for e in of("citation_rejected"))
     pos = {c["claim_id"]: i for i, e in enumerate(events) if e.get("type") == "claims_queued" for c in e["data"]["claims"]}
     assert all(pos[e["data"]["claim_id"]] < events.index(e) for e in verdicts)
 
@@ -278,3 +279,15 @@ def test_the_council_answers_502_when_no_model_can_reply(client, monkeypatch):
     monkeypatch.setattr(LLM, "json", down)
     r = client.post(f"/api/jobs/{job}/council/chat", json={"message": "Should I sign?", "members": ["happy"]})
     assert r.status_code == 502 and "try again" in r.json()["detail"]
+
+
+def test_a_long_clause_is_cut_after_a_whole_word():
+    """Spec 35 (#54): the Case Room's contract never ends mid-word or mid-placeholder."""
+    text = "The worker [NAME_1] shall serve the employer " + "faithfully and " * 40
+    out = clip_clause(text)
+    assert len(out) <= DOC_CLAUSE_CHARS and out.endswith("…")
+    assert text.startswith(out[:-1]) and text[len(out) - 1] == " "  # the next char after the cut is a space
+    for limit in range(12, 60):  # wherever the limit falls, the placeholder is whole or absent
+        cut = clip_clause(text, limit)
+        assert cut.endswith("…") and len(cut) <= limit and ("[NAME" not in cut or "[NAME_1]" in cut)
+    assert clip_clause("short clause") == "short clause"

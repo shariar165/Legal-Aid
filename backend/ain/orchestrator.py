@@ -32,6 +32,17 @@ CONFIRM_TIMEOUT_S = 600.0
 DOC_CLAUSE_CHARS = 320
 DOC_CLAUSES_MAX = 80
 
+
+def clip_clause(text: str, limit: int = DOC_CLAUSE_CHARS) -> str:
+    """A clause for the Case Room: at most `limit` chars, cut after a whole word and closed with "…". A placeholder
+    ("[NAME_1]") has no space in it, so it is never split."""
+    if len(text) <= limit:
+        return text
+    cut = text[: limit - 1]
+    if not text[limit - 1].isspace() and re.search(r"\s", cut):
+        cut = re.sub(r"\S+$", "", cut)
+    return cut.rstrip().rstrip(",;:") + "…"
+
 # Procedural facts the citizen cards rely on (deadline / what to do). They are claims like any
 # other and must pass the same gates before they are shown.
 PROCEDURAL = {
@@ -222,7 +233,7 @@ async def _run(
     job.say("agent_done", "PII Shield", f"{len(red.redactions)} identifiers redacted", counts=privacy.counts)
     # the contract as the models see it (spec 34.7): redacted text only, as result.document serves it later
     job.say("document", "PII Shield", f"{len(doc.clauses)} clauses, as the models see them",
-            clauses=[{"id": c.id, "text": red_text(c.text)[:DOC_CLAUSE_CHARS]} for c in doc.clauses[:DOC_CLAUSES_MAX]],
+            clauses=[{"id": c.id, "text": clip_clause(red_text(c.text))} for c in doc.clauses[:DOC_CLAUSES_MAX]],
             truncated=len(doc.clauses) > DOC_CLAUSES_MAX, identifiers=len(red.redactions))
 
     # 2b. the employer's own policy: read and redacted exactly like the contract (same placeholders)
@@ -340,7 +351,11 @@ async def _run(
                     c.id = c.id.replace(f"{old}.", f"{r.id}.", 1)
             _risk_found(job, "Adversarial Counsel", r)
         for rj in rejected:
-            job.say("citation_rejected", "Adversarial Counsel", f"{rj['citation_id']}: {rj['reason']}", **rj)
+            # a readable name for the Case Room: the corpus's own when it holds the id, else read from the id itself
+            sec = corpus.get(rj["citation_id"])
+            name = naming.short_label(sec) if sec else naming.id_label(rj["citation_id"])
+            job.say("citation_rejected", "Adversarial Counsel", f"{rj['citation_id']}: {rj['reason']}", **rj,
+                    label=name.en if name else rj["citation_id"])
         job.say("agent_done", "Adversarial Counsel", f"{len(adv_risks)} additional risks")
 
         pol_risks, pol_claims = [], []

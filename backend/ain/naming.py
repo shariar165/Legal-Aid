@@ -196,3 +196,19 @@ def short_label(sec: Section) -> L10n:
     if not part:
         return L10n(en=en_act, bn=bn_act)
     return L10n(en=f"{en_act} · {part[0]}", bn=f"{bn_act} · {part[1]}")
+
+
+_ID_PART = re.compile(r"^(?:s|a|p)(\d+[A-Z]?)$", re.I)  # "s94", "a40", "p3": how the corpus builds a citation id
+
+
+def id_label(citation_id: str) -> L10n | None:
+    """A name for a citation id the corpus does not hold (the Adversary cited it from memory): "BD-EPZLABOUR-2019-s94"
+    -> "EPZ Labour Act 2019 · s.94". Only an act we name in SHORT_ACT and a plain number are read; anything else is
+    None, and the caller shows the id itself."""
+    act = max((k for k in SHORT_ACT if citation_id.startswith(k + "-")), key=len, default=None)
+    m = _ID_PART.match(citation_id[len(act) + 1:]) if act else None
+    if not m:
+        return None
+    kind = "standard" if act.startswith("STD-") else "supervisory" if act.startswith("ILO-CEACR") else "law"
+    sec = Section.model_construct(act_key=act, kind=kind, section=m.group(1), jurisdiction="", act_en="", lang="en")
+    return short_label(sec)

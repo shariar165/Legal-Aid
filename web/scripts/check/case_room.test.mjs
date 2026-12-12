@@ -65,13 +65,16 @@ test("held back: a dropped claim with its gate, and an invented citation", () =>
   const events = [
     queued(1, ["R1.1", "BD-LA-2006-s176", "Labour Act 2006 · s.176"]),
     verdict(2, "claim_dropped", "R1.1", "BD-LA-2006-s176", { existence: "fail" }),
-    ev(3, "citation_rejected", { risk: "x", citation_id: "BD-EPZLA-2019-s94", reason: "not returned by retrieval - cannot be cited" }, "Adversarial Counsel"),
+    ev(3, "citation_rejected", { risk: "x", citation_id: "BD-EPZLA-2019-s94", label: "EPZ Labour Act 2019 · s.94", reason: "not returned by retrieval - cannot be cited" }, "Adversarial Counsel"),
+    ev(4, "citation_rejected", { risk: "y", citation_id: "XX-MADE-UP-9", reason: "not returned by retrieval - cannot be cited" }, "Adversarial Counsel"),
   ];
   assert.deepEqual(heldBack(events), [
     { kind: "gate", gate: "existence", label: "Labour Act 2006 · s.176", reason: "not found, or does not apply to this contract" },
-    { kind: "blocked", label: "BD-EPZLA-2019-s94", reason: "cited from memory, not found by search" },
+    { kind: "blocked", label: "EPZ Labour Act 2019 · s.94", reason: "cited from memory, not found by search" },
+    // an older trace without a label (or an id naming cannot read) shows the id itself
+    { kind: "blocked", label: "XX-MADE-UP-9", reason: "cited from memory, not found by search" },
   ]);
-  assert.equal(counts(events).invented, 1);
+  assert.equal(counts(events).invented, 2);
 });
 
 test("bench card: the latest claim, round 2 replacing round 1, done at the ruling", () => {

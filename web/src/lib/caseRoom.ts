@@ -131,8 +131,11 @@ export function heldBack(events: TraceEvent[]): HeldBack[] {
     }
   }
   for (const e of events) {
-    // the Adversary named a law that search never returned: the id is shown as the evidence, the reason is ours
-    if (e.type === "citation_rejected") out.push({ kind: "blocked", label: String(e.data.citation_id ?? ""), reason: "cited from memory, not found by search" });
+    // the Adversary named a law that search never returned: its name read from the id (the server's naming, else the
+    // id itself) is shown as the evidence, the reason is ours
+    if (e.type === "citation_rejected") {
+      out.push({ kind: "blocked", label: String(e.data.label ?? e.data.citation_id ?? ""), reason: "cited from memory, not found by search" });
+    }
   }
   return out;
 }
