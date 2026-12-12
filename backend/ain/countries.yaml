@@ -19,9 +19,10 @@
   currency: SAR
   currency_aliases: [sar, riyal, riyals, saudi riyal]
   pack: sa_labour
-  label: Saudi Labor Law (Royal Decree M/51)
+  label: Saudi Labor Law (as amended 2025)
   min_wage: null
-  deduction_cap: {pct: 50, citation_id: SA-LABOR-2005-a93, quote: "In all cases, deductions made may not exceed half the worker’s due wage"}
+  deduction_cap: {pct: 50, citation_id: SA-LABOR-2005-a93, quote: "In all circumstances, the total amount deducted shall not exceed half of the worker's due wage"}
+  hours_limit: {day: 8, week: 48, citation_id: SA-LABOR-2005-a98, quote: {day: "more than eight actual working hours per day", week: "more than forty-eight hours per week"}}  # Art. 98, daily or weekly standard; PB-HOURS
   help: {en: "Labour Wing, Bangladesh Embassy in Riyadh / Consulate General in Jeddah", bn: "শ্রম উইং, বাংলাদেশ দূতাবাস রিয়াদ / কনস্যুলেট জেনারেল জেদ্দা"}
 
 - code: AE

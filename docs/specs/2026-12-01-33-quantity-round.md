@@ -415,6 +415,44 @@ and `migrant_sa_policy` (and the eval-only long MSA), nothing else.
 - Saudi citations pass Gate 4 without the 2005 warning (or carry the honest "predates M/44" note).
 - Only the named samples' hashes moved. Night warm: calendar nights 1–2.
 
+**Result (2026-12-12, branch `sa-labor-current`).**
+- **Source:**
+  - HRSD's official English Labor Law, one Part per page: One, Three, Five, Six and Nine (nodes 5575978, 5575987,
+    5576001, 5576008, 5576027).
+  - **Is it current? Yes, it includes M/44.** Art. 151 reads "(twelve) weeks" of maternity leave (2005: ten). Art. 53
+    caps probation at "one hundred and eighty days in all cases". Art. 222 is "(Repealed)".
+  - No page names M/44. Each Part page was last edited on 2025/09/07.
+- **Corpus:**
+  - 29 Saudi sections, `in_force`, so Gate 4 shows no warning. a40, a61, a84 and a93 are re-cut under their old ids,
+    and 25 articles are added.
+  - The display name is "Saudi Labor Law (as amended 2025)"; the ids stay `SA-LABOR-2005-aN`.
+  - Art. 101 is skipped, because the page heads it "Article 10:". Art. 7's list skips (E), left as published.
+- **Registry and playbook:**
+  - The deduction-cap quote is re-copied (the wording changed). `hours_limit` is added from Art. 98: 8 a day,
+    48 a week.
+  - The 4 SA anchor quotes are re-copied, and PB-HOURS gets an SA anchor.
+  - PB-PASSPORT for SA is a sourced absence: the Law has no passport article, and Art. 64 only makes the employer
+    return deposited documents.
+  - Coverage: SA has 29 sections and all 7 cells filled or n/a.
+- **BM25 pinned.**
+  - The first build moved other countries' samples. Fitted on the whole corpus, the 25 new sections shifted avgdl
+    (135.0 → 133.7) and every token's IDF.
+  - Under Railway's flags (`AIN_LEDGER=1 AIN_DENSE=0`), a replay run found new misses in migrant_photo (2),
+    migrant_text (11), control (1) and rmg_epz (1), all starting at the Adversary's grounding search. The fake
+    prompt-hash report saw none of them, because fake queries are not the model's.
+  - BM25's statistics are now pinned from main's 1,163-section corpus (`bm25_pinned.json`).
+  - On main, `scripts.replay_check` gave identical results for all 6 samples with and without the pin: every
+    search's ids and scores, every call.
+  - On this branch, only migrant_sa (34 misses) and migrant_sa_policy (70) change. rmg_epz keeps only its known Regal
+    fallback.
+  - AGENTS.md rule 9 says corpus changes are checked this way.
+- **Checks:**
+  - Gold set (fake) is identical to main, and SA `must_cite` is met.
+  - The timing_sim re-pin is unchanged.
+  - Railway's variables: `AIN_LLM_MODE` is unset and the keys are set, so a miss there is a live call.
+- **Spec 32 banner (approved, for when 3.1 lands):** "The Saudi Labor Law text we cite was updated to HRSD's official
+  current text, which includes the 2025 amendments (Royal Decree M/44). This check used the 2005 translation."
+
 ### 1.2 Domestic workers: a second regime switch [API][PROMPT] M · `domestic-switch` · Q2 · night
 **Source:**
 - **Regulation:** HRSD's English PDF of the Regulation for Domestic Workers and Those in Similar Positions,

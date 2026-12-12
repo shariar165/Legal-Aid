@@ -324,7 +324,9 @@ def test_hours_within_the_limit_or_stated_only_weekly():
     assert run_fact_check("hours_over_limit", DocFacts(hours_per_day=8, hours_per_week=45), None, my) is None
     assert run_fact_check("hours_over_limit", DocFacts(hours_per_day=8, hours_per_week=48), None, my) == (
         "The contract sets normal working hours of 48 hours a week (the limit is 45).")
-    assert run_fact_check("hours_over_limit", DocFacts(hours_per_day=12), None, {"sa_labour"}) is None  # no limit on file
+    assert run_fact_check("hours_over_limit", DocFacts(hours_per_day=12), None, {"ae_labour"}) is None  # no limit on file
+    assert run_fact_check("hours_over_limit", DocFacts(hours_per_day=12), None, {"sa_labour"}) == (  # Art. 98 (spec 33 step 1.1)
+        "The contract sets normal working hours of 12 hours a day (the limit is 8).")
 
 
 async def test_a_mismatch_with_no_verified_law_gives_the_row_no_severity(docs, ledger_on):

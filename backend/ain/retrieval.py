@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sys
 import unicodedata
 from functools import lru_cache
 
@@ -31,6 +32,26 @@ def tokenize(text: str) -> list[str]:
 
 def corpus_hash() -> str:
     return hashlib.sha256(config.CORPUS_FILE.read_bytes()).hexdigest()[:16]
+
+
+# BM25's corpus statistics, held at a snapshot (spec 33 step 1.1). Fitted on the whole corpus, a new section changes
+# the average length and every token's IDF, so every pack's scores shift a little, a near tie flips, and a sample of
+# another country searches up a different list: its replay cache keys move. Pinned, a section added to one pack leaves
+# every other pack's ranking exactly as it was. Re-pin (`python -m ain.retrieval --pin-bm25`) only together with a
+# planned re-warm of every sample (AGENTS.md).
+BM25_PIN = config.CORPUS_FILE.with_name("bm25_pinned.json")
+
+
+def bm25_stats(sections: list[Section]) -> dict:
+    bm = BM25Okapi([tokenize(f"{s.heading} {s.heading} {s.text}") for s in sections])
+    return {"sections": len(sections), "avgdl": bm.avgdl, "idf": dict(sorted(bm.idf.items()))}
+
+
+def pin_bm25(bm: BM25Okapi, pin: dict) -> None:
+    """Score with the pinned average length and IDF. A token the snapshot lacks keeps its fitted IDF: it occurs only in
+    sections added since, so it can only rank those."""
+    bm.avgdl = pin["avgdl"]
+    bm.idf = {**bm.idf, **pin["idf"]}
 
 
 class Corpus:
@@ -135,7 +156,10 @@ class CorpusOverlay:
 
 @lru_cache
 def get_corpus() -> Corpus:
-    return Corpus(_load_sections())
+    corpus = Corpus(_load_sections())
+    if BM25_PIN.exists():  # the corpus file's searches score with the pinned statistics
+        pin_bm25(corpus._bm25, json.loads(BM25_PIN.read_text(encoding="utf-8")))
+    return corpus
 
 
 def passage(s: Section) -> str:
@@ -175,4 +199,9 @@ def build_embeddings() -> None:
 
 
 if __name__ == "__main__":
-    build_embeddings()
+    if "--pin-bm25" in sys.argv:  # only with a planned full re-warm: it moves every sample's retrieval
+        stats = bm25_stats(_load_sections())
+        BM25_PIN.write_text(json.dumps(stats, ensure_ascii=False, indent=0), encoding="utf-8")
+        print(f"pinned BM25 statistics of {stats['sections']} sections ({len(stats['idf'])} tokens) -> {BM25_PIN}")
+    else:
+        build_embeddings()

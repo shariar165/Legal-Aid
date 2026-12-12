@@ -85,8 +85,8 @@
         quote: No deductions shall be made by an employer from the wages of an employee otherwise than in accordance with this Act.
     sa_labour:
       - citation_id: SA-LABOR-2005-a40
-        proposition: Under the Saudi Labor Law Art. 40(1), the employer bears the fees for recruiting non-Saudi workers, the residence permit (iqama) and work permit fees and their renewal, and the worker's return ticket at the end of the relationship.
-        quote: An employer shall incur the fees pertaining to recruitment of non-Saudi workers
+        proposition: Under the Saudi Labor Law Art. 40, the employer bears the costs of recruiting the foreign worker, the residence permit (iqama) and work permit fees and their renewals, and the worker's return ticket home after the relationship ends.
+        quote: The employer shall bear the costs of recruiting the foreign worker, the residence and work permit fees and their renewals
     ae_labour:
       - citation_id: AE-LABOUR-2021-a6
         proposition: Under UAE Federal Decree-Law 33/2021 Art. 6(4), the employer is prohibited from charging the worker the fees and costs of recruitment and employment, or collecting them from the worker, directly or indirectly.
@@ -156,8 +156,8 @@
         quote: shall not exceed fifty per centum of the wages earned by that employee in that month
     sa_labour:
       - citation_id: SA-LABOR-2005-a93
-        proposition: Under the Saudi Labor Law Art. 93, deductions from the worker's wage may in all cases not exceed half of the wage due, unless the Commission for the Settlement of Labor Disputes decides otherwise.
-        quote: In all cases, deductions made may not exceed half the worker’s due wage
+        proposition: Under the Saudi Labor Law Art. 93, the total deducted from the worker's wage may in all circumstances not exceed half of the wage due, unless the Labor Court allows more in the cases the article sets.
+        quote: In all circumstances, the total amount deducted shall not exceed half of the worker's due wage
     ae_labour:
       - citation_id: AE-LABOUR-2021-a25
         proposition: Under UAE Federal Decree-Law 33/2021 Art. 25(2), where there are several reasons for deduction or withholding, the total deducted or withheld may in all cases not exceed 50% of the wage.
@@ -187,7 +187,7 @@
   category: labour_standard
   severity: high
   # only the countries with an `hours_limit` in ain/countries.yaml (the figures a test checks against the section)
-  packs: [my_employment]
+  packs: [my_employment, sa_labour]
   flag: ledger.enabled  # the hours row's law cell (ledger.RULE_FOR); off: in no prompt, so cache keys stay as they were
   title: {en: "Normal working hours exceed {country_of} legal limit", bn: "স্বাভাবিক কাজের সময় {country_of} আইনের সীমা ছাড়িয়ে যায়"}
   trigger:
@@ -198,6 +198,10 @@
       - citation_id: MY-EA-1955-s60A
         proposition: Under the Malaysian Employment Act 1955 s.60A(1), an employee shall not be required under his contract of service to work more than eight hours in one day or more than forty-five hours in one week, except as the section provides.
         quote: "more than eight hours in one day; (c) in excess of a spread over period of ten hours in one day; (d) more than forty-five hours in one week"
+    sa_labour:
+      - citation_id: SA-LABOR-2005-a98
+        proposition: Under the Saudi Labor Law Art. 98, a worker shall not be employed for more than eight actual working hours a day under the daily standard, or more than forty-eight hours a week under the weekly standard.
+        quote: A worker shall not be employed for more than eight actual working hours per day if the employer adopts the daily standard, or more than forty-eight hours per week if the employer adopts the weekly standard
   why_non_obvious: Long days written as the "normal working hours" look agreed when the worker signs; the Act limits what a contract of service may require, so the hours beyond it are overtime, not the normal day.
   citizen_line: {bn: "চুক্তিতে লেখা স্বাভাবিক কাজের সময় {country_of} আইনের সীমার চেয়ে বেশি।", en: "The normal working hours in the contract are longer than {country_of} law allows."}
   action: {bn: "স্বাভাবিক কাজের সময় আইনের সীমার মধ্যে লিখে দিতে বলুন; বাড়তি সময় ওভারটাইম হিসেবে, মজুরিসহ লিখতে বলুন।", en: "Ask for normal hours within the legal limit in writing, with any extra time written as paid overtime."}
@@ -241,8 +245,8 @@
   pack_anchors:
     sa_labour:
       - citation_id: SA-LABOR-2005-a40
-        proposition: Under the Saudi Labor Law Art. 40(1), the employer bears the cost of the worker's return ticket to his home country at the end of the relationship; under Art. 40(2) the worker pays only if unfit for work or returning without a legitimate reason.
-        quote: return tickets to the worker’s home country at the end of the relation between the two parties
+        proposition: Under the Saudi Labor Law Art. 40, the employer bears the cost of the worker's return ticket to their home country after the relationship ends; the worker pays only if unfit for work or returning without a legitimate reason.
+        quote: the cost of the worker’s return ticket to their home country after the termination of the relationship between the two parties
     ae_labour:
       - citation_id: AE-LABOUR-2021-a13
         proposition: Under UAE Federal Decree-Law 33/2021 Art. 13(12), the employer bears the worker's repatriation expenses to the place of recruitment or another agreed place, unless the worker has joined another employer or the contract ended for a reason attributable to the worker.
@@ -352,8 +356,8 @@
   pack_anchors:
     sa_labour:
       - citation_id: SA-LABOR-2005-a84
-        proposition: Under the Saudi Labor Law Art. 84, when the work relation ends the employer must pay the worker an end-of-service award of half a month's wage for each of the first five years and one month's wage for each following year.
-        quote: the employer shall pay the worker an end-of-service award of a half-month wage for each of the first five years and a one-month wage for each of the following years
+        proposition: Under the Saudi Labor Law Art. 84, when the employment relationship ends the employer must pay the worker an end-of-service award of half a month's wage for each of the first five years of service and one month's wage for each later year.
+        quote: the employer shall pay the worker an end-of-service indemnity calculated on the basis of half a month's wage for each year of the first five years of service, and one month's wage for each subsequent year
     ae_labour:
       - citation_id: AE-LABOUR-2021-a51
         proposition: Under UAE Federal Decree-Law 33/2021 Art. 51(2), a full-time foreign worker with a year or more of continuous service is entitled to end-of-service benefits of 21 days' basic wage for each of the first five years and 30 days' basic wage for each further year.
