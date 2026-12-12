@@ -33,6 +33,11 @@ Instructions for any coding agent (Claude Code, Cursor, Codex…) and for people
 7. **No demo document may name a real company.** `corpus/companies.yaml` quotes companies' own published
    documents only, never allegations.
 8. Changing a prompt changes the LLM cache key. Re-warm the replay cache live (`AIN_LLM_MODE=live python -m scripts.smoke_live`).
+9. **A corpus change is checked with the replay-miss check under Railway's flags, not the fake prompt-hash report.**
+   Run `AIN_LLM_MODE=replay AIN_LEDGER=1 AIN_DENSE=0 python -m scripts.replay_check` before and after (`--out` /
+   `--against`). Fake queries are not the model's, so a fake run cannot see a live search that moved. BM25 scores
+   with statistics pinned in `corpus/processed/bm25_pinned.json`, so a section added to one pack moves no other
+   pack's search. Re-pin (`python -m ain.retrieval --pin-bm25`) only together with a planned re-warm of every sample.
 
 ## Commands
 ```bash
@@ -44,6 +49,7 @@ python -m eval.coverage --out ../docs/design/audit/coverage-<branch>.md   # sect
 AIN_LLM_MODE=live python -m scripts.smoke_live --docs 1      # live keys: model check, cache warm-up, free-quota left
 AIN_LLM_MODE=live python -m scripts.warm_clean <sample_id>   # re-warm a sample until no cached answer is a fallback (--dry: replay, list only; --dry --purge: delete them)
 python -m eval.timing_sim perf migrant_text   # quota-free timing harness: real scheduler, virtual clock, per-bucket table (--pin after an intended change; --compare: each scheduler fix alone)
+AIN_LLM_MODE=replay AIN_LEDGER=1 AIN_DENSE=0 python -m scripts.replay_check   # what a visitor to Railway would cost: misses, fallbacks, search hashes (rule 9)
 python -m scripts.run_timing <result.json>     # where a run's time went: per Groq/OpenRouter bucket and per stage
 AIN_LLM_MODE=live python -m scripts.live_perf --live             # ONE live run of the perf document (night, quota): live vs harness, own cache
 cd web && npm run lint && npm run build && npm test   # npm test: the Case Room's pure functions (node:test)

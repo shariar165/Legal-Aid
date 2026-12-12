@@ -94,6 +94,30 @@ def test_every_act_has_a_short_desk_label_whose_number_is_the_corpus_record(corp
     assert short_label(oema).bn == "অভিবাসী আইন ২০১৩ · ধারা " + "31".translate(EN_TO_BN_DIGITS)
 
 
+def test_pinned_bm25_keeps_other_packs_exactly_still(corpus):
+    """Spec 33 step 1.1: with the statistics pinned, a section added to one pack changes no other pack's ranking, not
+    even a score's last digit, so another country's replay cache keys stay where they were."""
+    from ain import retrieval
+    from ain.models import Section
+
+    base = [s for s in corpus.sections if s.act_key != "SA-LABOR-2005"]
+    pin = retrieval.bm25_stats(base)
+    new = Section(citation_id="ZZ-TEST-a1", jurisdiction="ZZ", act_key="ZZ-TEST", act="t", act_en="t", year=2026, section="1",
+                  heading="Wages hours deduction passport", text="The employer shall pay wages and not deduct or keep the passport.",
+                  lang="en", url="", act_url="", source="", retrieved_at="", packs=["zz"])
+    before, after = retrieval.Corpus(base), retrieval.Corpus(base + [new])
+    retrieval.pin_bm25(before._bm25, pin), retrieval.pin_bm25(after._bm25, pin)
+    unpinned = retrieval.Corpus(base + [new])
+    for q, packs in [("wage deduction passport", {"bd_labour"}), ("মজুরি কর্তন", {"bd_labour", "bd_epz"}), ("return ticket", {"ae_labour", "ilo"})]:
+        old = [(s.citation_id, v) for s, v in before.search(q, packs, k=8)]
+        assert [(s.citation_id, v) for s, v in after.search(q, packs, k=8)] == old, q
+        tokens, n = retrieval.tokenize(q), len(base)
+        assert list(after._bm25.get_scores(tokens)[:n]) == list(before._bm25.get_scores(tokens)[:n])  # every score, exactly
+        assert list(unpinned._bm25.get_scores(tokens)[:n]) != list(before._bm25.get_scores(tokens)[:n])  # unpinned, they move
+    assert "ZZ-TEST-a1" in [s.citation_id for s, _ in after.search("passport wages", {"zz"})]  # and the new pack is searchable
+    assert retrieval.BM25_PIN.exists()
+
+
 def test_a_citation_the_corpus_lacks_is_named_from_its_id(corpus):
     """Spec 35 (#54): the Case Room names an invented citation the way the corpus names a real one."""
     from ain.naming import id_label, short_label
