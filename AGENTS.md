@@ -32,26 +32,29 @@ Instructions for any coding agent (Claude Code, Cursor, Codex…) and for people
 6. **Bangla text is NFC-normalised before comparison** (`retrieval.nfc`).
 7. **No demo document may name a real company.** `corpus/companies.yaml` quotes companies' own published
    documents only, never allegations.
-8. Changing a prompt changes the LLM cache key. Re-warm the replay cache live (`python -m scripts.smoke_live`).
+8. Changing a prompt changes the LLM cache key. Re-warm the replay cache live (`AIN_LLM_MODE=live python -m scripts.smoke_live`).
 
 ## Commands
 ```bash
 cd backend && python -m pytest -q          # offline (fake LLM); must pass before every commit
 python -m eval.run_eval                    # gold-set recall / precision / citation validity / ablation (fake unless --live)
-python -m eval.run_eval --live --stop-on-quota   # live over several days: stops at OpenRouter's daily quota, never on a backup
+AIN_LLM_MODE=live python -m eval.run_eval --live --stop-on-quota   # live over several days: stops at OpenRouter's daily quota, never on a backup
 python -m eval.bench_quality               # Virtual Bench trap set: a quota-saver flag stays off until this passes
 python -m eval.coverage --out ../docs/design/audit/coverage-<branch>.md   # sections, rule cells, samples per country
-python -m scripts.smoke_live --docs 1      # live keys: model check, cache warm-up, free-quota left
-python -m scripts.warm_clean <sample_id>   # re-warm a sample until no cached answer is a fallback (--dry: replay, list only; --dry --purge: delete them)
+AIN_LLM_MODE=live python -m scripts.smoke_live --docs 1      # live keys: model check, cache warm-up, free-quota left
+AIN_LLM_MODE=live python -m scripts.warm_clean <sample_id>   # re-warm a sample until no cached answer is a fallback (--dry: replay, list only; --dry --purge: delete them)
 python -m eval.timing_sim perf migrant_text   # quota-free timing harness: real scheduler, virtual clock, per-bucket table (--pin after an intended change; --compare: each scheduler fix alone)
 python -m scripts.run_timing <result.json>     # where a run's time went: per Groq/OpenRouter bucket and per stage
-python -m scripts.live_perf --live             # ONE live run of the perf document (night, quota): live vs harness, own cache
-cd web && npm run lint && npm run build
+AIN_LLM_MODE=live python -m scripts.live_perf --live             # ONE live run of the perf document (night, quota): live vs harness, own cache
+cd web && npm run lint && npm run build && npm test   # npm test: the Case Room's pure functions (node:test)
 python scripts/check/contrast.py           # WCAG contrast of the globals.css tokens, light + dark
 python scripts/check/shot.py snap / 390 out.png --full   # headless-Chrome screenshot / JS check (Gate 3); see citizen_js.py
 python scripts/check/shot.py audit-all --against baseline # Gate 3 audit: axe, targets, text sizes, bytes -> docs/design/audit/<branch>.md
 python -m pytest scripts/check -q                         # the audit's self-test (needs Chrome; CHROME= / CHROME_FLAGS= on Linux)
 ```
+The root `.env` sets `AIN_LLM_MODE=replay`, so a local run spends no quota unless you ask: every warm and live
+command (smoke_live, warm_clean, live_perf, `run_eval --live`) is written with `AIN_LLM_MODE=live` in front; type it
+yourself, never put `live` back in `.env`. Gate 3 and timing checks use `AIN_LLM_MODE=fake` or `replay`.
 Low-memory machine: start the backend with `AIN_DENSE=0`, and serve the UI with `npm run build && npm start`.
 
 ## Workflow (spec-driven, with review gates)

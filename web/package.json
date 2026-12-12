@@ -8,7 +8,8 @@
     "prebuild": "node scripts/copy-ocr.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --experimental-strip-types --test scripts/check/case_room.test.mjs"
   },
   "dependencies": {
     "next": "16.4.6",

@@ -15,7 +15,7 @@ import time
 import uuid
 from dataclasses import dataclass, field
 
-from ain import companies, config, countries, vault
+from ain import companies, config, countries, naming, vault
 from ain.agents import ablation, adversary, calculator, critic, drafter, ingestion, policy_check, risk_analyst, router, verifier
 from ain.agents import ledger as ledger_mod  # `ledger` is the citation ledger inside _run
 from ain.agents.pii import redact
@@ -27,6 +27,21 @@ from ain.models import (
 from ain.retrieval import CorpusOverlay, get_corpus
 
 CONFIRM_TIMEOUT_S = 600.0
+
+# the `document` event (spec 34.7): the Case Room draws the contract as the models saw it, so it is capped to stay small
+DOC_CLAUSE_CHARS = 320
+DOC_CLAUSES_MAX = 80
+
+
+def clip_clause(text: str, limit: int = DOC_CLAUSE_CHARS) -> str:
+    """A clause for the Case Room: at most `limit` chars, cut after a whole word and closed with "…". A placeholder
+    ("[NAME_1]") has no space in it, so it is never split."""
+    if len(text) <= limit:
+        return text
+    cut = text[: limit - 1]
+    if not text[limit - 1].isspace() and re.search(r"\s", cut):
+        cut = re.sub(r"\S+$", "", cut)
+    return cut.rstrip().rstrip(",;:") + "…"
 
 # Procedural facts the citizen cards rely on (deadline / what to do). They are claims like any
 # other and must pass the same gates before they are shown.
@@ -125,6 +140,18 @@ def _risk_found(job: Job, agent: str, r: Risk) -> None:
             title_bn=r.title.bn, citizen_line=r.citizen_line.model_dump(), category=r.category)
 
 
+def _claims_queued(job: Job, corpus, claims: list[Claim]) -> None:
+    """The claims about to go through the gates, so the Case Room can draw a row for each before its verdict
+    (spec 34.7). The label is the corpus's own short name; a citation the corpus lacks shows its id."""
+    if not claims:
+        return
+    items = []
+    for c in claims:
+        sec = corpus.get(c.citation_id)
+        items.append({"claim_id": c.id, "risk_id": c.risk_id, "citation_id": c.citation_id, "label": naming.short_label(sec).en if sec else c.citation_id})
+    job.say("claims_queued", "Citation Verifier", f"{len(items)} legal claims queued for the 4 gates", claims=items)
+
+
 def new_job(name: str) -> Job:
     job = Job(id=uuid.uuid4().hex[:12], name=name)
     JOBS[job.id] = job
@@ -184,7 +211,7 @@ async def _run(
     else:
         llm._on_call, llm._on_event = on_call, job.say
     corpus = get_corpus()
-    job.say("start", None, f"Analysing {filename}", llm_mode=llm.mode)
+    job.say("start", None, f"Analysing {filename}", llm_mode=llm.mode, filename=filename, corpus_sections=len(corpus.sections))
 
     # 1. ingestion -----------------------------------------------------------------
     job.say("agent_start", "Ingestion", "Reading the document")
@@ -204,6 +231,10 @@ async def _run(
         return redact(t, mapping).text
 
     job.say("agent_done", "PII Shield", f"{len(red.redactions)} identifiers redacted", counts=privacy.counts)
+    # the contract as the models see it (spec 34.7): redacted text only, as result.document serves it later
+    job.say("document", "PII Shield", f"{len(doc.clauses)} clauses, as the models see them",
+            clauses=[{"id": c.id, "text": clip_clause(red_text(c.text))} for c in doc.clauses[:DOC_CLAUSES_MAX]],
+            truncated=len(doc.clauses) > DOC_CLAUSES_MAX, identifiers=len(red.redactions))
 
     # 2b. the employer's own policy: read and redacted exactly like the contract (same placeholders)
     policy_doc, policy_secs = None, []
@@ -300,6 +331,7 @@ async def _run(
     if config.overlap_verify():
         job.say("agent_start", "Citation Verifier", f"Checking the playbook's {len(text_claims) + len(fact_claims)} legal claims through 4 gates while the Adversary works"
                 + (f", and {len(proc_claims)} procedural facts" if proc_claims else ""), claims=len(text_claims) + len(fact_claims))
+        _claims_queued(job, corpus, text_claims + fact_claims)
         early = asyncio.create_task(verifier.verify_all(llm, corpus, route, text_risks + fact_risks, text_claims + fact_claims, on_result=on_verified))
         early_proc = asyncio.create_task(verifier.verify_all(llm, corpus, route, [], proc_claims))
     try:
@@ -319,7 +351,11 @@ async def _run(
                     c.id = c.id.replace(f"{old}.", f"{r.id}.", 1)
             _risk_found(job, "Adversarial Counsel", r)
         for rj in rejected:
-            job.say("citation_rejected", "Adversarial Counsel", f"{rj['citation_id']}: {rj['reason']}", **rj)
+            # a readable name for the Case Room: the corpus's own when it holds the id, else read from the id itself
+            sec = corpus.get(rj["citation_id"])
+            name = naming.short_label(sec) if sec else naming.id_label(rj["citation_id"])
+            job.say("citation_rejected", "Adversarial Counsel", f"{rj['citation_id']}: {rj['reason']}", **rj,
+                    label=name.en if name else rj["citation_id"])
         job.say("agent_done", "Adversarial Counsel", f"{len(adv_risks)} additional risks")
 
         pol_risks, pol_claims = [], []
@@ -349,11 +385,13 @@ async def _run(
     # 5. verification ----------------------------------------------------------------
     if early is None:
         job.say("agent_start", "Citation Verifier", f"Checking {len(claims)} legal claims through 4 gates" + (f", and {len(proc_claims)} procedural facts" if proc_claims else ""), claims=len(claims))  # claims with a claim_* event each (the procedural ones send none)
+        _claims_queued(job, corpus, claims)
         ledger = await verifier.verify_all(llm, corpus, route, risks, claims, on_result=on_verified)
         proc_ledger = await verifier.verify_all(llm, corpus, route, [], proc_claims)
     else:
         late_claims = adv_claims + pol_claims
         job.say("agent_progress", "Citation Verifier", f"Checking {len(late_claims)} more legal claims from the Adversary and the policy check", claims=len(late_claims))
+        _claims_queued(job, corpus, late_claims)
         late = await verifier.verify_all(llm, corpus, route, adv_risks + pol_risks, late_claims, on_result=on_verified)
         ledger = await early + late  # the same order as without the overlap: playbook, Adversary, policy
         proc_ledger = await early_proc

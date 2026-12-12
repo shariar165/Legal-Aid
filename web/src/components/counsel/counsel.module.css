@@ -199,6 +199,63 @@
   margin-left: auto;
 }
 
+/* the Case Room's header while a run is going (spec 34.7): the file, the free-tier queue, the cache, the clock */
+.runChips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.runChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--deep-line);
+  color: var(--on-deep);
+  font-size: var(--fs-14);
+  white-space: nowrap;
+}
+
+.runChip[data-tone="queue"] {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--gold-ink);
+}
+
+.runClock {
+  margin-left: auto;
+  font-size: var(--fs-14);
+  color: var(--on-deep-muted);
+  white-space: nowrap;
+}
+
+.runClock b {
+  color: var(--on-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 819px) {
+  .topRow:has(.runChips) {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .topRow .runChips {
+    order: 3;
+    flex-basis: 100%;
+    padding-bottom: 10px;
+  }
+
+  .runChip {
+    white-space: normal;
+  }
+}
+
 .topbar .quietBtn,
 .topbar .iconBtn,
 .topbar .themeBtn {

@@ -300,6 +300,12 @@ export type LiveEventData = {
   bench_opinion: { persona: PersonaId; verdict: BenchOpinion["verdict"]; severity: Severity; model: string; claim_id: string; round: 1 | 2 };
   /** sent once, before a wait of a second or more for pacing or a retry-after */
   rate_wait: { seconds: number; provider: string; model: string };
+  /** spec 34.7: the file's name and the corpus size (law sections searchable) */
+  start: { llm_mode: string; filename: string; corpus_sections: number };
+  /** spec 34.7: the contract as the models see it, redacted ([KIND_N]), each clause capped */
+  document: { clauses: { id: string; text: string }[]; truncated: boolean; identifiers: number };
+  /** spec 34.7: the claims about to go through the gates, with the corpus's short label */
+  claims_queued: { claims: { claim_id: string; risk_id: string; citation_id: string; label: string }[] };
 };
 
 export type ClaimEventData = {

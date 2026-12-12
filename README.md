@@ -383,8 +383,9 @@ The tests cover:
      where the phone has a Bangla voice (otherwise it says so).
    - The trust line under the money ("২৮টি আইনি দাবি যাচাই করা · ১টি বাদ") opens Counsel's Checks with the same numbers.
    - The address bar shows `/r/<id>`: reload and the result comes back; on another phone the link says the result is not there.
-2. **Counsel, 90 s.** In `/counsel`, start *Malaysia · machine operator* as **Text** and watch the agent lanes and the
-   risk cards fill in.
+2. **Counsel, 90 s.** In `/counsel`, start *Malaysia · machine operator* as **Text** and watch the Case Room fill in:
+   the agent strip, the contract with its identifiers blacked out, each legal claim through its four gates, the bench
+   voting.
    - **Case Desk:** told · paper · law for each term, with an evidence file per row.
    - **Memo:** the risk table, "9 risks · 4 non-obvious", the ratification badges (ILO C181 binds neither Bangladesh nor
      Malaysia, so the memo cites the 2014 Protocol first).
@@ -404,10 +405,13 @@ The tests cover:
 - **"Non-obvious" is a rule, not a judgement.** The memo marks a risk non-obvious when no playbook rule caught it: the
   Adversary found it, the wage arithmetic did, or the employer's own policy contradicts the contract. Many playbook risks
   are hard to spot too; each card's "Why it is easy to miss" says why.
-- **Live timings are estimates.** The live view's "time left" comes from the pace of the last few law checks, so it
-  jumps when a free model queues. The playbook's claims are verified while the Adversary still works
+- **Live timings are estimates.** Citizen's "time left" comes from the pace of the last few law checks, so it
+  jumps when a free model queues. Counsel's Case Room shows the elapsed time and the free-tier queue instead. The playbook's claims are verified while the Adversary still works
   (`pipeline.overlap_verify`, on since spec 34.3): in the timing harness that saves 1–1.5 minutes on a labour contract
   and nothing on a services contract. A live run has not checked it yet.
+- **The Case Room fills each claim's gates at once.** No event reports a gate as it passes, so a claim's G1–G4 appear
+  together when its verdict arrives, and the bench's vote shows as "bench voting…" on G3 until then (spec 35). On a
+  cached replay the run takes about a second, so the Case Room and its "From cache" chip are gone almost at once.
 - **A few new uploads a day on the free tier.** This is an estimate from the timing harness (`python -m
   eval.timing_sim`, spec 34.1), on fake answers with uncalibrated latencies, and it holds until a live run checks it.
   - **How many fit:** about 6 uploads a day of a 14-clause services contract, or 3–4 of a 9–12-risk labour contract,

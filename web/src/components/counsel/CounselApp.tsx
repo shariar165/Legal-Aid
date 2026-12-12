@@ -12,7 +12,7 @@ import { MemoTable } from "./MemoTable";
 import { Icon, type IconName } from "@/components/shared/Icons";
 import { AblationPanel, LedgerPanel, PrivacyPanel, TracePanel } from "./Panels";
 import { RiskCard } from "./RiskCard";
-import { LiveEta, LiveLanes, LiveRisks } from "./LiveRun";
+import { CaseRoom, RunChips } from "./CaseRoom";
 import { Tour } from "./Tour";
 import { CaseDesk } from "./desk/CaseDesk";
 import styles from "./counsel.module.css";
@@ -127,6 +127,7 @@ export function CounselApp({ jobId }: { jobId: string }) {
               </div>
             </>
           )}
+          {!result && status !== "error" && events.length > 0 && <RunChips events={events} lastAt={analysis.lastAt} name={analysis.name} />}
           {!result && (
             <div className={styles.actions}>
               <ThemeToggle className={styles.themeBtn} />
@@ -288,31 +289,20 @@ function Progress({
   onConfirm: (value: string) => Promise<void>;
 }) {
   const needsCheck = !!ocrCheck && !confirmed;
+  // spec 34.7: the Case Room replaces spec 29's lanes, live risk cards and agent log; the salary check stays first
   return (
-    <main className={styles.narrow}>
-      <div className={styles.stateCard}>
-        <p className={styles.kicker}>Analysis in progress</p>
-        <h1 className={styles.stateTitle}>Reviewing your contract</h1>
-        <p className={styles.stateText}>
-          {needsCheck ? (
-            "One figure in the photo is hard to read. Please confirm it below; the rest of the review carries on meanwhile."
-          ) : (
-            <LiveEta events={events} />
-          )}
-        </p>
-        {needsCheck && <SalaryCheck check={ocrCheck} onConfirm={onConfirm} />}
-        {/* spec 29 step 4.3: one lane per agent, lit from the stream, replaces the four-step bar */}
-        <LiveLanes events={events} />
-        <LiveRisks events={events} />
-        <details className={styles.more}>
-          <summary>
-            <Icon name="chevronRight" size={16} className={styles.summaryChevron} />
-            Live agent log
-          </summary>
-          <TracePanel events={events} />
-        </details>
-      </div>
-    </main>
+    <CaseRoom
+      events={events}
+      salaryCheck={
+        needsCheck ? (
+          <div className={styles.stateCard}>
+            <p className={styles.kicker}>One figure needs you</p>
+            <p className={styles.stateText}>One figure in the photo is hard to read. Please confirm it below; the rest of the review carries on meanwhile.</p>
+            <SalaryCheck check={ocrCheck} onConfirm={onConfirm} />
+          </div>
+        ) : undefined
+      }
+    />
   );
 }
 

@@ -94,6 +94,23 @@ def test_every_act_has_a_short_desk_label_whose_number_is_the_corpus_record(corp
     assert short_label(oema).bn == "অভিবাসী আইন ২০১৩ · ধারা " + "31".translate(EN_TO_BN_DIGITS)
 
 
+def test_a_citation_the_corpus_lacks_is_named_from_its_id(corpus):
+    """Spec 35 (#54): the Case Room names an invented citation the way the corpus names a real one."""
+    from ain.naming import id_label, short_label
+
+    same = 0
+    for s in corpus.sections:
+        lab = id_label(s.citation_id)
+        if lab and s.citation_id.lower().endswith(s.section.lower()):  # "47(5)" or "02(a)" are not in the id
+            assert lab == short_label(s), s.citation_id
+            same += 1
+    assert same > 500
+    invented = "BD-EPZLABOUR-2019-s999"
+    assert corpus.get(invented) is None
+    assert id_label(invented).en == "EPZ Labour Act 2019 · s.999"
+    assert id_label("XX-MADE-UP-s4") is None and id_label("BD-LABOUR-2006-chapter9") is None
+
+
 def test_csddd_says_it_binds_no_one_yet_and_only_very_large_companies(corpus):
     """spec 29 step 2.5: Art. 10 is cut from the consolidated text after Omnibus I (Directive (EU) 2026/470)."""
     from ain.agents.verifier import gate_currency

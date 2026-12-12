@@ -1,0 +1,776 @@
+/* The Case Room (spec 34.7), after docs/design/case-room/reference.png. Lives inside counsel.module.css's .page, so
+   the --c-* aliases and the [data-sev] / [data-persona] colour helpers apply.
+
+   One grid. At 390 px every block is a grid item in the spec's order (the centre and side wrappers are
+   `display: contents`); from 820 px the centre and side are two columns; from 1200 px the contract is a third. */
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.room {
+  width: min(1440px, 100%);
+  margin: 0 auto;
+  padding: 20px 16px 64px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.centre,
+.side {
+  display: contents;
+}
+
+/* 390 px order: header, strip, (salary check), counts, claims, bench, held back, document, latest, raw log */
+.strip { order: 1; }
+.salary { order: 2; }
+.counts { order: 3; }
+.claims { order: 4; }
+.bench { order: 5; }
+.held { order: 6; }
+.docFold { order: 7; }
+.latest { order: 8; }
+.raw { order: 9; }
+
+.card {
+  min-width: 0;
+  padding: 16px;
+  border-radius: var(--r-lg);
+  background: var(--c-card);
+  border: 1px solid var(--c-line);
+  box-shadow: var(--shadow-1);
+}
+
+.kicker {
+  margin: 0 0 10px;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+
+.muted {
+  color: var(--c-muted);
+  font-size: var(--fs-14);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--c-serif);
+  font-size: var(--fs-20);
+  line-height: 1.3;
+}
+
+.sub {
+  margin: 4px 0 12px;
+  font-size: var(--fs-14);
+  color: var(--c-muted);
+}
+
+details.card > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px; /* WCAG 2.2 target size */
+  cursor: pointer;
+  font-weight: 600;
+  font-size: var(--fs-14);
+  list-style: none;
+}
+
+details.card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.chev {
+  flex: none;
+  transition: transform 0.15s ease;
+}
+
+details[open] > summary .chev {
+  transform: rotate(90deg);
+}
+
+details.card[open] > summary {
+  margin-bottom: 12px;
+}
+
+/* ---------------------------------------------------------------- strip */
+
+.stripHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.stripNote {
+  margin: 0 0 10px;
+  font-size: var(--fs-12);
+  color: var(--c-muted);
+}
+
+.stripScroll {
+  /* positioned, so the sr-only text inside scrolls with it instead of widening the page */
+  position: relative;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.stages,
+.stages ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.stages {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  width: max-content;
+  min-width: 100%;
+}
+
+.stages > li {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+/* the connector between stages */
+.stages > li + li::before {
+  content: "";
+  width: 20px;
+  height: 2px;
+  margin: 0 6px;
+  background: var(--c-line-strong);
+  flex: none;
+}
+
+/* the playbook, the Adversary and the calculator, side by side */
+.group > ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-sm);
+}
+
+.group .node {
+  min-height: 0;
+}
+
+.group .nodeText {
+  flex-direction: row;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.node {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.dot {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--c-line-strong);
+  background: var(--c-card);
+}
+
+.node[data-state="working"] .dot {
+  border-color: var(--c-accent);
+  background: conic-gradient(var(--c-accent) 0 50%, var(--c-card) 0);
+}
+
+.node[data-state="done"] .dot {
+  border-color: var(--ok);
+  background: var(--ok);
+  color: var(--card);
+}
+
+.nodeText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.nodeName {
+  font-size: var(--fs-14);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.node[data-state="waiting"] .nodeName {
+  color: var(--c-muted);
+  font-weight: 500;
+}
+
+.nodeCount {
+  max-width: 170px;
+  font-size: var(--fs-12);
+  color: var(--c-muted);
+}
+
+.node[data-state="working"] .nodeCount {
+  color: var(--ok-ink);
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- the contract */
+
+.clauses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--c-serif);
+  font-size: var(--fs-14);
+  line-height: 1.55;
+}
+
+.clause {
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  border-left: 3px solid transparent;
+  overflow-wrap: anywhere;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.clause[data-sev] {
+  background: var(--sv-tint);
+  border-left-color: var(--sv);
+}
+
+.sevTag {
+  font-family: var(--c-sans);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sv-ink);
+}
+
+/* a placeholder: the models never saw what was here */
+.bar {
+  display: inline-block;
+  width: 7em;
+  height: 0.95em;
+  vertical-align: -0.1em;
+  border-radius: 2px;
+  background: var(--c-ink);
+}
+
+.docNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--c-subtle);
+  font-size: var(--fs-14);
+  color: var(--c-ink-2);
+}
+
+.docNote svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+/* ---------------------------------------------------------------- claims */
+
+.gates {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 4px;
+  font-size: var(--fs-14);
+}
+
+.gates thead th {
+  padding: 0 6px 4px;
+  vertical-align: top;
+  text-align: center;
+  font-weight: 500;
+  color: var(--c-muted);
+  font-size: var(--fs-12);
+  line-height: 1.25;
+}
+
+.gates thead th:first-child {
+  text-align: left;
+}
+
+.gates thead th b {
+  display: block;
+  color: var(--c-ink);
+  font-size: var(--fs-14);
+}
+
+.gates tbody th,
+.gates tbody td {
+  padding: 8px 6px;
+  background: var(--c-subtle);
+  transition: background-color 0.3s ease;
+}
+
+.gates tbody th {
+  text-align: left;
+  font-weight: 600;
+  border-radius: var(--r-sm) 0 0 var(--r-sm);
+}
+
+.gates tbody td {
+  text-align: center;
+  width: 13%;
+}
+
+.gates tbody td:last-child {
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+
+.gates tr[data-state="bench"] > * {
+  background: var(--c-accent-tint);
+}
+
+.gates tr[data-state="dropped"] > * {
+  background: var(--bad-tint);
+}
+
+.gates td[data-cell="pass"] {
+  color: var(--ok);
+}
+
+.gates td[data-cell="warn"] {
+  color: var(--warn);
+}
+
+.gates td[data-cell="fail"] {
+  color: var(--bad);
+}
+
+.gates td[data-cell="skip"] {
+  color: var(--c-muted);
+}
+
+.gates td svg {
+  vertical-align: middle;
+}
+
+.ring {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  vertical-align: middle;
+  border-radius: 50%;
+  border: 2px solid var(--c-line-strong);
+}
+
+.voting {
+  font-size: var(--fs-12);
+  font-style: italic;
+  color: var(--c-ink-2);
+}
+
+.gShort,
+.narrowOnly {
+  display: none;
+}
+
+.voting {
+  white-space: nowrap;
+}
+
+.outcome {
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: var(--fs-14);
+  color: var(--c-muted);
+}
+
+.outcome[data-outcome="verified"] {
+  color: var(--ok-ink);
+}
+
+.outcome[data-outcome="partial"] {
+  color: var(--warn-ink);
+}
+
+.outcome[data-outcome="dropped"] {
+  color: var(--bad-ink);
+}
+
+.outcome svg {
+  vertical-align: -2px;
+  margin-right: 2px;
+}
+
+/* ---------------------------------------------------------------- bench */
+
+.bench {
+  min-width: 0;
+  padding: 16px;
+  border-radius: var(--r-lg);
+  background-color: var(--deep);
+  background-image: var(--grain);
+  color: var(--on-deep);
+}
+
+.benchTitle {
+  margin: 0;
+  font-size: var(--fs-16);
+  font-weight: 700;
+}
+
+.benchSub {
+  margin: 2px 0 12px;
+  font-size: var(--fs-14);
+  color: var(--on-deep-muted);
+}
+
+.judges {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.judge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.judge > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.vote {
+  font-size: var(--fs-14);
+  color: var(--on-deep-muted);
+}
+
+/* ---------------------------------------------------------------- held back */
+
+.held {
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  border: 1px dashed var(--bad-line);
+  background: var(--bad-tint);
+}
+
+.heldTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: var(--fs-14);
+  font-weight: 700;
+  color: var(--bad-ink);
+}
+
+.heldList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--fs-14);
+  color: var(--c-ink);
+}
+
+.heldList li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.heldTag {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 4px;
+  border: 1px solid var(--bad-line);
+  background: var(--c-card);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--bad-ink);
+}
+
+/* ---------------------------------------------------------------- counts and latest */
+
+.countGrid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+}
+
+.countGrid > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.countGrid dt {
+  font-size: var(--fs-12);
+  line-height: 1.3;
+  color: var(--c-muted);
+}
+
+.countGrid dd {
+  margin: 0;
+  font-family: var(--c-serif);
+  font-size: var(--fs-28);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.countGrid dd small {
+  font-size: var(--fs-16);
+  font-weight: 600;
+  color: var(--c-muted);
+}
+
+.countGrid [data-tone="ok"] dd {
+  color: var(--ok-ink);
+}
+
+.countGrid [data-tone="bad"] dd {
+  color: var(--bad-ink);
+}
+
+.feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: var(--fs-14);
+  line-height: 1.4;
+}
+
+.feed li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.feedT {
+  color: var(--c-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* two columns: the gate names alone in the header (each cell still names its gate for screen readers) */
+@media (min-width: 700px) and (max-width: 1199px) {
+  .gates thead th span {
+    display: none;
+  }
+
+  .gates tbody td {
+    width: 10%;
+  }
+}
+
+/* ---------------------------------------------------------------- narrow: claims as cards, 5 lines of Latest */
+
+@media (max-width: 699px) {
+  .gates,
+  .gates tbody,
+  .gates tr {
+    display: block;
+  }
+
+  .gates thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .gates tbody tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px 4px;
+    margin-bottom: 8px;
+    padding: 10px 12px;
+    border-radius: var(--r-lg);
+    background: var(--c-subtle);
+  }
+
+  .gates tr[data-state="bench"] {
+    background: var(--c-accent-tint);
+  }
+
+  .gates tr[data-state="dropped"] {
+    background: var(--bad-tint);
+  }
+
+  .gates tbody th,
+  .gates tbody td {
+    padding: 0;
+    width: auto;
+    background: none !important;
+    border-radius: 0 !important;
+  }
+
+  .gates tbody th {
+    grid-column: 1 / -1;
+    padding-right: 112px;
+  }
+
+  /* the outcome sits on the title's line */
+  .gates td.outcome {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+  }
+
+  .voting {
+    display: none;
+  }
+
+  .narrowOnly {
+    display: inline-block;
+  }
+
+  .outcome .ring {
+    display: none;
+  }
+
+  .gates tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px;
+  }
+
+  .gShort {
+    display: inline;
+    font-size: var(--fs-14);
+    font-weight: 700;
+    color: var(--c-muted);
+  }
+
+
+
+  .judges {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .feed li:nth-child(n + 6) {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- 820 px: two columns */
+
+@media (min-width: 820px) {
+  .room {
+    padding: 24px 24px 72px;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    grid-template-areas:
+      "strip strip"
+      "salary salary"
+      "doc doc"
+      "centre side"
+      "raw raw";
+  }
+
+  .strip { grid-area: strip; }
+  .salary { grid-area: salary; }
+  .docFold,
+  .docCol { grid-area: doc; }
+  .centre { grid-area: centre; }
+  .side { grid-area: side; }
+  .raw { grid-area: raw; }
+
+  .centre,
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .card {
+    padding: 18px 20px;
+  }
+}
+
+/* ---------------------------------------------------------------- 1200 px: the contract as a third column */
+
+@media (min-width: 1200px) {
+  .room {
+    grid-template-columns: 300px minmax(0, 1fr) 300px;
+    grid-template-areas:
+      "strip strip strip"
+      "doc salary side"
+      "doc centre side"
+      "raw raw raw";
+    grid-template-rows: auto auto 1fr auto;
+  }
+
+  /* no salary check: its row takes no gap */
+  .room:not(:has(.salary)) {
+    grid-template-areas:
+      "strip strip strip"
+      "doc centre side"
+      "raw raw raw";
+    grid-template-rows: auto 1fr auto;
+  }
+
+  .side {
+    align-self: start;
+  }
+
+  .docCol {
+    align-self: start;
+    position: sticky;
+    top: calc(var(--header-h) + 16px);
+    max-height: calc(100dvh - var(--header-h) - 32px);
+    overflow-y: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clause,
+  .gates tbody th,
+  .gates tbody td,
+  .chev {
+    transition: none;
+  }
+}

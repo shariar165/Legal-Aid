@@ -139,7 +139,8 @@ function LedgerTop({ v }: { v: Verification }) {
 
 const AGENT_ORDER = ["Ingestion", "PII Shield", "Jurisdiction Router", "Risk Analyst", "Adversarial Counsel", "Wage Calculator", "Citation Verifier", "Virtual Bench", "Critic", "Memo Drafter"];
 
-export function TracePanel({ events }: { events: TraceEvent[] }) {
+/** `cards={false}`: the log list only (the Case Room's "Raw event log", spec 34.7, where the strip shows the agents) */
+export function TracePanel({ events, cards = true }: { events: TraceEvent[]; cards?: boolean }) {
   const [showCalls, setShowCalls] = useState(false);
   const calls = events.filter((e) => e.type === "llm_call");
   const shown = events.filter((e) => e.type !== "ping" && (showCalls || e.type !== "llm_call"));
@@ -161,7 +162,7 @@ export function TracePanel({ events }: { events: TraceEvent[] }) {
 
   return (
     <div className={styles.panel}>
-      <div className={styles.agentGrid}>
+      {cards && <div className={styles.agentGrid}>
         {agents.map((a) => (
           <div key={a.name} className={styles.agentCell} data-state={a.end !== undefined ? "done" : "run"}>
             <b>
@@ -171,7 +172,7 @@ export function TracePanel({ events }: { events: TraceEvent[] }) {
             <span>{a.end !== undefined ? a.msg : "working…"}</span>
           </div>
         ))}
-      </div>
+      </div>}
       <label className={styles.toggle}>
         <input type="checkbox" checked={showCalls} onChange={(e) => setShowCalls(e.target.checked)} /> Include the {calls.length} individual model calls
       </label>
