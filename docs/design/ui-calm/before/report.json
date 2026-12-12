@@ -1,0 +1,612 @@
+{
+ "cards-epz-1440": [
+  {
+   "id": "risk-R9",
+   "h": 485,
+   "folded": false,
+   "tinted": [
+    "-qEJG_todo"
+   ],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_citeChip"
+   ]
+  },
+  {
+   "id": "risk-R1",
+   "h": 439,
+   "folded": false,
+   "tinted": [
+    "-qEJG_todo"
+   ],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_review",
+    "-qEJG_citeChip"
+   ]
+  },
+  {
+   "id": "risk-R7",
+   "h": 412,
+   "folded": false,
+   "tinted": [
+    "-qEJG_todo"
+   ],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_citeChip"
+   ]
+  },
+  {
+   "id": "risk-R8",
+   "h": 117,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev"
+   ]
+  },
+  {
+   "id": "risk-R10",
+   "h": 117,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_nonObvious"
+   ]
+  },
+  {
+   "id": "risk-R11",
+   "h": 117,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_nonObvious",
+    "-qEJG_review"
+   ]
+  },
+  {
+   "id": "risk-R2",
+   "h": 117,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev"
+   ]
+  },
+  {
+   "id": "risk-R3",
+   "h": 117,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev"
+   ]
+  },
+  {
+   "id": "risk-R4",
+   "h": 117,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev"
+   ]
+  },
+  {
+   "id": "risk-R5",
+   "h": 117,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev"
+   ]
+  },
+  {
+   "id": "risk-R6",
+   "h": 117,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev"
+   ]
+  },
+  {
+   "id": "risk-R12",
+   "h": 117,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_nonObvious"
+   ]
+  }
+ ],
+ "cards-epz-390": [
+  {
+   "id": "risk-R9",
+   "h": 730,
+   "folded": false,
+   "tinted": [
+    "-qEJG_todo"
+   ],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_citeChip"
+   ]
+  },
+  {
+   "id": "risk-R1",
+   "h": 656,
+   "folded": false,
+   "tinted": [
+    "-qEJG_todo"
+   ],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_review",
+    "-qEJG_citeChip"
+   ]
+  },
+  {
+   "id": "risk-R7",
+   "h": 575,
+   "folded": false,
+   "tinted": [
+    "-qEJG_todo"
+   ],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_citeChip"
+   ]
+  },
+  {
+   "id": "risk-R8",
+   "h": 138,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev"
+   ]
+  },
+  {
+   "id": "risk-R10",
+   "h": 138,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_nonObvious"
+   ]
+  },
+  {
+   "id": "risk-R11",
+   "h": 170,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_nonObvious",
+    "-qEJG_review"
+   ]
+  },
+  {
+   "id": "risk-R2",
+   "h": 117,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev"
+   ]
+  },
+  {
+   "id": "risk-R3",
+   "h": 138,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev"
+   ]
+  },
+  {
+   "id": "risk-R4",
+   "h": 158,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev"
+   ]
+  },
+  {
+   "id": "risk-R5",
+   "h": 138,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev"
+   ]
+  },
+  {
+   "id": "risk-R6",
+   "h": 138,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev"
+   ]
+  },
+  {
+   "id": "risk-R12",
+   "h": 138,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_nonObvious"
+   ]
+  }
+ ],
+ "cards-my-1440": [
+  {
+   "id": "risk-R1",
+   "h": 534,
+   "folded": false,
+   "tinted": [
+    "-qEJG_todo"
+   ],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_citeChip",
+    "badge"
+   ]
+  },
+  {
+   "id": "risk-R8",
+   "h": 526,
+   "folded": false,
+   "tinted": [
+    "-qEJG_whyLine",
+    "-qEJG_todo"
+   ],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_nonObvious",
+    "-qEJG_citeChip"
+   ]
+  },
+  {
+   "id": "risk-R2",
+   "h": 522,
+   "folded": false,
+   "tinted": [
+    "-qEJG_todo"
+   ],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_citeChip",
+    "badge",
+    "badge"
+   ]
+  },
+  {
+   "id": "risk-R3",
+   "h": 117,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev"
+   ]
+  },
+  {
+   "id": "risk-R4",
+   "h": 117,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev"
+   ]
+  },
+  {
+   "id": "risk-R5",
+   "h": 117,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev"
+   ]
+  },
+  {
+   "id": "risk-R6",
+   "h": 117,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_nonObvious"
+   ]
+  },
+  {
+   "id": "risk-R7",
+   "h": 117,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_nonObvious"
+   ]
+  },
+  {
+   "id": "risk-R9",
+   "h": 117,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_nonObvious"
+   ]
+  }
+ ],
+ "cards-my-390": [
+  {
+   "id": "risk-R1",
+   "h": 877,
+   "folded": false,
+   "tinted": [
+    "-qEJG_todo"
+   ],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_citeChip",
+    "badge"
+   ]
+  },
+  {
+   "id": "risk-R8",
+   "h": 834,
+   "folded": false,
+   "tinted": [
+    "-qEJG_whyLine",
+    "-qEJG_todo"
+   ],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_nonObvious"
+   ]
+  },
+  {
+   "id": "risk-R2",
+   "h": 903,
+   "folded": false,
+   "tinted": [
+    "-qEJG_todo"
+   ],
+   "badges": [
+    "-qEJG_sev",
+    "badge",
+    "badge"
+   ]
+  },
+  {
+   "id": "risk-R3",
+   "h": 138,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev"
+   ]
+  },
+  {
+   "id": "risk-R4",
+   "h": 138,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev"
+   ]
+  },
+  {
+   "id": "risk-R5",
+   "h": 138,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev"
+   ]
+  },
+  {
+   "id": "risk-R6",
+   "h": 138,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_nonObvious"
+   ]
+  },
+  {
+   "id": "risk-R7",
+   "h": 138,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_nonObvious"
+   ]
+  },
+  {
+   "id": "risk-R9",
+   "h": 138,
+   "folded": true,
+   "tinted": [],
+   "badges": [
+    "-qEJG_sev",
+    "-qEJG_nonObvious"
+   ]
+  }
+ ],
+ "votes-my-1440": {
+  "rows": 9,
+  "overflow": [
+   "_-qEJG_voteHeadMember: 128>112 \"Enforcement\""
+  ],
+  "header_hits": [
+   "3x4",
+   "ink 3 runs into cell 4"
+  ],
+  "header": "shown",
+  "outcome_lines": [
+   26,
+   26,
+   26,
+   26,
+   26,
+   26,
+   26,
+   26
+  ]
+ },
+ "votes-my-1280": {
+  "rows": 9,
+  "overflow": [
+   "_-qEJG_voteHeadMember: 128>112 \"Enforcement\""
+  ],
+  "header_hits": [
+   "3x4",
+   "ink 3 runs into cell 4"
+  ],
+  "header": "shown",
+  "outcome_lines": [
+   26,
+   26,
+   26,
+   26,
+   26,
+   26,
+   26,
+   26
+  ]
+ },
+ "votes-my-1024": {
+  "rows": 9,
+  "overflow": [
+   "_-qEJG_voteHeadMember: 128>112 \"Enforcement\""
+  ],
+  "header_hits": [
+   "3x4",
+   "ink 3 runs into cell 4"
+  ],
+  "header": "shown",
+  "outcome_lines": [
+   26,
+   26,
+   26,
+   26,
+   26,
+   26,
+   26,
+   26
+  ]
+ },
+ "votes-my-820": {
+  "rows": 9,
+  "overflow": [],
+  "header_hits": [],
+  "header": "hidden",
+  "outcome_lines": [
+   26,
+   26,
+   26,
+   26,
+   26,
+   26,
+   26,
+   26
+  ]
+ },
+ "votes-epz-1440": {
+  "rows": 7,
+  "overflow": [
+   "_-qEJG_voteHeadMember: 128>112 \"Enforcement\""
+  ],
+  "header_hits": [
+   "3x4",
+   "ink 3 runs into cell 4"
+  ],
+  "header": "shown",
+  "outcome_lines": [
+   47,
+   47,
+   26,
+   26,
+   26,
+   26
+  ]
+ },
+ "votes-epz-1280": {
+  "rows": 7,
+  "overflow": [
+   "_-qEJG_voteHeadMember: 128>112 \"Enforcement\""
+  ],
+  "header_hits": [
+   "3x4",
+   "ink 3 runs into cell 4"
+  ],
+  "header": "shown",
+  "outcome_lines": [
+   47,
+   47,
+   26,
+   26,
+   26,
+   26
+  ]
+ },
+ "votes-epz-1024": {
+  "rows": 7,
+  "overflow": [
+   "_-qEJG_voteHeadMember: 128>112 \"Enforcement\""
+  ],
+  "header_hits": [
+   "3x4",
+   "ink 3 runs into cell 4"
+  ],
+  "header": "shown",
+  "outcome_lines": [
+   47,
+   47,
+   26,
+   26,
+   26,
+   26
+  ]
+ },
+ "votes-epz-820": {
+  "rows": 7,
+  "overflow": [],
+  "header_hits": [],
+  "header": "hidden",
+  "outcome_lines": [
+   26,
+   26,
+   26,
+   26,
+   26,
+   26
+  ]
+ },
+ "print-epz-text": [
+  "RISK 1\nCritical\nPayment term exceeds Bangladesh Bank's export-proceeds repatriation period\n\nরপ্তানি মূল্য দেশে আনার সময়সীমা পেরিয়ে যায়\n\nInvoices are payable 150 days after shipment, beyond the four-month (about 120-day) repatriation period.\n\nRECOMMENDED ACTION\nBring payment within 120 days or obtain Bangladesh Bank approval.\n\nLEGAL BASIS\nGuidelines for Foreign Exchange Transactions 2018 Vol-1 (Bangladesh Bank) · Ch.8 para 13\nBangladesh Bank Notification No. FE 1/77-BB (16 April 1977) under FER Act 1947 · para 2\nForeign Exchange Regulation Act 1947 · s.12\nCOUNCIL\nUnanimous 3–0",
+  "RISK 2\nHigh\nLawyer review advised\nPost-termination non-compete is void in Bangladesh\n\nচাকরি/চুক্তি শেষে প্রতিযোগিতা-নিষেধ বাংলাদেশে অকার্যকর\n\nClause C8: “7. Exclusivity and Non-Compete. During this Agreement and for two (2) years after its termination, the Supplier shall not manufacture garments for any competitor of the Buyer in the European Union.”\n\nRECOMMENDED ACTION\nAsk for this term to be removed; get legal advice if pressured.\n\nLEGAL BASIS\nContract Act 1872 · s.27\nCOUNCIL\nAgreed · severity medium–high",
+  "RISK 3\nHigh\nTermination notice is shorter than the statutory minimum\n\nচাকরি শেষের নোটিশ আইনের চেয়ে কম\n\nThe document gives 30 days' notice of termination; the statutory minimum for a permanent worker is 120 days.\n\nRECOMMENDED ACTION\nAsk for the notice period to be written as 120 days.\n\nLEGAL BASIS\nBangladesh EPZ Labour Act 2019 · s.22\nCOUNCIL\nUnanimous 3–0",
+  "RISK 4\nHigh\nMaternity benefit is below the statutory entitlement\n\nমাতৃত্বকালীন সুবিধা আইনের চেয়ে কম\n\nThe document grants 84 days (12 weeks) of maternity leave; the statute requires 112 days: 8 weeks before + 8 weeks after delivery (EPZ Labour Act).\n\nRECOMMENDED ACTION\nAsk for full statutory maternity benefit in writing.\n\nLEGAL BASIS\nBangladesh EPZ Labour Act 2019 · s.30\nCOUNCIL\nUnanimous 3–0",
+  "RISK 5\nHigh\nNon-obvious\nTermination on notice could be used to dismiss a pregnant worker\n\nনোটিশে ছাঁটাইয়ের শর্ত দিয়ে গর্ভবতী কর্মীকে বাদ দেওয়ার ঝুঁকি\n\nEither party may end the job on 30 days' notice, and the letter grants only 12 weeks of maternity leave; nothing protects a pregnant worker from a notice timed before delivery.\n\nWhy it is easy to miss: Each term looks routine; together they let an employer avoid maternity benefit with a short notice, which the EPZ Act does not allow.\n\nRECOMMENDED ACTION\nKeep proof of your pregnancy date. A notice in the 6 months before delivery does not cancel your maternity benefit.\n\nLEGAL BASIS\nBangladesh EPZ Labour Act 2019 · s.34\nCOUNCIL\nUnanimous 3–0",
+  "RISK 6\nHigh\nNon-obvious\nLawyer review advised\nBuyer's multi-union clause cannot be performed inside an EPZ\n\nইপিজেডে একাধিক ট্রেড ইউনিয়নের শর্ত পালন করা সম্ভব নয়\n\nThe supply agreement requires recognising multiple trade unions; the factory is in Dhaka EPZ, where workers organise through a single Workers' Welfare Association.\n\nWhy it is easy to miss: The clause reads as standard human-rights language, but it sets the supplier up for a breach it cannot cure, giving the buyer an immediate termination right (clause 9).\n\nRECOMMENDED ACTION\nRewrite the clause around the EPZ Workers' Welfare Association.\n\nLEGAL BASIS\nBangladesh EPZ Labour Act 2019 · s.100\nILO CEACR Observation on Convention No. 87 (Freedom of Association) Bangladesh adopted 2023 · Right to organise in export processing zones (ILO supervisory, interpretive)\nCOUNCIL\nAgreed · severity medium–high",
+  "RISK 7\nMedium\nContract shortens the time to bring claims\n\nদাবি করার সময়সীমা চুক্তিতে কমিয়ে দেওয়া হয়েছে\n\nClause C9: “8. Claims. Any claim by the Supplier against the Buyer must be brought within three (3) months of the relevant shipment, after which it is time-barred.”\n\nRECOMMENDED ACTION\nAsk for the time-limit clause to be removed.\n\nLEGAL BASIS\nContract Act 1872 · s.28",
+  "RISK 8\nMedium\nPenalty / liquidated damages are not automatically recoverable\n\nজরিমানা/নির্ধারিত ক্ষতিপূরণ স্বয়ংক্রিয়ভাবে আদায়যোগ্য নয়\n\nClause C4: “3. Delay. If any shipment is delayed, the Supplier shall pay liquidated damages of 20% of the order value for each week of delay, without the Buyer being required to prove any loss.”\n\nRECOMMENDED ACTION\nAsk for the penalty to be reduced or removed.\n\nLEGAL BASIS\nContract Act 1872 · s.74",
+  "RISK 9\nMedium\nExclusive foreign-court jurisdiction may leave judgments unenforceable in Bangladesh\n\nবিদেশি আদালতের রায় বাংলাদেশে সরাসরি কার্যকর নাও হতে পারে\n\nClause C11: “10. Governing Law and Jurisdiction. This Agreement is governed by the laws of England and Wales, and the courts of London shall have exclusive jurisdiction.”\n\nRECOMMENDED ACTION\nPropose arbitration seated in Dhaka or Bangladeshi courts.\n\nLEGAL BASIS\nCode of Civil Procedure 1908 · s.44A",
+  "RISK 10\nMedium\nBuyer shifts all due-diligence costs onto the supplier\n\nক্রেতা সব যথাযথ-পরিশ্রম (due diligence) খরচ সরবরাহকারীর ঘাড়ে চাপিয়েছে\n\nClause C5: “4. Code of Conduct and Due Diligence. The Supplier shall comply with the Buyer's Supplier Code of Conduct and the Buyer's human rights due diligence programme under the EU Corporate Sustainability Due Diligence…”\n\nRECOMMENDED ACTION\nAsk for a cost-sharing clause.\n\nLEGAL BASIS\nDirective (EU) 2024/1760 on corporate sustainability due diligence (CSDDD) · Art. 10",
+  "RISK 11\nMedium\nWorker personal data shared abroad without a consent basis\n\nশ্রমিকের ব্যক্তিগত তথ্য সম্মতি ছাড়া বিদেশে পাঠানো\n\nClause C7: “6. Worker Data. The Supplier shall share personal data of its workers, including names, ages, wages, health records and grievance records, with the Buyer and the Buyer's auditors in the European Union upon request.”\n\nRECOMMENDED ACTION\nDo not agree to share data without written consent.\n\nLEGAL BASIS\nPersonal Data Protection Act 2026 · s.5\nRegulation (EU) 2016/679 (GDPR) · Art. 44",
+  "RISK 12\nMedium\nNon-obvious\nGrievances go only to a committee that EPZ law dissolves\n\nঅভিযোগ শুধু এমন কমিটিতে, যা ইপিজেড আইনে বিলুপ্ত হয়ে যায়\n\nThe appointment letter sends grievances only to the participation committee and says nothing about the worker's own written grievance procedure.\n\nWhy it is easy to miss: In an EPZ the participation committee exists only until a Workers' Welfare Association is formed; with the buyer pushing for worker organisation, the only grievance route named can vanish, while the 30-day statutory grievance clock keeps running.\n\nRECOMMENDED ACTION\nSend any complaint in writing to the employer within 30 days, by registered post.\n\nLEGAL BASIS\nBangladesh EPZ Labour Act 2019 · s.122\nBangladesh EPZ Labour Act 2019 · s.28"
+ ]
+}

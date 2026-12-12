@@ -634,9 +634,7 @@
   font-size: var(--fs-12);
 }
 
-.sev,
-.review,
-.splitTag {
+.sev {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -661,18 +659,6 @@
   height: 8px;
   border-radius: 50%;
   background: var(--sv, var(--c-line-strong));
-}
-
-.review,
-.splitTag {
-  background: var(--warn-tint);
-  color: var(--warn-ink);
-  border: 1px solid var(--warn-line);
-}
-
-.splitTag {
-  padding: 0 8px;
-  font-size: var(--fs-12);
 }
 
 .citeChip {
@@ -810,44 +796,7 @@ a.citeChip:hover {
   flex: none;
 }
 
-/* ---------------------------------------------------------------- filter chips & salary check */
-
-.filterChips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.filterChips button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--c-line-strong);
-  background: var(--c-card);
-  font: inherit;
-  font-size: var(--fs-14);
-  font-weight: 550;
-  color: var(--c-ink-2);
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
-}
-
-.filterChips button:hover {
-  border-color: var(--c-accent);
-}
-
-.filterChips button[aria-pressed="true"] {
-  border-color: var(--c-ink);
-  background: var(--c-ink);
-  color: var(--c-card);
-}
-
-.filterChips button[aria-pressed="true"] .count {
-  background: color-mix(in srgb, var(--c-card) 18%, transparent);
-  color: var(--c-card);
-}
+/* ---------------------------------------------------------------- salary check */
 
 .salaryCheck {
   display: flex;
@@ -1803,10 +1752,17 @@ a.citeChip:hover {
 }
 
 .riskNum {
-  font-size: var(--fs-12);
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--c-muted);
+}
+
+/* the origin, only when it adds something (the employer's own policy): plain text, not a badge */
+.riskOrigin {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-14);
   color: var(--c-muted);
 }
 
@@ -1858,39 +1814,25 @@ a.citeChip:hover {
 .todo b {
   display: block;
   margin-bottom: 1px;
-  font-size: var(--fs-12);
   font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--c-accent);
 }
 
-.riskMeta {
+/* one meta line (spec 34.6): the law chips, then the council; the buttons take the end of the row when it has room */
+.riskFoot {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--c-line);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
 }
 
-.riskMeta > div {
-  display: grid;
-  grid-template-columns: 96px 1fr;
-  align-items: baseline;
-  gap: 12px;
-}
-
-.riskMeta dt {
-  font-size: var(--fs-12);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--c-muted);
-}
-
-.riskMeta dd {
-  margin: 0;
+/* who is bound by a convention reads as part of the chip, not a badge inside it */
+.riskFoot .citeChip > span[title] {
+  padding: 0 0 0 8px;
+  border: none;
+  border-left: 1px solid var(--c-line);
+  border-radius: 0;
+  background: none;
 }
 
 .citeList {
@@ -1902,17 +1844,38 @@ a.citeChip:hover {
 .councilVote {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
   font-size: var(--fs-14);
+  line-height: 1.45;
   color: var(--c-ink-2);
+}
+
+/* the ruling in words (vote table and risk card): the verdict and severity, the differing votes muted */
+.benchWords b {
+  font-weight: 600;
+  color: var(--c-ink);
+}
+
+.benchVotes {
+  color: var(--c-muted);
+}
+
+.reviewFlag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--warn-ink);
 }
 
 .riskActions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 16px;
+  margin-left: auto;
 }
 
 .riskDetails {
@@ -2662,22 +2625,46 @@ button.clause:hover {
   overflow: hidden;
 }
 
+/* Columns fit their content (spec 34.5): where subgrid works, every row shares the table's tracks, so the member
+   columns are as wide as their widest label or pill and the outcome wraps inside its own track. The fixed grid is
+   the fallback. Below 1024 px each risk is a stacked block (responsive section). */
 .voteHeadRow,
 .voteCase > summary {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(3, 112px) 210px;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 136px) 240px;
   align-items: center;
-  gap: 12px;
+  gap: 12px 16px;
   padding: 12px 16px;
+}
+
+@supports (grid-template-columns: subgrid) {
+  @media (min-width: 1024px) {
+    .voteTable {
+      display: grid;
+      grid-template-columns: minmax(12rem, 1fr) repeat(3, max-content) fit-content(18rem);
+      column-gap: 16px;
+    }
+
+    .voteHeadRow,
+    .voteCase,
+    .voteCase > summary {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+    }
+
+    .voteCase::details-content,
+    .voteBody {
+      grid-column: 1 / -1;
+    }
+  }
 }
 
 .voteHeadRow {
   background: var(--c-subtle);
   border-bottom: 1px solid var(--c-line);
-  font-size: var(--fs-12);
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--fs-14);
+  font-weight: 600;
   color: var(--c-muted);
 }
 
@@ -2721,19 +2708,32 @@ button.clause:hover {
   display: none;
 }
 
+/* the outcome: plain text with an icon, wrapping under itself */
 .voteOutcome {
-  justify-self: start;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--ok-tint);
-  color: var(--ok-ink);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
   font-size: var(--fs-14);
-  font-weight: 600;
+  line-height: 1.45;
+  color: var(--c-ink-2);
 }
 
-.voteOutcome[data-split="true"] {
-  background: var(--warn-tint);
+.voteOutcome > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--ok);
+}
+
+.voteOutcome[data-split="true"] > svg {
+  color: var(--warn);
+}
+
+.familyMark {
+  font-size: var(--fs-12);
+  font-weight: 600;
   color: var(--warn-ink);
+  white-space: nowrap;
 }
 
 .voteBody {
@@ -3426,12 +3426,6 @@ button.clause:hover {
 
 .voteCell[data-dissent="true"] .sevPill {
   box-shadow: inset 0 0 0 1.5px var(--warn);
-}
-
-.voteOutcome {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
 }
 
 .dissentNote {
@@ -4662,6 +4656,11 @@ button.clause:hover {
     flex: 1 0 100%;
   }
 
+  .voteOutcome {
+    flex: 1 0 100%;
+    padding-left: 24px;
+  }
+
   .voteWho {
     display: inline;
     font-weight: 500;
@@ -4763,9 +4762,8 @@ button.clause:hover {
     padding: 16px 16px 16px 20px;
   }
 
-  .riskMeta > div {
-    grid-template-columns: 1fr;
-    gap: 8px;
+  .riskActions {
+    margin-left: 0;
   }
 
   .irac {
@@ -5086,7 +5084,7 @@ button.clause:hover {
   }
 
   .voteOutcome {
-    font-size: var(--fs-14);
+    padding-left: 0;
   }
 
   .votes .sectionHead {
@@ -5385,28 +5383,44 @@ button.clause:hover {
 .memoFilters {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px 16px;
 }
 
-.nonObvious {
+.collapseAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-14);
+  font-weight: 550;
+  color: var(--link);
+  cursor: pointer;
+}
+
+.collapseAll:hover {
+  text-decoration: underline;
+}
+
+/* the why line is plain text: its label, then the sentence (spec 34.6) */
+.whyLine {
+  margin: 0 0 12px;
+  font-size: var(--fs-14);
+  line-height: 1.6;
+  color: var(--c-ink-2);
+}
+
+.whyLine b {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
-  border-radius: var(--r-pill);
-  background: var(--highlight);
+  font-weight: 650;
   color: var(--highlight-ink);
-  font-size: var(--fs-12);
-  font-weight: 600;
-}
-
-.whyLine {
-  margin: 8px 0 0;
-  padding: 8px 12px;
-  border-left: 3px solid var(--highlight-ink);
-  background: var(--c-subtle);
-  border-radius: 0 var(--r-sm) var(--r-sm) 0;
-  font-size: var(--fs-14);
 }
 
 .foldLine {

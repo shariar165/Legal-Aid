@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { AnalysisResult, Clause, MemoIssue, Risk, Verification } from "@/lib/api";
-import { benchOutcome, CouncilFaces, MemberVotes } from "./Council";
+import { BenchVerdict, CouncilFaces, MemberVotes } from "./Council";
 import { citeLabel, isNonObvious, SEVERITY_LABEL } from "./format";
 import { Icon } from "@/components/shared/Icons";
 import { RatifyBadge } from "@/components/shared/RatifyBadge";
@@ -44,28 +44,17 @@ export function RiskCard({ risk, index, issue, rows, clauses, ratification, acti
       data-folded={folded || undefined}
       aria-labelledby={`risk-title-${risk.id}`}
     >
+      {/* spec 34.6: one line, the number and the severity; the origin only when it adds something */}
       <header className={styles.riskHead}>
         <span className={styles.riskNum}>Risk {index}</span>
         <span className={styles.sev} data-sev={risk.severity}>
           <span className={styles.sevDot} data-sev={risk.severity} />
           {SEVERITY_LABEL[risk.severity]}
         </span>
-        {nonObvious && (
-          <span className={styles.nonObvious} title={risk.why_non_obvious || undefined}>
-            <Icon name="sparkle" size={13} />
-            Non-obvious
-          </span>
-        )}
         {risk.origin === "policy" && (
-          <span className={styles.review}>
-            <Icon name="file" size={13} />
+          <span className={styles.riskOrigin}>
+            <Icon name="file" size={14} />
             Employer&apos;s own policy
-          </span>
-        )}
-        {risk.bench?.human_review && (
-          <span className={styles.review}>
-            <Icon name="shield" size={13} />
-            Lawyer review advised
           </span>
         )}
       </header>
@@ -88,9 +77,14 @@ export function RiskCard({ risk, index, issue, rows, clauses, ratification, acti
           {risk.title.bn}
         </p>
         <p className={styles.finding}>{risk.finding}</p>
-        {nonObvious && risk.why_non_obvious && (
+        {/* spec 34.6: "Non-obvious" labels the why line, which is plain text; the action is the card's one tinted box */}
+        {nonObvious && (
           <p className={styles.whyLine}>
-            <b>Why it is easy to miss:</b> {risk.why_non_obvious}
+            <b>
+              <Icon name="sparkle" size={14} />
+              Non-obvious{risk.why_non_obvious ? ":" : ""}
+            </b>{" "}
+            {risk.why_non_obvious}
           </p>
         )}
 
@@ -104,59 +98,60 @@ export function RiskCard({ risk, index, issue, rows, clauses, ratification, acti
           </div>
         )}
 
-        {(laws.length > 0 || risk.bench) && (
-          <dl className={styles.riskMeta}>
-            {laws.length > 0 && (
-              <div>
-                <dt>Legal basis</dt>
-                <dd className={styles.citeList}>
-                  {laws.map((v, i) => (
-                    <a
-                      key={v.claim.id}
-                      data-extra={(!allLaws && i >= LAWS_SHOWN) || undefined}
-                      href={v.section!.url || undefined}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={styles.citeChip}
-                      data-verdict={v.verdict}
-                      title={v.verdict === "verified" ? "Passed all four checks" : "Passed with a warning"}
-                    >
-                      <Icon name={v.verdict === "verified" ? "check" : "alert"} size={13} />
-                      {citeLabel(v.section!)}
-                      <RatifyBadge r={ratification?.[v.claim.citation_id]} />
-                      <Icon name="external" size={12} className={styles.extIcon} />
-                    </a>
-                  ))}
-                  {laws.length > LAWS_SHOWN && (
-                    <button type="button" className={styles.moreLaws} aria-expanded={allLaws} onClick={() => setAllLaws((v) => !v)}>
-                      {allLaws ? "Show fewer" : `${laws.length - LAWS_SHOWN} more`}
-                    </button>
-                  )}
-                </dd>
-              </div>
-            )}
-            {risk.bench && (
-              <div>
-                <dt>Council</dt>
-                <dd className={styles.councilVote} title={risk.bench.majority_opinion}>
-                  <CouncilFaces size={20} />
-                  {benchOutcome(risk.bench)}
-                  {risk.bench.agreement && risk.bench.agreement !== "unanimous" && risk.bench.agreement !== "no_quorum" && <span className={styles.splitTag}>Split view</span>}
-                </dd>
-              </div>
-            )}
-          </dl>
-        )}
-
-        <div className={styles.riskActions}>
-          <button type="button" className={styles.secondaryBtn} onClick={onAskCouncil}>
-            <Icon name="message" size={15} />
-            Discuss with the council
-          </button>
-          <button type="button" className={styles.quietBtn} aria-expanded={open} aria-controls={detailsId} onClick={() => setOpen((o) => !o)}>
-            {open ? "Hide details" : "Show details"}
-            <Icon name="chevronDown" size={15} className={styles.chevron} />
-          </button>
+        {/* one meta line: the law, then the council (its wording, and a flag when review is advised); the buttons
+            share the row when it has room */}
+        <div className={styles.riskFoot}>
+          {laws.length > 0 && (
+            <span className={styles.citeList} role="group" aria-label="Legal basis">
+              {laws.map((v, i) => (
+                <a
+                  key={v.claim.id}
+                  data-extra={(!allLaws && i >= LAWS_SHOWN) || undefined}
+                  href={v.section!.url || undefined}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={styles.citeChip}
+                  data-verdict={v.verdict}
+                  title={v.verdict === "verified" ? "Passed all four checks" : "Passed with a warning"}
+                >
+                  <Icon name={v.verdict === "verified" ? "check" : "alert"} size={13} />
+                  {citeLabel(v.section!)}
+                  <RatifyBadge r={ratification?.[v.claim.citation_id]} />
+                  <Icon name="external" size={12} className={styles.extIcon} />
+                </a>
+              ))}
+              {laws.length > LAWS_SHOWN && (
+                <button type="button" className={styles.moreLaws} aria-expanded={allLaws} onClick={() => setAllLaws((v) => !v)}>
+                  {allLaws ? "Show fewer" : `${laws.length - LAWS_SHOWN} more`}
+                </button>
+              )}
+            </span>
+          )}
+          {risk.bench && (
+            <span className={styles.councilVote} title={risk.bench.majority_opinion}>
+              <CouncilFaces size={20} />
+              <span>
+                <span className={styles.srOnly}>Council: </span>
+                <BenchVerdict bench={risk.bench} />
+                {risk.bench.human_review && (
+                  <span className={styles.reviewFlag}>
+                    <Icon name="flag" size={14} />
+                    Lawyer review advised
+                  </span>
+                )}
+              </span>
+            </span>
+          )}
+          <span className={styles.riskActions}>
+            <button type="button" className={styles.secondaryBtn} onClick={onAskCouncil}>
+              <Icon name="message" size={15} />
+              Discuss with the council
+            </button>
+            <button type="button" className={styles.quietBtn} aria-expanded={open} aria-controls={detailsId} onClick={() => setOpen((o) => !o)}>
+              {open ? "Hide details" : "Show details"}
+              <Icon name="chevronDown" size={15} className={styles.chevron} />
+            </button>
+          </span>
         </div>
 
         {open && (
