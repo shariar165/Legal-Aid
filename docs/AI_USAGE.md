@@ -90,7 +90,7 @@ pair programmer for the whole build.
 ## RAG architecture details (/5)
 
 **Paste:**
-Corpus: 1,157 verbatim sections (38 acts and documents). Bangladesh law is scraped section by section from
+Corpus: 1,188 verbatim sections (38 acts and documents). Bangladesh law is scraped section by section from
 bdlaws.minlaw.gov.bd (UTF-16 pages) with deep links. ILO conventions, EU law, Bangladesh Bank rules, the labour law
 of 8 destination countries, fair-recruitment standards, companies' own policies and 3 ILO CEACR observations are cut
 verbatim from official PDF/HTML/DOCX sources. Each section is one chunk (the natural legal unit), with status (in
@@ -244,7 +244,7 @@ verified-law engine is open to any agent over **MCP**.
 
 1. **Data sources.** Tick: Public web (scraping) · Open datasets (government and ILO publications) · User uploads ·
    Internal (own DB) · Synthetic (the fictional ~25-page contract and the blurred sample photo). List: bdlaws.minlaw.gov.bd;
-   ILO NORMLEX and ILO tradefordecentwork compilation; EU Publications Office CELLAR; Bangladesh Bank; WIPO Lex,
+   ILO NORMLEX and ILO tradefordecentwork compilation; EU Publications Office CELLAR; Bangladesh Bank; HRSD (Saudi Labor Law); WIPO Lex,
    FAOLEX, Malaysia AGC, Singapore Statutes Online, LLOC Bahrain, Decree.om, embassy translations; companies' own
    published policy PDFs.
 2. **Acquisition.** Tick: Web scrapers (polite urllib scraper, 1 s delay, raw-page cache) · AI extraction (LLM fact

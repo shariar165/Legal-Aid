@@ -118,6 +118,23 @@ def test_pinned_bm25_keeps_other_packs_exactly_still(corpus):
     assert retrieval.BM25_PIN.exists()
 
 
+def test_the_saudi_labor_law_is_todays_text(corpus):
+    """Spec 33 step 1.1: HRSD's current English text (with Royal Decree M/44), cited under the ids the 2005 text had."""
+    from ain.agents.verifier import gate_currency
+    from ain.naming import short_label
+
+    sa = [s for s in corpus.sections if s.act_key == "SA-LABOR-2005"]
+    assert len(sa) >= 25
+    for cid in ("SA-LABOR-2005-a40", "SA-LABOR-2005-a61", "SA-LABOR-2005-a84", "SA-LABOR-2005-a93"):  # rules, gold, fixtures
+        assert corpus.get(cid) is not None, cid
+    for s in sa:
+        assert s.status == "in_force" and s.source.startswith("https://www.hrsd.gov.sa/"), s.citation_id
+        assert s.text.startswith(f"Article {s.section}:"), s.citation_id
+        assert gate_currency(s).status == "pass", s.citation_id
+    assert "M/44" in sa[0].amendment_notes[0]
+    assert short_label(corpus.get("SA-LABOR-2005-a93")).en == "Saudi Labor Law (as amended 2025) · Art. 93"
+
+
 def test_a_citation_the_corpus_lacks_is_named_from_its_id(corpus):
     """Spec 35 (#54): the Case Room names an invented citation the way the corpus names a real one."""
     from ain.naming import id_label, short_label

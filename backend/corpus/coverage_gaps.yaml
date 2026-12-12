@@ -11,3 +11,9 @@
   reason: 'No statutory minimum wage. The ILO country profile (Regulatory framework governing migrant workers, Saudi Arabia, updated December 2023, p. 1) reads "MINIMUM WAGE: Not specified by law."'
   source: https://www.ilo.org/media/481841/download
   checked: 2026-12-03
+
+- country: SA
+  rule: PB-PASSPORT
+  reason: 'The Labor Law has no article on an employer keeping a worker''s passport. The nearest, Art. 64, says only that on termination the employer must return "all certificates or documents they have deposited with the employer." Any rule on passports sits outside the Labor Law and is not in the corpus. The Parts read: One, Three, Five, Six and Nine (HRSD''s English text).'
+  source: https://www.hrsd.gov.sa/en/node/5576001
+  checked: 2026-12-12

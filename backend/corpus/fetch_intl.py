@@ -24,7 +24,13 @@ SOURCES = {
     "gfet2018.pdf": ("https://bepza.gov.bd/public/storage/upload/content-file/GFET-2018.pdf", None),
     "fe_circ_2020_13.pdf": ("https://cdn5.ogrlegal.com/files/forex/fepd/mar192020fepd13e.pdf", None),
     # --- destination countries (English translations; the Arabic text prevails for the Gulf states) ---
-    "sa_labor_wipo.html": ("https://www.wipo.int/wipolex/edocs/lexdocs/laws/en/sa/sa055en.pdf", None),
+    "sa_labor_wipo.html": ("https://www.wipo.int/wipolex/edocs/lexdocs/laws/en/sa/sa055en.pdf", None),  # 2005 text, kept for the record
+    # Saudi Labor Law today: HRSD's official English text, one Part per page, with the M/44 amendments (spec 33 step 1.1)
+    "sa_labor_hrsd_p1.html": ("https://www.hrsd.gov.sa/en/node/5575978", None),  # Part One, Art. 1-21
+    "sa_labor_hrsd_p3.html": ("https://www.hrsd.gov.sa/en/node/5575987", None),  # Part Three, Art. 32-41
+    "sa_labor_hrsd_p5.html": ("https://www.hrsd.gov.sa/en/node/5576001", None),  # Part Five, Art. 50-88
+    "sa_labor_hrsd_p6.html": ("https://www.hrsd.gov.sa/en/node/5576008", None),  # Part Six, Art. 89-118
+    "sa_labor_hrsd_p9.html": ("https://www.hrsd.gov.sa/en/node/5576027", None),  # Part Nine, Art. 149-160
     "ae_labour_fao.pdf": ("https://faolex.fao.org/docs/pdf/uae217212E.pdf", None),
     "qa_labour_embassy.pdf": ("https://dev.alkarama.org/sites/default/files/2016-11/QTR_LabourLaw_EN_0.pdf", None),
     "om_labour_decree.html": ("https://decree.om/2023/rd20230053/", None),

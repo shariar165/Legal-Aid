@@ -121,7 +121,7 @@ How a call is routed:
 - **Free tier limits.** OpenRouter's free tier allows 50 free-model requests a day (1000 a day once $10 of credit has ever been bought; calls still use free models only). A full bench costs 6 OpenRouter calls (3 opinions, 3 reviews); the ruling runs on Groq. Gemma's free endpoint is often rate-limited upstream, so Sunny's seat falls back to its Groq backup more often than the others. Requests are paced under each provider's per-minute limit (`rpm` in `config.yaml`). A Groq model that reaches its own daily token limit fails over at once instead of waiting out a long `retry-after`.
 - **Quota savers and ruling changes, off until proven.** Three flags under `bench:` in `config.yaml` cut OpenRouter calls: `review_only_on_disagreement` skips peer review when all three first opinions already agree on verdict *and* severity; `batch_bench` asks each judge about up to 4 claims in one call (in a different order for each judge), and every answer must quote a phrase from its own statute text, checked in code, or that claim is asked again on its own; `statute_window` cuts long sections down to whole sub-sections, always keeping the sub-section the claim cites (e.g. "s.24(8)", "Art. 13(12)", "s.31(গ)"), the claim's quote, the definitions they use, and every proviso and exception, and never cutting a sentence (it saves tokens, not requests). Without it, the judges, the single-judge verifier and the council read the whole cited section; only the few sections over 8,000 characters (long definition and schedule sections) go through the same anchored window, and a test checks that no judge or verifier prompt drops part of any section the playbook or the trap set cites. Each stays off until `eval/bench_quality.py` shows it leaves the answers unchanged. So do `bench_leans: false`, `severity_rubric: true` (which must instead match the playbook rules' own severities at least as well) and `human_review_on_wide_spread: true`.
 
-### Corpus (`backend/corpus/processed/corpus.jsonl`, 1,163 sections)
+### Corpus (`backend/corpus/processed/corpus.jsonl`, 1,188 sections)
 - **Bangladesh**, scraped from [bdlaws.minlaw.gov.bd](http://bdlaws.minlaw.gov.bd) with deep links to each section:
   - Contract Act 1872; Stamp Act 1899; CPC 1908 (ss.13, 14, 44A); FER Act 1947
   - Labour Act 2006 (as amended 2026); BEPZ Labour Act 2019
@@ -138,7 +138,7 @@ How a call is routed:
 
   | Country | Law (source) | What is covered |
   |---|---|---|
-  | Saudi Arabia | Labor Law, Royal Decree M/51 (English translation, WIPO Lex) | employer pays recruitment, iqama and return ticket (Art. 40), wages not withheld (61), end-of-service award (84), deductions ≤ half the wage (93) |
+  | Saudi Arabia | Labor Law, Royal Decree M/51 as amended (HRSD's official English text, with the Royal Decree M/44 amendments in force since February 2025) | 29 articles: who it covers (Art. 7), Arabic contracts (9), written fixed-term contract (37), employer pays recruitment, iqama and return ticket (40), contract and probation (50–55), wages not withheld (61), documents returned (64), notice, termination and end-of-service (75–88), wage payment and deductions ≤ half the wage (90–94), hours, rest, overtime and leave (98–117), maternity leave (151) |
   | UAE | Federal Decree-Law 33/2021 (MOHRE English text via FAOLEX) | no recruitment fees (Art. 6), documents not withheld and repatriation paid (13), forced labour (14), deductions ≤ 50% (25), end-of-service benefit (51) |
   | Malaysia | Employment Act 1955 (AGC text), Minimum Wages Order 2024, Passports Act 1966 (AGC reprint) | deductions (s.24), forced labour (s.90B), RM 1,700 minimum wage, keeping another person's passport is an offence (s.12(1)(f)) |
   | Qatar | Labour Law 14/2004 (embassy translation) | no fees from workers (Art. 33), gratuity (54), employer pays the return (57), deductions ≤ 50% (70) |
@@ -147,7 +147,7 @@ How a call is routed:
   | Singapore | EFMA 1990 s.22A, Employment Act s.32, Passports Act s.47(5) (Singapore Statutes Online) | no payment for a job, deductions ≤ 50%, keeping another person's passport is an offence |
   | Bahrain | Labour Law 36/2012, Labour Market Law 19/2006 (LLOC English versions) | no money for a permit or job (Art. 23), loan deductions ≤ 10% (44), attachment ≤ 25% (45), leaving indemnity (116) |
 
-  Gulf laws are official or embassy English translations; the Arabic text prevails, and older translations are marked *amended*, so the currency gate shows a warning.
+  Gulf laws are official or embassy English translations; the Arabic text prevails, and older translations are marked *amended*, so the currency gate shows a warning. Saudi Arabia's is the ministry's current text, so it passes.
 - **ILO supervisory comments** (interpretive, not binding): CEACR observations on Bangladesh, from the ILO's [compilation of selected observations](https://tradefordecentwork.ilo.org/wp-content/uploads/2024/09/Compilation-of-selected-observations-and-direct-requests-of-the-Committee-of-Experts-on-the-Application-of-Conventions-and-Recommendations-Bangladesh.pdf) (2024). They cover C87 (right to organise in EPZs, 2023), C98 (anti-union discrimination in EPZs, 2023) and C29 (forced labour practices, 2021). There are no court judgments yet: see the limitations.
 - **Fair-recruitment standards** (voluntary, not law): ILO General Principles and Operational Guidelines for Fair Recruitment (2019), Employer Pays Principle, RBA Code of Conduct 8.0 §A.1.
 - **Companies' published policies** (`corpus/companies.yaml`, cut by `corpus/curate_companies.py`): IOI Corporation (recruitment guideline) and Top Glove (zero-cost recruitment and passport policies).
@@ -461,6 +461,8 @@ The tests cover:
   2026-11-20 the clean control contract came back from the hosted demo with one danger (an Adversary interaction risk
   on delay compensation and payment terms), where the local gold-set runs find none.
   Railway's Serverless mode sleeps the backend when idle, so the first request after a pause waits for a cold start.
+- Saudi Arabia's Labor Law is 29 articles of HRSD's current English text, not the whole law. The Law has no article on an employer keeping a passport, so that cell is empty for Saudi Arabia (`corpus/coverage_gaps.yaml`).
+- BM25 scores with statistics pinned to the 1,163-section corpus (`bm25_pinned.json`), so a new section moves no other country's search; a word that only new sections use keeps its own weight. Re-pinning comes with a full re-warm.
 - Country coverage is the 8 main destinations. For any other country only Bangladesh law and ILO standards are checked, and the UI says so. Qatar's 2020 minimum wage and Kuwait's minimum wage have no official English text in the corpus yet, so the calculator shows no minimum for them.
 - The company database starts small (two companies). The format is designed for growth, but each entry needs a published document from the company itself.
 - Council members can discuss only what the analysis already verified; they cannot research new law. Deliberation adds four model calls per question (three responses and the ruling).
