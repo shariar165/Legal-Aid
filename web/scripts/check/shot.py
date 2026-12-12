@@ -312,15 +312,32 @@ def _running(tab, ctx):
 
 
 def _live(tab, ctx):
-    """the text sample mid-run (spec 29 step 4.3): lanes lit, risk cards in, verification under way. Needs a slow fake
-    run (backend started with AIN_FAKE_PACE=0.35) or a live one: an unpaced fake run ends before the page loads."""
+    """the Case Room mid-verification (spec 34.7): some claims through their gates, others still checking. Needs a slow
+    fake run (backend started with AIN_FAKE_PACE=0.35) or a live one: an unpaced fake run ends before the page loads."""
     jid = start_job(tab, ctx["sample"])
     tab.goto(f"{ORIGIN}/counsel/{jid}", 800)
-    # catch it mid-verification: some cards already backed by law, others still "Checking the law…"
-    note = tab.js(drive("await until(() => (document.body.innerText.includes('Checking the law') && document.body.innerText.includes('legal claims checked')) || document.body.innerText.includes('Executive summary'), 60000);"
-                        "return document.body.innerText.includes('Checking the law') ? 'live: ' + (document.querySelector('[aria-live=polite]')?.textContent || '') : '';"))
+    note = tab.js(drive("""
+      const mid = () => { const rows = [...document.querySelectorAll('tbody tr[data-state]')].map(r => r.dataset.state);
+        return rows.some(s => s === 'verified' || s === 'partial' || s === 'dropped') && rows.some(s => s === 'checking' || s === 'bench'); };
+      await until(() => mid() || document.body.innerText.includes('Executive summary'), 90000);
+      return mid() ? 'live: ' + (document.querySelector('[role=status]')?.textContent || '') : '';"""))
     if not note:
-        raise Skip("the run ended before the live view could be seen (start the backend with AIN_FAKE_PACE=0.35)")
+        raise Skip("the run ended before the Case Room could be seen mid-verification (start the backend with AIN_FAKE_PACE=0.35)")
+    return note
+
+
+def _live_bench(tab, ctx):
+    """the Case Room while the Virtual Bench votes (spec 34.7): the bench card is in, with at least one judge's vote"""
+    jid = start_job(tab, ctx["sample"])
+    tab.goto(f"{ORIGIN}/counsel/{jid}", 800)
+    note = tab.js(drive("""
+      const voted = () => /supports ·|neutral ·|disagrees ·/.test(document.getElementById('cr-bench')?.parentElement?.innerText || '');
+      await until(() => voted() || document.body.innerText.includes('Executive summary'), 90000);
+      if (!voted()) return '';
+      document.getElementById('cr-bench').scrollIntoView({block: 'center'});
+      return 'bench: ' + document.getElementById('cr-bench').textContent;"""))
+    if not note:
+        raise Skip("the run ended before the bench could be seen voting (start the backend with AIN_FAKE_PACE=0.35, sample rmg_epz)")
     return note
 
 
@@ -352,7 +369,8 @@ STATES = [
     ("citizen-upload-error", "Citizen · upload error", _upload_error),
     ("counsel-start", "Counsel · start", _plain("/counsel")),
     ("counsel-running", "Counsel · running", _running),
-    ("counsel-live", "Counsel · live run", _live),
+    ("counsel-live", "Counsel · Case Room (mid-verification)", _live),
+    ("counsel-live-bench", "Counsel · Case Room (bench voting)", _live_bench),
     ("desk-bn", "Counsel · Case Desk (bn)", _counsel(desk_lang="bn")),  # the desk opens in English since step 1.2
     ("desk-en", "Counsel · Case Desk (en)", _counsel(desk_lang="en")),
     ("memo", "Counsel · Memo", _counsel("Memo")),

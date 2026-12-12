@@ -39,3 +39,4 @@ the current state.
 | 32 | 2026-11-29 | [Law-change alerts (spec 29 step 7.3)](2026-11-29-32-law-alerts.md) |
 | 33 | 2026-12-01 | [Quantity round: more countries, more workers, more documents (work order)](2026-12-01-33-quantity-round.md) |
 | 34 | 2026-12-07 | [Live run: Case Room, speed, risk card, vote table (work order)](2026-12-07-34-live-run.md) |
+| 35 | 2026-12-12 | [Case Room: the running screen (spec 34 step 34.7)](2026-12-12-35-case-room.md) |

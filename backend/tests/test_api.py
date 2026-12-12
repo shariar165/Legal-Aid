@@ -2,6 +2,7 @@
 
 import io
 import json
+import re
 import time
 
 import pytest
@@ -11,6 +12,8 @@ from fastapi.testclient import TestClient
 from ain import api, config
 from ain.agents import ingestion
 from ain.llm import LLM, LLMError
+from ain.orchestrator import DOC_CLAUSE_CHARS, DOC_CLAUSES_MAX
+from ain.retrieval import get_corpus
 
 
 @pytest.fixture
@@ -247,6 +250,22 @@ def test_every_new_event_reaches_the_stream_for_the_epz_sample(client, monkeypat
 
     [wait] = of("rate_wait")
     assert wait["data"] == {"seconds": 3.0, "provider": "groq", "model": "openai/gpt-oss-120b"}
+
+    # spec 34.7, the Case Room: the corpus size, the contract as the models saw it, and each claim before its verdict
+    result = client.get(f"/api/jobs/{job['job_id']}/result").json()
+    [start] = of("start")
+    assert start["data"]["corpus_sections"] == len(get_corpus().sections) and start["data"]["filename"]
+    [doc] = of("document")
+    served = result["document"]["clauses"]
+    assert [c["id"] for c in doc["data"]["clauses"]] == [c["id"] for c in served][:DOC_CLAUSES_MAX]
+    assert all(c["text"] == s["text"][:DOC_CLAUSE_CHARS] for c, s in zip(doc["data"]["clauses"], served))
+    assert doc["data"]["identifiers"] > 0 and any(re.search(r"\[[A-Z]+_\d+\]", c["text"]) for c in doc["data"]["clauses"])
+    queued = [c for e in of("claims_queued") for c in e["data"]["claims"]]
+    verdicts = [e for e in events if e.get("type") in ("claim_verified", "claim_partial", "claim_dropped")]
+    assert sorted(c["claim_id"] for c in queued) == sorted({e["data"]["claim_id"] for e in verdicts})
+    assert all(c["label"] and c["risk_id"] != "P" for c in queued)
+    pos = {c["claim_id"]: i for i, e in enumerate(events) if e.get("type") == "claims_queued" for c in e["data"]["claims"]}
+    assert all(pos[e["data"]["claim_id"]] < events.index(e) for e in verdicts)
 
 
 def test_the_council_answers_502_when_no_model_can_reply(client, monkeypatch):

@@ -31,6 +31,8 @@ export interface AnalysisState {
   errorCode: ErrorCode | null;
   /** 0..1 while the photo is being read on the device (spec 28); null otherwise */
   deviceOcr: number | null;
+  /** when the latest event arrived (ms, this device's clock): the Case Room's elapsed time runs on from it (spec 34.7) */
+  lastAt: number | null;
 }
 
 const INITIAL: AnalysisState = {
@@ -43,6 +45,7 @@ const INITIAL: AnalysisState = {
   confirmed: false,
   result: null,
   error: null,
+  lastAt: null,
   errorCode: null,
   deviceOcr: null,
 };
@@ -81,8 +84,9 @@ export function useAnalysis(existingJobId?: string) {
       source.current = es;
       es.addEventListener("trace", (msg) => {
         const ev = JSON.parse((msg as MessageEvent).data) as TraceEvent;
+        const at = Date.now();
         setState((s) => {
-          const next = { ...s, events: [...s.events, ev] };
+          const next = { ...s, events: [...s.events, ev], lastAt: at };
           if (ev.type === "step") next.stepsDone = Array.from(new Set([...s.stepsDone, ev.data.step as StepId]));
           if (ev.type === "ocr_check") {
             next.ocrCheck = ev.data as unknown as OcrCheck;
