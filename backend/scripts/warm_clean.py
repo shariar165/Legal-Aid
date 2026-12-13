@@ -5,7 +5,9 @@ OpenRouter's free quota left falls under --reserve. Prints counts only, never a 
 
 --keep-backups warms only what the cache misses: an answer cached before this run is kept even when it is a
 labelled backup, and a backup given live is deleted and asked again on every pass but the last, which keeps it,
-so a replay server still has an answer (it says which model gave it).
+so a replay server still has an answer (it says which model gave it). A run that stops early (quota reserve, a
+quota halt, an error) puts back the backups its passes deleted for every key a later pass did not answer, so
+stopping on the quota never leaves a key empty that a backup had filled.
 
 --dry is a replay pass that only lists the cached fallback answers: it deletes nothing. --dry --purge also deletes
 them, so the next live warm asks the configured model again. (A live warm needs no --purge: deleting a fallback and
@@ -71,6 +73,7 @@ def main() -> None:
 
     llm_mod._get_cache = lambda: Spy()
     bad: dict[str, str] = {}
+    spare: dict = {}  # --keep-backups: the backup answers a pass deleted to ask again, put back if no answer replaced them
     orig_record = llm_mod.LLM._record
 
     def record(self, info, call):
@@ -97,7 +100,9 @@ def main() -> None:
                 if drop: print(f"   listed {len(drop)} fallback answers; nothing deleted (add --purge to delete them)")
                 return []
             if a.keep_backups and len(drop) < len(bad): print(f"   kept {len(bad) - len(drop)} labelled backup answers")
-            for k in drop: cache.delete(k)
+            for k in drop:
+                if a.keep_backups and (v := cache.get(k)) is not None: spare[k] = v
+                cache.delete(k)
             if drop: print(f"   deleted {len(drop)} fallback answers from the cache")
             return drop
 
@@ -126,7 +131,15 @@ def main() -> None:
                 if left < a.reserve: print("   stopping: quota reserve reached"); return
             if await one_pass(n) == 0 or a.dry or llm_mod.halted(): return
 
-    asyncio.run(run())
+    def restore() -> None:
+        back = {k: v for k, v in spare.items() if k not in cache}
+        for k, v in back.items(): cache[k] = v
+        if back: print(f"   put back {len(back)} labelled backup answers that no later pass replaced")
+
+    try:
+        asyncio.run(run())
+    finally:
+        restore()
 
 
 if __name__ == "__main__":

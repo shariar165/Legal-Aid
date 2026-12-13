@@ -41,7 +41,7 @@ from ain.models import (
     Section,
 )
 from ain.orchestrator import JOBS, confirm_term, delete_result, load_result, new_job, recompute_ledger, run_pipeline, save_result, verify_pending
-from ain.retrieval import get_corpus
+from ain.retrieval import get_corpus, read_bm25_pin
 
 MAX_BYTES = 15 * 1024 * 1024
 ALLOWED = {".pdf", ".docx", ".txt", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
@@ -183,6 +183,7 @@ def _delete_job_files(job_ids: list[str]) -> None:
 @app.on_event("startup")
 async def warm() -> None:
     config.ledger_enabled()  # a bad AIN_LEDGER stops the start here, not at the first request
+    read_bm25_pin()  # so does a missing bm25_pinned.json: searching without it would miss the warmed cache
     async def _warm():
         corpus = await asyncio.to_thread(get_corpus)
         if corpus.dense_ready:
@@ -298,6 +299,8 @@ def health() -> dict:
         "corpus_sections": len(corpus.sections),
         "acts": len({s.act_key for s in corpus.sections}),
         "dense_retrieval": corpus.dense_ready,
+        "bm25_pinned": corpus.bm25_pinned_sections is not None,
+        "bm25_pinned_sections": corpus.bm25_pinned_sections,  # the corpus size the search statistics were pinned at
         "ocr": ingestion.ocr_available(),  # false: the citizen app reads a new photo on the device instead (spec 28)
         "four_ledgers": config.ledger_enabled(),
         "seats": [h.model_dump() for h in seat_health.last()],  # empty until the live startup check has run
