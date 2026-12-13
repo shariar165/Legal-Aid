@@ -223,8 +223,9 @@ the browser calls only its own origin. Set `AIN_INTERNAL_API` to the backend's p
 a redeploy, and the backend's `AIN_CORS` must list the Vercel origin. Spec: `docs/specs/2026-11-18-21-vercel-deploy.md`.
 
 **Railway (backend, lite)**: `cd backend && bash scripts/railway_up.sh --service backend` copies exactly what the
-server reads (code, corpus, demo files, the warmed LLM cache; never `.data`, `runs/` or `.env`) into a temp folder and
-runs `railway up` on it. `Dockerfile.lite` installs `requirements-lite.txt` (no torch, sentence-transformers or
+server reads (code, corpus with its pinned BM25 statistics, demo files, the warmed LLM cache; never `.data`, `runs/` or
+`.env`) into a temp folder and runs `railway up` on it; `tests/test_railway_stage.py` starts a server from that folder.
+Without `bm25_pinned.json` the server refuses to start, and `/api/health` reports `bm25_pinned` and its section count. `Dockerfile.lite` installs `requirements-lite.txt` (no torch, sentence-transformers or
 EasyOCR; ~125 MB resident, inside a 0.5 GB plan) and runs uvicorn with `AIN_DENSE=0`. It trusts `X-Forwarded-For`,
 but behind Vercel's rewrite that holds Vercel's proxy address, not the visitor's, so no rate limit uses IPs. `railway.json` turns on Serverless (sleeps when idle) and the `/api/health` check.
 Service variables: `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `AIN_DATA_KEY`, `AIN_CORS=https://jukti-bd.vercel.app,https://ain-copilot.vercel.app` (comma-separated: every Vercel origin the site is served from),

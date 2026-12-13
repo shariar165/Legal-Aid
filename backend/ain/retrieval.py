@@ -60,6 +60,7 @@ class Corpus:
         self.by_id = {s.citation_id: s for s in sections}
         self._bm25 = BM25Okapi([tokenize(f"{s.heading} {s.heading} {s.text}") for s in sections])
         self._emb: np.ndarray | None = None
+        self.bm25_pinned_sections: int | None = None  # set by get_corpus: the corpus size the statistics come from
         self._model = None
         if config.dense_enabled() and config.EMBEDDINGS_FILE.exists():
             meta = config.EMBEDDINGS_FILE.with_suffix(".json")
@@ -156,10 +157,20 @@ class CorpusOverlay:
 
 @lru_cache
 def get_corpus() -> Corpus:
+    """The corpus file's sections, searched with the pinned BM25 statistics. A missing pin file is an error, not a
+    quiet fallback to fitted statistics: those would move every sample's search away from its warmed cache."""
     corpus = Corpus(_load_sections())
-    if BM25_PIN.exists():  # the corpus file's searches score with the pinned statistics
-        pin_bm25(corpus._bm25, json.loads(BM25_PIN.read_text(encoding="utf-8")))
+    pin = read_bm25_pin()
+    pin_bm25(corpus._bm25, pin)
+    corpus.bm25_pinned_sections = pin["sections"]
     return corpus
+
+
+def read_bm25_pin() -> dict:
+    if not BM25_PIN.exists():
+        raise RuntimeError(f"{BM25_PIN.name} is missing next to {config.CORPUS_FILE.name}: search would not match the "
+                           "warmed cache (build it only with a planned re-warm: python -m ain.retrieval --pin-bm25)")
+    return json.loads(BM25_PIN.read_text(encoding="utf-8"))
 
 
 def passage(s: Section) -> str:
