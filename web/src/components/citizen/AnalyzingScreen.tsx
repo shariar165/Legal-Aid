@@ -8,6 +8,7 @@ import { formatNumber, STRINGS, type L10n, type Lang } from "@/lib/citizen/i18n"
 import type { useAnalysis } from "@/lib/useAnalysis";
 import { ERROR_UI, ERRORS, errorDetail, type ErrorAction } from "@/lib/errors";
 import { Icon } from "@/components/shared/Icons";
+import { ScratchCounter } from "./ScratchCounter";
 import { useScreenFocus } from "./useScreenFocus";
 import styles from "./citizen.module.css";
 
@@ -168,16 +169,18 @@ export function AnalyzingScreen({ lang, analysis, sampleTitle, onResult, onRetry
           {(sampleTitle || name) && <span className={styles.fileName}>{sampleTitle ? sampleTitle[lang] : name}</span>}
         </div>
 
-        <div
-          className={styles.track}
-          role="progressbar"
-          aria-label={T.progressLabel[lang]}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={pct}
-        >
-          <div className={styles.trackFill} style={{ width: `${pct}%` }} />
-        </div>
+        <ScratchCounter pct={pct} step={stepIndex} steps={STEPS.length} lang={lang}>
+          <div
+            className={styles.track}
+            role="progressbar"
+            aria-label={T.progressLabel[lang]}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={pct}
+          >
+            <div className={styles.trackFill} style={{ width: `${pct}%` }} />
+          </div>
+        </ScratchCounter>
 
         <ol className={styles.steps} aria-live="polite">
           {STEPS.map((step, i) => {
