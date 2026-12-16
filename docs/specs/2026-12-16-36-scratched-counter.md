@@ -123,3 +123,15 @@ Built as planned, with these changes found while building:
 Verified: `pytest` 528 passed; `npm run lint`, `npm run build`, `npm test` (11, 3 new) pass; `contrast.py` all pass;
 Gate 3 `audit-all --only citizen-analyzing --widths 390 --themes light,dark --against baseline --out scratched-counter`:
 axe 0, no Bangla text under 16 px, fonts and CSS bytes unchanged from baseline (`docs/design/audit/scratched-counter.md`).
+
+## Revision: it should read as counting (2026-12-16, from your review of the first clip)
+You saw a number replaced on paper, not processing time. Two changes:
+- **Count-up.** The counter no longer swaps to the new value (with the old one fading). It counts through every value on
+  the way, a tick every 40 ms (`countStep`: strides of gap/12, then single steps as it lands), and the ghost strokes
+  jump between two registers on each tick. Reduced motion lands on the value at once.
+- **Creep inside a running step.** A live step can take minutes, and a still number reads as paper again. Inside the
+  running step the progress goes from 10% towards 90% of that step's share (`stepFraction`, time constant 30 s) and only
+  the server's `step` event takes it past. The progressbar reports the same value. Before, a running step sat at 50%.
+
+Verified: `npm test` 13 pass (2 new), lint, build, `pytest` 528 pass; Gate 3 audit of the analyzing state at 390 px:
+axe 0 in light and dark. A slow fake run (`AIN_FAKE_PACE=1.0`) counts through 59 values from ৮% to ১০০%.

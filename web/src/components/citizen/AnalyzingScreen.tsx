@@ -8,6 +8,7 @@ import { formatNumber, STRINGS, type L10n, type Lang } from "@/lib/citizen/i18n"
 import type { useAnalysis } from "@/lib/useAnalysis";
 import { ERROR_UI, ERRORS, errorDetail, type ErrorAction } from "@/lib/errors";
 import { Icon } from "@/components/shared/Icons";
+import { stepFraction } from "@/lib/citizen/counter";
 import { ScratchCounter } from "./ScratchCounter";
 import { useScreenFocus } from "./useScreenFocus";
 import styles from "./citizen.module.css";
@@ -54,8 +55,18 @@ export function AnalyzingScreen({ lang, analysis, sampleTitle, onResult, onRetry
   const current = STEPS.findIndex((s) => !stepsDone.includes(s.id));
   const done = status === "done";
   const stepIndex = current === -1 ? STEPS.length : current;
-  // while the photo is read on the device, the bar fills the first step with that progress (spec 28)
-  const pct = Math.round(((stepIndex + (done ? 0 : deviceOcr !== null ? deviceOcr * 0.9 : 0.5)) / STEPS.length) * 100);
+  // time spent in the running step, so the counter creeps inside it and never sits still on a long step (spec 36)
+  const [clock, setClock] = useState({ step: -1, ms: 0 });
+  useEffect(() => {
+    if (done) return;
+    const t0 = performance.now();
+    const id = setInterval(() => setClock({ step: stepIndex, ms: performance.now() - t0 }), 1000);
+    return () => clearInterval(id);
+  }, [stepIndex, done]);
+  const inStep = stepFraction(clock.step === stepIndex ? clock.ms : 0);
+  // while the photo is read on the device, the bar fills the first step with that progress (spec 28); otherwise the
+  // step creeps from 10% towards 90% of its share and only the server's step event takes it past
+  const pct = Math.round(((stepIndex + (done ? 0 : deviceOcr !== null ? deviceOcr * 0.9 : inStep)) / STEPS.length) * 100);
   const shown = value ?? ocrCheck?.value ?? "";
   const canContinue = done && (!ocrCheck || ocr === "confirmed");
   const run = useMemo(() => liveRun(events), [events]);

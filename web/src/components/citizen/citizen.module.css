@@ -357,8 +357,7 @@
 }
 
 /* every layer sits in the same grid cell, so they stack */
-.counterNow,
-.counterPrev {
+.counterNow {
   grid-area: 1 / 1;
   display: grid;
   justify-items: center;
@@ -396,19 +395,22 @@
   margin: 0.45em 0 0 0.06em;
 }
 
-/* a new number cuts in from the top in four jerks */
+/* the counter cuts in from the top in four jerks when the screen opens */
 .counterNow {
   animation: scratchIn 0.36s steps(4, end) both;
 }
 
-.counterNow .counterGhost {
-  animation: ghostFlicker 2.4s steps(1, end) 0.4s infinite;
+/* while it counts, the ghost strokes jump between two registers on every tick, like a hand scratching the number in */
+.counterNow[data-tick="1"] .counterGhost[data-layer="1"] {
+  translate: 3px -6px;
 }
 
-/* the number before it lingers one beat as a faint ghost */
-.counterPrev {
-  opacity: 0;
-  animation: prevFade 0.7s ease-out;
+.counterNow[data-tick="1"] .counterGhost[data-layer="2"] {
+  translate: -6px 3px;
+}
+
+.counterNow .counterGhost {
+  animation: ghostFlicker 2.4s steps(1, end) 0.4s infinite;
 }
 
 @keyframes scratchIn {
@@ -428,20 +430,10 @@
   }
 }
 
-@keyframes prevFade {
-  from {
-    opacity: 0.16;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .counterNow,
   .counterNow .counterGhost {
     animation: none;
-  }
-
-  .counterPrev {
-    display: none;
   }
 }
 

@@ -1,9 +1,12 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
-import { counterText, stepText } from "@/lib/citizen/counter";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { countStep, counterText, stepText } from "@/lib/citizen/counter";
 import type { Lang } from "@/lib/citizen/i18n";
 import styles from "./citizen.module.css";
+
+/** one count-up tick: 13 → 38 takes about 16 ticks, so a step's jump counts up in well under a second */
+const TICK_MS = 40;
 
 interface Props {
   /** real progress, 0–100 (AnalyzingScreen's pct) */
@@ -20,18 +23,32 @@ interface Props {
  * The scratched progress counter (spec 36): the percent drawn by hand in the theme's accent, forest ink on sand in
  * light and sand chalk on forest in dark. The look is two generated SVG filters on the page's own fonts: a stretched
  * noise warps the edges, a streaked noise eats gaps into the strokes, and two outlined ghosts drawn off-register
- * double them. Each new number cuts in (scratchIn); the one before lingers as a faint ghost. Decorative only: the
- * progress bar passed as children and the step list carry the meaning for screen readers.
+ * double them. The number counts up through every value on its way (countStep), and the ghosts shift on each tick,
+ * so it reads as counting, not as a number swapped on paper. Decorative only: the progress bar passed as children
+ * and the step list carry the meaning for screen readers.
  */
 export function ScratchCounter({ pct, step, steps, lang, children }: Props) {
-  const { digits, sign } = counterText(pct, lang);
-  // the number before this one, kept for one fade (state adjusted during render, as React's docs describe)
-  const [shown, setShown] = useState(digits);
-  const [prev, setPrev] = useState<string | null>(null);
-  if (digits !== shown) {
-    setPrev(shown);
-    setShown(digits);
-  }
+  // the number shown counts toward the real one, a tick at a time; with reduced motion it lands at once
+  const target = Math.min(100, Math.max(0, Math.round(pct) || 0));
+  const [shown, setShown] = useState(target);
+  const shownRef = useRef(target);
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf = 0;
+    let last = 0;
+    const tick = (now: number) => {
+      if (shownRef.current === target) return;
+      if (reduce || now - last >= TICK_MS) {
+        last = now;
+        shownRef.current = reduce ? target : countStep(shownRef.current, target);
+        setShown(shownRef.current);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target]);
+  const { digits, sign } = counterText(shown, lang);
 
   // useId gives characters a CSS url() does not take
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -49,13 +66,7 @@ export function ScratchCounter({ pct, step, steps, lang, children }: Props) {
           {stepText(step, steps, lang)}
         </span>
         <div className={styles.counterNum} lang={lang}>
-          {prev !== null && (
-            <span key={`prev-${prev}`} className={styles.counterPrev} style={{ filter: `url(#${ghost})` }}>
-              {prev}
-              <span className={styles.counterSign}>{sign}</span>
-            </span>
-          )}
-          <span key={digits} className={styles.counterNow}>
+          <span className={styles.counterNow} data-tick={shown % 2}>
             <span className={styles.counterGhost} data-layer="1" style={{ filter: `url(#${ghost})` }}>
               {digits}
               <span className={styles.counterSign}>{sign}</span>
