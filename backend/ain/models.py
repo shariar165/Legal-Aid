@@ -558,6 +558,15 @@ class Destination(BaseModel):
     help: L10n | None = None  # where the worker can get help there
 
 
+class LawChange(BaseModel):
+    """A section a saved analysis cites that changed since its check (spec 32)."""
+
+    citation_id: str
+    source: Literal["corpus", "upstream", "demo_rebuilt", "demo_simulated"]
+    detected_at: float
+    name: L10n
+
+
 class AnalysisResult(BaseModel):
     job_id: str
     llm_mode: str
@@ -576,6 +585,8 @@ class AnalysisResult(BaseModel):
     stats: Stats
     ablation: AblationResult | None = None
     four_ledgers: FourLedgers | None = None  # behind `ledger.enabled`; `ledger` above is the citation ledger
+    reverified_at: float | None = None  # the last re-check after a law change (spec 32); the memo predates it
+    reverified_claims: list[str] = Field(default_factory=list)  # claims whose verdict that re-check changed
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -733,3 +744,4 @@ class JobSummary(BaseModel):
     job_id: str
     name: str
     created_at: float
+    law_changed: int = 0  # cited sections changed since the check (spec 32); 0 while alerts are off

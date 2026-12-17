@@ -46,11 +46,12 @@ LOGIN_LIMIT, LOGIN_WINDOW = 5, 15 * 60  # failed attempts per email
 SIGNUP_LIMIT, SIGNUP_WINDOW = 30, 60 * 60  # sign-ups an hour, all visitors together
 # Model calls a guest can start from Counsel (spec 29 step 1.1), per guest session: council questions and
 # deliberations (each counts once) and plain-chatbot comparisons. Accounts are not capped.
-GUEST_CALLS = {"council": 10, "ablation": 10}
+GUEST_CALLS = {"council": 10, "ablation": 10, "reverify": 10}
 GUEST_WINDOW = 60 * 60
 GUEST_BUSY = {
     "council": "Guests can ask the council {n} questions an hour. Please try again later, or create a free account to keep going.",
     "ablation": "Guests can run the chatbot comparison {n} times an hour. Please try again later, or create a free account to keep going.",
+    "reverify": "Guests can re-check claims after a law change {n} times an hour. Please try again later, or create a free account to keep going.",
 }
 
 _hasher = PasswordHasher()
@@ -80,6 +81,21 @@ CREATE TABLE IF NOT EXISTS jobs (
     created_at REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS jobs_user ON jobs(user_id, created_at);
+-- law-change alerts (spec 32): which saved job cites which section, and which of those sections changed since
+CREATE TABLE IF NOT EXISTS job_citations (
+    job_id      TEXT NOT NULL REFERENCES jobs(job_id) ON DELETE CASCADE,
+    citation_id TEXT NOT NULL,
+    text_hash   TEXT NOT NULL,
+    PRIMARY KEY (job_id, citation_id)
+);
+CREATE INDEX IF NOT EXISTS job_citations_cid ON job_citations(citation_id);
+CREATE TABLE IF NOT EXISTS law_changes (
+    job_id      TEXT NOT NULL REFERENCES jobs(job_id) ON DELETE CASCADE,
+    citation_id TEXT NOT NULL,
+    source      TEXT NOT NULL,
+    detected_at REAL NOT NULL,
+    PRIMARY KEY (job_id, citation_id, source)
+);
 """
 
 _init_lock = threading.Lock()
@@ -321,6 +337,79 @@ def list_jobs(user_id: str) -> list[dict]:
 def forget_job(job_id: str) -> None:
     with _db() as conn:
         conn.execute("DELETE FROM jobs WHERE job_id = ?", (job_id,))
+
+
+def all_job_ids() -> list[str]:
+    with _db() as conn:
+        return [r["job_id"] for r in conn.execute("SELECT job_id FROM jobs")]
+
+
+# ---------------------------------------------------------------- law-change alerts (spec 32)
+
+
+def index_citations(job_id: str, rows: list[tuple[str, str]]) -> None:
+    """Replace a job's (citation_id, text_hash) rows. A job with no `jobs` row (an eval or warm run) is not indexed."""
+    with _db() as conn:
+        if conn.execute("SELECT 1 FROM jobs WHERE job_id = ?", (job_id,)).fetchone() is None:
+            return
+        conn.execute("DELETE FROM job_citations WHERE job_id = ?", (job_id,))
+        conn.executemany("INSERT OR REPLACE INTO job_citations (job_id, citation_id, text_hash) VALUES (?, ?, ?)",
+                         [(job_id, cid, h) for cid, h in rows])
+
+
+def indexed_citations() -> list[dict]:
+    with _db() as conn:
+        return [dict(r) for r in conn.execute("SELECT job_id, citation_id, text_hash FROM job_citations")]
+
+
+def citations_count() -> int:
+    with _db() as conn:
+        return conn.execute("SELECT COUNT(*) FROM job_citations").fetchone()[0]
+
+
+def jobs_citing(citation_ids: list[str]) -> list[tuple[str, str]]:
+    if not citation_ids:
+        return []
+    marks = ",".join("?" * len(citation_ids))
+    with _db() as conn:
+        return [(r["job_id"], r["citation_id"]) for r in
+                conn.execute(f"SELECT job_id, citation_id FROM job_citations WHERE citation_id IN ({marks})", citation_ids)]
+
+
+def add_law_change(job_id: str, citation_id: str, source: str, now: float | None = None) -> bool:
+    """True if the row is new. An existing row keeps its first detection time."""
+    with _db() as conn:
+        cur = conn.execute("INSERT OR IGNORE INTO law_changes (job_id, citation_id, source, detected_at) VALUES (?, ?, ?, ?)",
+                           (job_id, citation_id, source, time.time() if now is None else now))
+        return cur.rowcount > 0
+
+
+def law_change_keys() -> set[tuple[str, str, str]]:
+    with _db() as conn:
+        return {(r["job_id"], r["citation_id"], r["source"]) for r in conn.execute("SELECT job_id, citation_id, source FROM law_changes")}
+
+
+def law_changes(job_id: str) -> list[dict]:
+    with _db() as conn:
+        return [dict(r) for r in conn.execute(
+            "SELECT citation_id, source, detected_at FROM law_changes WHERE job_id = ? ORDER BY detected_at, citation_id", (job_id,))]
+
+
+def law_change_counts(user_id: str) -> dict[str, int]:
+    with _db() as conn:
+        return {r["job_id"]: r["n"] for r in conn.execute(
+            "SELECT c.job_id, COUNT(DISTINCT c.citation_id) AS n FROM law_changes c JOIN jobs j ON j.job_id = c.job_id "
+            "WHERE j.user_id = ? GROUP BY c.job_id", (user_id,))}
+
+
+def clear_law_changes(job_id: str, sources: tuple[str, ...], citation_ids: list[str] | None = None) -> None:
+    marks = ",".join("?" * len(sources))
+    sql, args = f"DELETE FROM law_changes WHERE job_id = ? AND source IN ({marks})", [job_id, *sources]
+    if citation_ids is not None:
+        sql += f" AND citation_id IN ({','.join('?' * len(citation_ids)) or 'NULL'})"
+        args += citation_ids
+    with _db() as conn:
+        conn.execute(sql, args)
 
 
 # ---------------------------------------------------------------- brute-force limits

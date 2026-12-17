@@ -161,6 +161,17 @@ def ledger_enabled() -> bool:
     return bool((_raw().get("ledger") or {}).get("enabled"))
 
 
+def alerts_enabled() -> bool:
+    """Law-change alerts (spec 32): `alerts.enabled` in config.yaml (off), unless AIN_ALERTS=1 or 0 overrides it. While
+    off, the citation index and the startup scan still run, so turning it on flags older analyses too."""
+    env = (os.getenv("AIN_ALERTS") or "").strip()
+    if env in ("1", "0"):
+        return env == "1"
+    if env:
+        raise ConfigError(f"AIN_ALERTS must be 1 or 0, not {env!r}")
+    return bool((_raw().get("alerts") or {}).get("enabled"))
+
+
 def overlap_verify() -> bool:
     """`pipeline.overlap_verify`: start verifying the playbook's claims before the Adversary has finished (spec 29 step 4.2)."""
     return bool((_raw().get("pipeline") or {}).get("overlap_verify"))
