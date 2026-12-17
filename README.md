@@ -401,6 +401,11 @@ The tests cover:
    "outside our corpus", never counted as wrong. Download the DOCX.
 
 ## Honest limitations
+- **Law-change alerts (behind `alerts.enabled`, off).** They compare each saved analysis with today's corpus and with
+  the bdlaws freshness check. Re-check re-runs the 4 gates on the affected claims only, in Counsel. It does not rewrite
+  the memo or the Citizen summary, so citizens are told to ask the helpdesk instead. Changes to law outside bdlaws are
+  seen only when the corpus is rebuilt, so those sections show the date their text was fetched. The s.46 demo is a
+  labelled simulation: the old wording is rebuilt by script from bdlaws' own amendment notes, and no sample cites s.46.
 - **Rehearsal Council (মহড়া) is shelved.** A practice run of the talk with a recruiting agent (dalal) before paying, coached by the council. It ran in fake mode only, was never merged, and is kept at tag `archive/rehearsal`. It is not in this build.
 - **Narrow by design.** The playbook covers employment, migration and factory supply contracts. A commercial NDA, MSA or lease gets only the general Contract Act, FX and data checks, and is labelled as outside Jukti's focus. The Adversary still runs on it, but over a corpus built for labour law.
 - **"Non-obvious" is a rule, not a judgement.** The memo marks a risk non-obvious when no playbook rule caught it: the

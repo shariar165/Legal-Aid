@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { api, type AnalysisResult, type Risk, type Severity } from "@/lib/api";
 import { useAnalysis, type OcrCheck } from "@/lib/useAnalysis";
+import { useLawChanges } from "@/lib/useLawChanges";
+import { LawChangeBanner } from "./LawChangeBanner";
 import { AccountMenu, useMe } from "./Account";
 import { ERRORS, errorDetail } from "@/lib/errors";
 import { CouncilFaces, CouncilPanel, type CouncilNav, type CouncilTarget } from "./Council";
@@ -41,6 +43,7 @@ export function CounselApp({ jobId }: { jobId: string }) {
   const analysis = useAnalysis(jobId);
   const me = useMe();
   const { result, status, events, error } = analysis;
+  const law = useLawChanges(result ? result.job_id : null);
   // `#checks` opens Checks first: Citizen's trust line links there (spec 29 step 6.3)
   const hashView = useSyncExternalStore(noSubscribe, () => (location.hash === "#checks" ? "checks" : null), () => null);
   const [chosenView, setView] = useState<View | null>(null);
@@ -195,6 +198,17 @@ export function CounselApp({ jobId }: { jobId: string }) {
             </Link>
           </div>
         </main>
+      )}
+
+      {result && (
+        <LawChangeBanner
+          result={result}
+          changes={law.changes}
+          onReverified={async () => {
+            await analysis.reload();
+            await law.refresh();
+          }}
+        />
       )}
 
       {status !== "error" && !result && (

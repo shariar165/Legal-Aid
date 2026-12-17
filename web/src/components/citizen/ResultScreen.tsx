@@ -1,5 +1,7 @@
 "use client";
 
+import { textAsOf } from "@/lib/lawAlerts";
+import { useLawChanges } from "@/lib/useLawChanges";
 import Link from "next/link";
 import { Fragment, useState, type ReactNode } from "react";
 import type { AnalysisResult, CardKind, CitizenCard } from "@/lib/api";
@@ -43,6 +45,14 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
   const letter = citizen.letter[lang];
   const letterPlaying = speech.playingId === LETTER_ID;
   const saidGaps = (result.four_ledgers?.rows ?? []).filter((r) => r.mismatches.some((m) => m.type === "said_vs_paper")).length;
+  // spec 32: a law this result cites changed since the check. Citizens get a pointer to the helpdesk, no re-check:
+  // a re-check would not rewrite this summary.
+  const lawChanged = useLawChanges(result.job_id).changes.length > 0;
+  const sectionOf = (id: string) => result.ledger.find((v) => v.claim.citation_id === id && v.section)?.section ?? null;
+  const askHelp = () => {
+    setHelpOpen(true);
+    requestAnimationFrame(() => document.getElementById("help-sheet")?.scrollIntoView({ behavior: "smooth", block: "end" }));
+  };
 
   const helpContent = (
     <>
@@ -152,6 +162,7 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
                         {cit.name[lang]}
                       </a>
                       <span className={styles.citStatus}>{cit.status === "verified" ? T.verified[lang] : T.partial[lang]}</span>
+                      {textAsOf(sectionOf(cit.citation_id), lang) && <span className={styles.citAsOf}>{textAsOf(sectionOf(cit.citation_id), lang)}</span>}
                     </li>
                   ))}
                 </ul>
@@ -219,6 +230,21 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
               <Icon name="shieldCheck" size={18} strokeWidth={2.25} />
               {T.trust[lang].replace("{n}", formatNumber(result.stats.claims, lang)).replace("{d}", formatNumber(result.stats.dropped, lang))}
             </Link>
+            {lawChanged && (
+              <p className={styles.lawChanged} role="status">
+                <Icon name="bell" size={18} strokeWidth={2.25} />
+                <span>
+                  {T.lawChanged[lang]}{" "}
+                  {HELPDESK_PHONE ? (
+                    <a href={`tel:${HELPDESK_PHONE}`}>{T.lawChangedHelp[lang]}</a>
+                  ) : (
+                    <button type="button" className={styles.linkBtn} onClick={askHelp}>
+                      {T.lawChangedHelp[lang]}
+                    </button>
+                  )}
+                </span>
+              </p>
+            )}
             {payCard && result.wage && (
               <details className={styles.payWorkings}>
                 <summary>{T.payWorkings[lang]}</summary>

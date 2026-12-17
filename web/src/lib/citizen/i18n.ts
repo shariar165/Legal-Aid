@@ -164,6 +164,12 @@ export const STRINGS = {
       en: "Decision support, not legal advice · সিদ্ধান্তে সহায়তা, আইনি পরামর্শ নয়",
     },
     help: { bn: "প্রবাসী কল্যাণ হেল্পডেস্কে যোগাযোগ", en: "Contact migrant welfare helpdesk" },
+    // spec 32: a law this result cites changed after the check; the summary is not rewritten, so: ask the helpdesk
+    lawChanged: {
+      bn: "যাচাইয়ের পরে এই ফলাফলের একটি আইন বদলেছে। এর ওপর ভরসা করার আগে হেল্পডেস্কে জিজ্ঞেস করুন।",
+      en: "A law in this result changed after we checked it. Ask the helpdesk before you rely on it.",
+    },
+    lawChangedHelp: { bn: "হেল্পডেস্কে ফোন করুন", en: "Call the helpdesk" },
     helpSub: { bn: "Contact migrant welfare helpdesk", en: "প্রবাসী কল্যাণ হেল্পডেস্কে যোগাযোগ" },
     helpSheetTitle: { bn: "প্রবাসবন্ধু কল সেন্টার · ২৪ ঘণ্টা", en: "Probash Bandhu call centre · 24 hours" },
     helpInBd: { bn: "বাংলাদেশ থেকে · টোল-ফ্রি", en: "From Bangladesh · toll-free" },
