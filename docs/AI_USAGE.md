@@ -90,7 +90,7 @@ pair programmer for the whole build.
 ## RAG architecture details (/5)
 
 **Paste:**
-Corpus: 1,188 verbatim sections (38 acts and documents). Bangladesh law is scraped section by section from
+Corpus, as of 2026-12-17: 1,188 verbatim sections (41 acts and documents; `/docs` shows the live numbers). Bangladesh law is scraped section by section from
 bdlaws.minlaw.gov.bd (UTF-16 pages) with deep links. ILO conventions, EU law, Bangladesh Bank rules, the labour law
 of 8 destination countries, fair-recruitment standards, companies' own policies and 3 ILO CEACR observations are cut
 verbatim from official PDF/HTML/DOCX sources. Each section is one chunk (the natural legal unit), with status (in

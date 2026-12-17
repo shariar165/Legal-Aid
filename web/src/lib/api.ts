@@ -701,6 +701,43 @@ export interface CouncilRuling {
   votes?: CouncilVote[];
 }
 
+/** GET /api/coverage (spec 33 step 0.1): what law, rule cells and samples each destination has. Counts only. */
+export type CoverageCell =
+  | { status: "ok"; anchors: string[] }
+  | { status: "n/a"; reason: string; source?: string; checked?: string }
+  | { status: "missing"; reason?: string };
+
+export interface CoverageDestination {
+  code: string;
+  name: L10n;
+  pack: string;
+  law: string;
+  sections: number;
+  amended: number;
+  cells: Record<string, CoverageCell>;
+  samples: string[];
+  gold: string[];
+}
+
+export interface Coverage {
+  rules: { id: string; flag: string | null }[];
+  destinations: CoverageDestination[];
+  bangladesh: { sections: number; acts: { act_key: string; act: string; sections: number }[]; samples: string[]; gold: string[] };
+  other: Record<string, number>;
+  totals: {
+    sections: number;
+    bangladesh_sections: number;
+    destination_sections: number;
+    other_sections: number;
+    cells: number;
+    cells_ok: number;
+    cells_na: number;
+    cells_missing: number;
+    samples: number;
+    gold_docs: number;
+  };
+}
+
 export interface Me {
   /** guest = this device only (no signup, kept 7 days); account = signed in */
   kind: "guest" | "account" | null;
@@ -763,6 +800,7 @@ export const api = {
   metrics: () => call("/api/metrics").then((r) => json<Metrics>(r)),
   samples: () => call("/api/samples").then((r) => json<Sample[]>(r)),
   countries: () => call("/api/countries").then((r) => json<Destination[]>(r)),
+  coverage: () => call("/api/coverage").then((r) => json<Coverage>(r)),
   analyzeSample(sampleId: string) {
     const form = new FormData();
     form.append("sample_id", sampleId);

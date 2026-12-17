@@ -588,3 +588,66 @@
 .nowrap {
   white-space: nowrap;
 }
+
+/* Coverage (spec 33 step 3.5) */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.covTable {
+  position: relative; /* the screen-reader text inside is absolute: keep it inside the scroll box */
+  min-width: 860px;
+}
+
+.covTable th[scope="row"] {
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--d-ink);
+  background: transparent;
+  white-space: nowrap;
+}
+
+.covOk,
+.covNa,
+.covMissing {
+  text-align: center !important;
+  font-weight: 700;
+}
+
+.covOk {
+  color: var(--d-ok);
+  background: var(--d-ok-tint);
+}
+
+.covNa a,
+.covNa span {
+  display: inline-block;
+  min-width: 32px;
+  min-height: 24px;
+  line-height: 24px;
+  color: var(--d-ink);
+}
+
+.covMissing {
+  color: var(--d-muted);
+}
+
+.covNote {
+  color: var(--d-muted);
+}
+
+.covKey {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--d-muted);
+}
