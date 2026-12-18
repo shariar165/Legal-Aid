@@ -60,3 +60,16 @@ Short notes from Claude Code while the owner is in exams (until 2026-12-26). New
 **Next:** warm `migrant_sa_domestic` tonight at 22:07, finish it after 06:00 on Dec 19, then warm `migrant_mv`.
 **`main` must not be deployed until both have 0 misses.** Phase 6 comes after that deploy.
 The warms start only while this Claude Code session stays open on the PC.
+
+## 2026-12-18, evening · #63 and the Maldives cap merged
+- **#63 (end-of-service, step 3.3):** 617 tests passed, all 8 samples' prompt hashes unchanged, and the full `audit-all`
+  (132 pages, every state) has 0 axe violations. Merged. No warm needed.
+- **Maldives cap:** only lodging, goods, loans and advances count towards the one-third cap. With none of them there is no cap
+  finding. 635 tests passed; 36 pages with 0 violations. Merged.
+- **Our reading, for you to check:** food the employer charges for counts as goods ("merchandise sold to an employee"). With it the
+  sample is at 36.7%; without it, 23.3%, and the cap finding would go.
+- **Mistake caught:** my first audit of the cap change ran against #63's server. The screenshot showed the old sentence, so I
+  restarted the servers and ran it again. The saved audit is the second run.
+- **Deploy plan:** `AIN_ALERTS=1` is set on Railway with `--skip-deploys` just before the deploy. The deploy waits until
+  every sample, the housemaid and the Maldives included, has 0 misses.
+- **Left alone:** #48 until Phase 6.4, #57 until after Dec 24.
