@@ -15,7 +15,7 @@ import time
 import uuid
 from dataclasses import dataclass, field
 
-from ain import companies, config, countries, naming, vault
+from ain import auth, companies, config, countries, law_alerts, naming, vault
 from ain.agents import ablation, adversary, calculator, critic, drafter, ingestion, policy_check, risk_analyst, router, verifier
 from ain.agents import ledger as ledger_mod  # `ledger` is the citation ledger inside _run
 from ain.agents.pii import redact
@@ -554,6 +554,44 @@ async def verify_pending(result: AnalysisResult, llm: LLM) -> FourLedgers:
     return result.four_ledgers
 
 
+async def reverify(result: AnalysisResult, llm: LLM) -> AnalysisResult:
+    """POST /reverify (spec 32): the claims citing a section that changed since the check go through the 4 gates
+    again, against today's corpus. A risk none of whose claims still pass is withdrawn, never quietly kept. The memo,
+    the Citizen view and the Four Ledgers are not redrafted: `reverified_at` marks them as older than the check."""
+    found = auth.law_changes(result.job_id)
+    changed = {c["citation_id"] for c in found if c["source"] in law_alerts.CHECKABLE}
+    rebuilt = {c["citation_id"] for c in found if c["source"] == law_alerts.CORPUS}
+    claims = [v.claim for v in result.ledger if v.claim.citation_id in changed]
+    if claims:
+        ids = {c.id for c in claims}
+        by_id = {r.id: r for r in result.risks}
+        touched = [by_id[c.risk_id] for c in claims if c.risk_id in by_id]
+        # verify_all reads each risk's claim ids: give it only the claims being re-checked
+        sub = {r.id: r.model_copy(update={"claim_ids": [i for i in r.claim_ids if i in ids]}) for r in touched}
+        rows = await verifier.verify_all(llm, get_corpus(), result.route, list(sub.values()), claims)
+        for rid, s in sub.items():  # a bench that sat again sets the risk's severity, as in a full run
+            by_id[rid].bench, by_id[rid].severity = s.bench, s.severity
+        new = {v.claim.id: v for v in rows}
+        before = {v.claim.id: v.verdict for v in result.ledger if v.claim.id in ids}
+        result.ledger = [new.get(v.claim.id, v) for v in result.ledger]
+        for r in touched:
+            if r.status != "dropped" and not any(v.claim.risk_id == r.id and v.verdict != "dropped" for v in result.ledger):
+                r.status = "dropped"
+        result.reverified_claims = sorted(i for i in ids if new[i].verdict != before.get(i))
+        result.privacy.outbound_calls.extend(llm.calls)
+        result.privacy.pii_leaks_blocked += llm.blocked
+        _restat(result, len(llm.calls))
+    result.reverified_at = time.time()
+    result.trace.append(TraceEvent(t=result.trace[-1].t if result.trace else 0.0, type="reverified", agent="verifier",
+                                   message=f"re-verified {len(claims)} claims after a law change",
+                                   data={"citations": sorted(changed), "changed": result.reverified_claims}))
+    save_result(result)  # re-indexes: the hashes now describe today's text
+    auth.clear_law_changes(result.job_id, law_alerts.CHECKABLE, sorted(changed))
+    # our copy caught up with these, so "not updated yet" is over too; the freshness watch flags them again if it is not
+    auth.clear_law_changes(result.job_id, (law_alerts.UPSTREAM,), sorted(rebuilt))
+    return result
+
+
 def _run_path(job_id: str):
     return config.RUNS_DIR / f"{job_id}.json.enc"
 
@@ -562,6 +600,7 @@ def save_result(result: AnalysisResult) -> None:
     """The only way results reach disk: encrypted (see ain/vault.py)."""
     config.RUNS_DIR.mkdir(parents=True, exist_ok=True)
     _run_path(result.job_id).write_bytes(vault.encrypt(result.model_dump_json().encode("utf-8")))
+    law_alerts.index(result)  # which sections this result cites, hashed as checked (spec 32)
 
 
 def load_result(job_id: str) -> AnalysisResult | None:

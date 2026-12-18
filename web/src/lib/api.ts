@@ -588,6 +588,26 @@ export interface AnalysisResult {
   citation_short?: Record<string, L10n>;
   /** for each cited international instrument, whether Bangladesh and the destination ratified it (spec 29 step 2.1) */
   ratification?: Record<string, Ratification>;
+  /** the last re-check after a law change (spec 32), unix seconds; the memo and Citizen view are older than it */
+  reverified_at?: number | null;
+  reverified_claims?: string[];
+}
+
+/** A section this analysis cites that changed since its check (spec 32). Empty while `alerts.enabled` is off.
+    corpus: our rebuilt corpus differs; upstream: bdlaws changed, our copy not yet; demo_*: the labelled s.46 demo. */
+export interface LawChange {
+  citation_id: string;
+  source: "corpus" | "upstream" | "demo_rebuilt" | "demo_simulated";
+  detected_at: number;
+  name: L10n;
+}
+
+export interface LawDiff {
+  /** the section as the gates saw it (the saved snapshot) */
+  old: Section;
+  /** today's corpus record, null if it is gone */
+  new: Section | null;
+  sources: LawChange["source"][];
 }
 
 export interface PartyRatification {
@@ -752,6 +772,8 @@ export interface JobSummary {
   name: string;
   /** unix seconds */
   created_at: number;
+  /** cited sections changed since the check (spec 32); 0 while alerts are off */
+  law_changed?: number;
 }
 
 /** The backend answered 401: there is no signed-in account for this request. */
@@ -827,7 +849,11 @@ export const api = {
     return call("/api/analyze", { method: "POST", body: form }).then((r) => json<{ job_id: string; name: string }>(r));
   },
   confirm: (jobId: string, value: string) => post(`/api/jobs/${jobId}/confirm`, { field: "salary", value }).then((r) => json<{ ok: boolean; value: number }>(r)),
-  status: (jobId: string) => call(`/api/jobs/${jobId}`).then((r) => json<{ status: string; error: string | null; error_code?: string | null }>(r)),
+  status: (jobId: string) =>
+    call(`/api/jobs/${jobId}`).then((r) => json<{ status: string; error: string | null; error_code?: string | null; law_changed?: LawChange[] }>(r)),
+  /** Law-change alerts (spec 32), 404 while `alerts.enabled` is off. `reverify` runs the 4 gates on the touched claims. */
+  lawDiff: (jobId: string, citationId: string) => call(`/api/jobs/${jobId}/law-diff/${encodeURIComponent(citationId)}`).then((r) => json<LawDiff>(r)),
+  reverify: (jobId: string) => post(`/api/jobs/${jobId}/reverify`).then((r) => json<AnalysisResult>(r)),
   result: (jobId: string) => call(`/api/jobs/${jobId}/result`).then((r) => json<AnalysisResult>(r)),
   ablation: (jobId: string) => post(`/api/jobs/${jobId}/ablation`).then((r) => json<Ablation>(r)),
   council: () => call("/api/council").then((r) => json<CouncilMember[]>(r)),

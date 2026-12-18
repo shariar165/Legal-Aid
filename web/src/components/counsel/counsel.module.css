@@ -5687,3 +5687,12 @@ button.clause:hover {
     min-height: 44px;
   }
 }
+
+/* spec 32: a saved analysis whose cited law changed since the check */
+.lawDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warn);
+}

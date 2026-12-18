@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import re
 
@@ -16,7 +17,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field, ValidationError
 from sse_starlette.sse import EventSourceResponse
 
-from ain import auth, automation, config, countries, coverage, mcp_server, naming, seat_health
+from ain import auth, automation, config, countries, coverage, law_alerts, mcp_server, naming, seat_health
 from ain.agents import ablation, council, ingestion
 from ain.auth import Principal, owned_job, require_account, require_principal
 from ain.export import memo_docx
@@ -40,7 +41,7 @@ from ain.models import (
     Risk,
     Section,
 )
-from ain.orchestrator import JOBS, confirm_term, delete_result, load_result, new_job, recompute_ledger, run_pipeline, save_result, verify_pending
+from ain.orchestrator import JOBS, confirm_term, delete_result, load_result, new_job, recompute_ledger, reverify, run_pipeline, save_result, verify_pending
 from ain.retrieval import get_corpus, read_bm25_pin
 
 MAX_BYTES = 15 * 1024 * 1024
@@ -173,6 +174,7 @@ SAMPLES = [
 ]
 
 PURGE_EVERY_S = 3600
+log = logging.getLogger("ain.api")
 
 app = FastAPI(title="Jukti API", version="1.0")
 # added first so CORS stays outermost: preflights are answered and a 403 still carries CORS headers
@@ -201,6 +203,7 @@ def _delete_job_files(job_ids: list[str]) -> None:
 @app.on_event("startup")
 async def warm() -> None:
     config.ledger_enabled()  # a bad AIN_LEDGER stops the start here, not at the first request
+    config.alerts_enabled()  # and a bad AIN_ALERTS
     read_bm25_pin()  # so does a missing bm25_pinned.json: searching without it would miss the warmed cache
     async def _warm():
         corpus = await asyncio.to_thread(get_corpus)
@@ -212,7 +215,20 @@ async def warm() -> None:
             _delete_job_files(await asyncio.to_thread(auth.purge_expired))
             await asyncio.sleep(PURGE_EVERY_S)
 
+    async def _law_scan():  # spec 32: index older jobs once, then compare every cited section with today's corpus
+        def scan():
+            if not auth.citations_count():
+                law_alerts.backfill()
+            return law_alerts.scan()
+        try:
+            n = await asyncio.to_thread(scan)
+            if n:
+                log.info("law-change alerts: %d new", n)
+        except Exception as e:  # noqa: BLE001 - alerts never stop the app from starting
+            log.warning("law-change scan failed: %s", e)
+
     _background(_warm())
+    _background(_law_scan())
     _background(_purge())
     _background(seat_health.check_seats())  # live only; one ping per judge model, kept for six hours
     if mcp_server.http_token():
@@ -291,7 +307,10 @@ def delete_account(response: Response, p: Principal = Depends(require_account)) 
 @app.get("/api/jobs", response_model=list[JobSummary])
 def my_jobs(request: Request) -> list[JobSummary]:
     p = auth.principal(request)
-    return [JobSummary(**j) for j in auth.list_jobs(p.user_id)] if p else []
+    if not p:
+        return []
+    counts = auth.law_change_counts(p.user_id) if config.alerts_enabled() else {}
+    return [JobSummary(**j, law_changed=counts.get(j["job_id"], 0)) for j in auth.list_jobs(p.user_id)]
 
 
 @app.delete("/api/jobs/{job_id}", dependencies=[Depends(owned_job)])
@@ -503,10 +522,18 @@ def _parse_promises(raw: str) -> Promises:
 def job_status(job_id: str) -> dict:
     job = JOBS.get(job_id)
     if not job:
-        if load_result(job_id):
-            return {"job_id": job_id, "status": "done", "events": 0, "error": None, "error_code": None}
+        if r := load_result(job_id):
+            return {"job_id": job_id, "status": "done", "events": 0, "error": None, "error_code": None, "law_changed": _law_changed(r)}
         raise HTTPException(404, "Unknown job")
-    return {"job_id": job.id, "status": job.status, "events": len(job.events), "error": job.error, "error_code": job.error_code}
+    r = job.result if job.status == "done" else None
+    return {"job_id": job.id, "status": job.status, "events": len(job.events), "error": job.error, "error_code": job.error_code,
+            "law_changed": _law_changed(r)}
+
+
+def _law_changed(r: AnalysisResult | None) -> list[dict]:
+    if r is None or not config.alerts_enabled():
+        return []
+    return [c.model_dump() for c in law_alerts.changes_for(r.job_id, r)]
 
 
 @app.get("/api/jobs/{job_id}/events", dependencies=[Depends(owned_job)])
@@ -582,6 +609,38 @@ async def verify_promises(job_id: str) -> FourLedgers:
         raise HTTPException(409, "Nothing is waiting for verification.")
     try:
         return await verify_pending(r, LLM(mode=config.allowed_mode(r.llm_mode)))
+    except PIILeakError:
+        raise HTTPException(422, PII_MESSAGE) from None
+    except LLMError as e:
+        raise HTTPException(502, "The verifier could not reach a judge model just now. Please try again.") from e
+
+
+@app.get("/api/jobs/{job_id}/law-diff/{citation_id}", dependencies=[Depends(owned_job)])
+def law_diff(job_id: str, citation_id: str) -> dict:
+    """The cited section as the gates saw it (the snapshot in the saved ledger) against today's corpus record.
+    Both are verbatim; the UI draws the word diff (spec 32)."""
+    if not config.alerts_enabled():
+        raise HTTPException(404, "Not Found")
+    r = _result_or_409(job_id)
+    changes = [c for c in law_alerts.changes_for(job_id, r) if c.citation_id == citation_id]
+    old = next((v.section for v in r.ledger if v.claim.citation_id == citation_id and v.section is not None), None)
+    if not changes or old is None:
+        raise HTTPException(404, "No law change for this citation")
+    return {"old": old, "new": get_corpus().get(citation_id), "sources": [c.source for c in changes]}
+
+
+@app.post("/api/jobs/{job_id}/reverify", response_model=AnalysisResult)
+async def reverify_job(job_id: str, p: Principal = Depends(owned_job)) -> AnalysisResult:
+    """Re-run only the claims whose cited section changed through the 4 gates (model calls) and save. Upstream-only
+    changes wait for the corpus rebuild: re-checking against our old copy would prove nothing."""
+    if not config.alerts_enabled():
+        raise HTTPException(404, "Not Found")
+    r = _result_or_409(job_id)
+    if not any(c.source in law_alerts.CHECKABLE for c in law_alerts.changes_for(job_id, r)):
+        raise HTTPException(409, "No changed law can be re-checked yet.")
+    auth.spend_guest_call(p, "reverify")
+    try:
+        return await reverify(r, LLM(mode=config.allowed_mode(r.llm_mode)))
     except PIILeakError:
         raise HTTPException(422, PII_MESSAGE) from None
     except LLMError as e:

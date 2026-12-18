@@ -1,5 +1,6 @@
 "use client";
 
+import { textAsOf } from "@/lib/lawAlerts";
 import type { Ref } from "react";
 import type { AnalysisResult, BenchResult, PersonaId, Severity } from "@/lib/api";
 import { DESK, num, SEVERITY_NAME, type Lang } from "@/lib/desk/i18n";
@@ -249,6 +250,7 @@ function LawBlock({ result, law, lang, violation }: { result: AnalysisResult; la
           citeName(result, id, lang)
         )}
       </span>
+      {textAsOf(section, lang) && <span className={s.asOf}>{textAsOf(section, lang)}</span>}
       <RatifyBadge r={result.ratification?.[id]} lang={lang} full />
     </div>
   );

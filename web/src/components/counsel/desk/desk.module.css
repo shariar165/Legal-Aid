@@ -1520,4 +1520,15 @@ button.clause[data-on="true"]:hover {
   background: var(--subtle);
   border-radius: 0 var(--r-sm) var(--r-sm) 0;
   font-size: var(--fs-14);
+  color: var(--ink); /* it sits in the dark evidence header: without this it inherited the light ink (1.04:1) */
+}
+
+/* spec 32: a law outside bdlaws changes only at a corpus rebuild, so it shows the date its text was fetched */
+.asOf {
+  font-size: var(--fs-14);
+  color: var(--c-muted);
+}
+
+:lang(bn) .asOf {
+  font-size: var(--fs-16);
 }

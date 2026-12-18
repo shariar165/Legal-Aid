@@ -183,7 +183,9 @@ OpenRouter calls send `data_collection: deny` and use free endpoints only (enfor
 control: agents may cite only retrieved citation_ids; 4 verification gates; the drafter and council strip any
 unverified id, including from the prose. Output validation with Pydantic schemas. Out-of-scope documents get an
 "outside Jukti's focus" label instead of a pretend review. Accounts: argon2id, hashed HttpOnly session tokens,
-Origin-checked CSRF, rate limits, owner-only access (404), Fernet encryption at rest, and user erasure.
+Origin-checked CSRF, rate limits, owner-only access (404), Fernet encryption at rest, and user erasure. Law-change
+alerts (spec 32) flag a saved analysis whose cited section changed since its check, and re-run only those claims
+through the same 4 gates; a claim the new text no longer supports is dropped, never kept.
 
 ## Frontend AI / visual app builders
 

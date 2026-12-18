@@ -1,0 +1,187 @@
+/* Law-change alerts (spec 32). A status region, not an alert: the result is still readable as it was checked. */
+
+.banner,
+.done {
+  width: min(1200px, calc(100% - 48px));
+  margin: 16px auto 0;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--warn-line);
+  background: var(--warn-tint);
+  color: var(--c-ink);
+}
+
+.banner {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.done {
+  padding: 12px 16px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: var(--fs-14);
+  border-color: var(--c-line);
+  background: var(--c-card);
+}
+
+.head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  color: var(--warn-ink);
+  border: 1px solid var(--warn-line);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-16);
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.label {
+  margin: 0;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--warn-ink);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--fs-14);
+  color: var(--c-ink-2);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--fs-14);
+  color: var(--bad-ink);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  font: inherit;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--c-accent);
+  color: var(--on-accent);
+  border: 1px solid var(--c-accent);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--c-accent-hover);
+}
+
+.primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.secondary {
+  background: var(--c-card);
+  color: var(--c-accent);
+  border: 1px solid var(--c-line-strong);
+}
+
+.secondary:hover {
+  border-color: var(--c-accent);
+}
+
+.diffs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.diff {
+  padding: 16px;
+  border-radius: var(--r);
+  background: var(--c-card);
+  border: 1px solid var(--c-line);
+}
+
+.diffTitle {
+  margin: 0 0 8px;
+  font-size: var(--fs-14);
+  font-weight: 650;
+}
+
+.diffLabel {
+  margin: 8px 0 4px;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--c-muted);
+}
+
+.law {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: var(--fs-16);
+  line-height: 1.7;
+}
+
+.law del,
+.diffLabel del {
+  background: var(--bad-tint);
+  color: var(--bad-ink);
+  text-decoration: line-through;
+}
+
+.law ins,
+.diffLabel ins {
+  background: var(--ok-tint);
+  color: var(--ok-ink);
+  text-decoration: underline;
+}
+
+.notes {
+  margin: 0;
+  padding-left: 20px;
+  font-size: var(--fs-16);
+  line-height: 1.6;
+}
+
+@media print {
+  .banner .actions {
+    display: none;
+  }
+}

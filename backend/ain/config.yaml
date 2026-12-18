@@ -97,6 +97,12 @@ ledger:
   # browser check and a live run; while off, promises are refused and every prompt is unchanged.
   enabled: false
 
+alerts:
+  # Law-change alerts (docs/specs/2026-11-29-32-law-alerts.md): a saved analysis whose cited section changed since the
+  # check shows a banner, and Counsel can re-check only those claims. Off until it has had a browser check; while off,
+  # the index and the startup scan still run, the fields are empty and the routes give 404. No prompt changes.
+  enabled: false
+
 pipeline:
   # Verify the playbook's claims while the Adversary still works, and join both before the Critic (spec 29 step 4.2).
   # Prompts and cache keys do not change (prompt-hash report, spec 34.3). On since spec 34.3: in eval/timing_sim it

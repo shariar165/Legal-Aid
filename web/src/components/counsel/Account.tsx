@@ -173,6 +173,11 @@ export function AccountMenu() {
                   <Link href={`/counsel/${j.job_id}`} onClick={() => setOpen(false)} aria-current={pathname === `/counsel/${j.job_id}` ? "page" : undefined}>
                     <Icon name="file" size={14} />
                     <span className={styles.accountJobName}>{j.name}</span>
+                    {(j.law_changed ?? 0) > 0 && (
+                      <span className={styles.lawDot} title="A law this analysis cites changed since the check">
+                        <span className={styles.srOnly}>Law changed since the check</span>
+                      </span>
+                    )}
                     <time dateTime={new Date(j.created_at * 1000).toISOString()}>{shortDate(j.created_at)}</time>
                   </Link>
                   <button type="button" className={styles.accountRemove} onClick={() => removeJob(j)} aria-label={`Delete analysis ${j.name}`} title="Delete this analysis">

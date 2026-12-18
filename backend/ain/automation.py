@@ -44,6 +44,11 @@ async def law_freshness(force: bool = False) -> dict:
             return {**_last[1], "cached": True}
         report = await asyncio.to_thread(freshness.check, get_corpus().sections)
         _last = (time.time(), report)
+        moved = [cid for a in report.get("acts", []) for cid in a["changed"] + a["missing"]]
+        if moved:  # spec 32: the official text moved, our copy did not yet; jobs citing it say so
+            from ain import law_alerts
+
+            await asyncio.to_thread(law_alerts.mark_upstream, moved)
         return {**report, "cached": False}
 
 
