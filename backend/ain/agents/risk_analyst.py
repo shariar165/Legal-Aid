@@ -118,9 +118,8 @@ def _below_min(facts: DocFacts, wage: WageCalc | None) -> str | None:
 
 def _over_cap(facts: DocFacts, wage: WageCalc | None) -> str | None:
     if wage and wage.over_cap and wage.capped_deductions is not None:
-        kinds = ", ".join(k.en for k in wage.capped_kinds)
         return (
-            f"Monthly deductions for {kinds} total {wage.currency} {wage.capped_deductions:,.0f} ({wage.capped_pct}% of the salary); "
+            f"Monthly deductions for {wage.capped_for('en')} total {wage.currency} {wage.capped_deductions:,.0f} ({wage.capped_pct}% of the salary); "
             f"the legal cap on them is {wage.deduction_cap_pct:.0f}%. With every deduction the worker keeps {wage.currency} {wage.net:,.0f}."
         )
     if wage and wage.over_cap:

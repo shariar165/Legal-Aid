@@ -304,6 +304,11 @@ class WageCalc(BaseModel):
     capped_pct: float | None = None
     capped_kinds: list[L10n] = Field(default_factory=list)
 
+    def capped_for(self, lang: str) -> str:
+        """The capped kinds in a sentence: "lodging, goods and loans"."""
+        *head, last = [getattr(k, lang) for k in self.capped_kinds]
+        return f"{', '.join(head)} {'and' if lang == 'en' else 'ও'} {last}" if head else last
+
 
 # ---------------------------------------------------------------- four ledgers (told · paper · paid · law)
 

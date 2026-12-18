@@ -314,7 +314,7 @@ def _against_law(term: str, paper: LedgerCell, wage: WageCalc | None, facts: Doc
                     bn=f"চুক্তিতে বেতন {paper.value.bn}, অথচ উল্লেখিত আইনে ন্যূনতম মাসে {m}।")
     if term == "deductions" and wage and wage.capped_deductions is not None:  # the law caps only the kinds it lists
         m, pct, cap = _money(wage.capped_deductions, wage.currency), wage.capped_pct, wage.deduction_cap_pct
-        en, bn = ", ".join(k.en for k in wage.capped_kinds), ", ".join(k.bn for k in wage.capped_kinds)
+        en, bn = wage.capped_for("en"), wage.capped_for("bn")
         return L10n(en=f"For {en} the contract deducts {m} a month ({pct}% of the salary); the cited law caps these deductions at {cap:.0f}%.",
                     bn=f"{bn} বাবদ চুক্তিতে মাসে {m} কর্তন (বেতনের {_bn(pct)}%), অথচ উল্লেখিত আইনে এসব কর্তনের সীমা {_bn(round(cap))}%।")
     if term == "deductions" and wage and wage.deduction_cap_pct is not None:

@@ -56,7 +56,7 @@ def test_only_the_deductions_the_act_names_count_towards_the_cap():
     assert w.capped_deductions == 2200 and w.capped_pct == 36.7 and w.over_cap
     assert [k.en for k in w.capped_kinds] == ["lodging", "goods"]
     finding = run_fact_check("deduction_over_cap", DocFacts(), w, {"mv_employment"})
-    assert "lodging, goods total MVR 2,200 (36.7% of the salary)" in finding and "51.7" not in finding
+    assert "lodging and goods total MVR 2,200 (36.7% of the salary)" in finding and "51.7" not in finding
 
     under = _wage(("recovery of the recruitment fees", 3000), ("hostel rent", 1500))  # 75% in all, 25% of the capped kinds
     assert not under.over_cap and run_fact_check("deduction_over_cap", DocFacts(), under, {"mv_employment"}) is None
