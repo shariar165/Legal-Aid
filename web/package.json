@@ -9,7 +9,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --test scripts/check/case_room.test.mjs"
+    "test": "node --experimental-strip-types --test scripts/check/case_room.test.mjs scripts/check/counter.test.mjs"
   },
   "dependencies": {
     "next": "16.4.6",

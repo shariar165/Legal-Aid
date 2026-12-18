@@ -297,6 +297,146 @@
   transition: width 0.4s ease;
 }
 
+/* ---------- Analyzing: scratched counter (spec 36) ----------
+   The percent scratched by hand in the accent: forest ink on sand paper in light, sand chalk on forest in dark (the
+   accent flips by itself). The filters live in ScratchCounter.tsx; only opacity, transform and clip-path animate,
+   never the filter, so the filtered text is drawn once per number. */
+
+.counter {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 18px 18px;
+  background-color: var(--card);
+  background-image: var(--grain-card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+
+.counterDefs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.counterEyebrow {
+  display: block;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+/* Citizen's Bangla text is at least 16 px (spec 29 step 3.6) */
+.counterEyebrow:lang(bn) {
+  font-size: var(--fs-16);
+  letter-spacing: 0;
+}
+
+/* a fixed height: the line box of a display size depends on which face's metrics win (Inter's strut, Hind's
+   digits), so the number gets 1.05em and its glyphs overflow it evenly instead */
+.counterNum {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  height: 1.05em;
+  margin: 0 0 18px;
+  font-size: var(--fs-display);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bangla digits in the Bengali face first, so the strut and the glyphs share metrics */
+.counterNum:lang(bn) {
+  font-family: var(--font-hind-siliguri), var(--sans);
+}
+
+/* every layer sits in the same grid cell, so they stack */
+.counterNow {
+  grid-area: 1 / 1;
+  display: grid;
+  justify-items: center;
+}
+
+.counterInk,
+.counterGhost {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: flex-start;
+  transform: translateY(-0.1em) scaleY(1.12);
+  white-space: nowrap;
+}
+
+/* the doubled strokes: outlines drawn off-register */
+.counterGhost {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--accent);
+}
+
+.counterGhost[data-layer="1"] {
+  translate: 6px -4px;
+  opacity: 0.45;
+}
+
+.counterGhost[data-layer="2"] {
+  translate: -4px 5px;
+  opacity: 0.3;
+}
+
+/* a flex item of its own, at the top of the digits: inline, its line height stretched the number's line box */
+.counterSign {
+  font-size: 0.34em;
+  line-height: 1;
+  margin: 0.45em 0 0 0.06em;
+}
+
+/* the counter cuts in from the top in four jerks when the screen opens */
+.counterNow {
+  animation: scratchIn 0.36s steps(4, end) both;
+}
+
+/* while it counts, the ghost strokes jump between two registers on every tick, like a hand scratching the number in */
+.counterNow[data-tick="1"] .counterGhost[data-layer="1"] {
+  translate: 3px -6px;
+}
+
+.counterNow[data-tick="1"] .counterGhost[data-layer="2"] {
+  translate: -6px 3px;
+}
+
+.counterNow .counterGhost {
+  animation: ghostFlicker 2.4s steps(1, end) 0.4s infinite;
+}
+
+@keyframes scratchIn {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translate(1px, -1px);
+  }
+  to {
+    clip-path: inset(0);
+    transform: none;
+  }
+}
+
+@keyframes ghostFlicker {
+  92% {
+    opacity: 0.12;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .counterNow,
+  .counterNow .counterGhost {
+    animation: none;
+  }
+}
+
 .steps {
   list-style: none;
   margin: 0;
