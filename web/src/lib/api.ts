@@ -399,6 +399,8 @@ export interface Destination {
   supported: boolean;
   /** label of the country's law pack */
   law: string | null;
+  /** a domestic-work contract: the law that governs it instead of the general labour law (spec 33 step 1.2) */
+  regime?: L10n | null;
   /** where the worker can get help in that country */
   help: L10n | null;
 }

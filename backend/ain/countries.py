@@ -130,9 +130,16 @@ def as_destination(c: Country) -> Destination:
     return Destination(code=c.code, name=L10n(**c.name), of=L10n(**c.of), supported=True, law=c.label, help=L10n(**c.help))
 
 
-def destination(name: str | None) -> Destination | None:
-    """What the UI shows for a document's destination; unknown countries are flagged as not covered."""
+def destination(name: str | None, is_domestic: bool = False) -> Destination | None:
+    """What the UI shows for a document's destination; unknown countries are flagged as not covered. A domestic-work
+    contract names the law the router applied, not the general labour law it switched off (spec 33 step 1.2)."""
     if not name or name.strip().lower() == "bangladesh":
         return None
     c = by_name(name)
-    return as_destination(c) if c else Destination(name=L10n(en=name, bn=name))
+    if c is None:
+        return Destination(name=L10n(en=name, bn=name))
+    out = as_destination(c)
+    if switches_to_domestic(c, is_domestic):
+        out.regime = L10n(**c.domestic["label"])
+        out.law = out.regime.en
+    return out

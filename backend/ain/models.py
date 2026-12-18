@@ -558,7 +558,8 @@ class Destination(BaseModel):
     name: L10n
     of: L10n | None = None  # possessive: "Saudi Arabia's" / "সৌদি আরবের"
     supported: bool = False
-    law: str | None = None  # label of the country's law pack
+    law: str | None = None  # label of the country's law pack (the domestic-worker law when that regime is routed)
+    regime: L10n | None = None  # set only then: that law's name, so no screen says the general labour law was checked
     help: L10n | None = None  # where the worker can get help there
 
 

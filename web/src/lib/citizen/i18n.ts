@@ -252,7 +252,12 @@ export const STRINGS = {
 } as const;
 
 /** Which laws were checked for the country of work, or that we do not have its law yet. */
-export function countryCheckLine(dest: { name: L10n; of: L10n | null; supported: boolean }, lang: Lang): string {
+export function countryCheckLine(dest: { name: L10n; of: L10n | null; supported: boolean; regime?: L10n | null }, lang: Lang): string {
+  if (dest.regime) {
+    return lang === "bn"
+      ? `${dest.regime.bn}, বাংলাদেশের আইন ও আইএলও মান দিয়ে যাচাই করা হয়েছে।`
+      : `Checked against the ${dest.regime.en}, Bangladesh law and ILO standards.`;
+  }
   if (dest.supported && dest.of) {
     return lang === "bn"
       ? `${dest.of.bn} শ্রম আইন, বাংলাদেশের আইন ও আইএলও মান দিয়ে যাচাই করা হয়েছে।`

@@ -237,7 +237,7 @@ def _fake_hypotheses(clauses: list[Clause], facts: DocFacts, route: RouteDecisio
         hyps.append(
             {
                 "key": "h10", "title_en": "Passport held and the worker may not leave the house to complain", "title_bn": "পাসপোর্ট আটকে, অভিযোগ করতে ঘর থেকে বের হওয়াও নিষেধ",
-                "category": "interaction", "severity": "critical", "clause_ids": _ids(clauses, r"passport|leave the house"),
+                "category": "interaction", "severity": "critical", "clause_ids": _ids(clauses, r"hand over her passport|passport[^.]{0,80}(keep|kept|retain|custody)|leave the (house|home|residence)"),
                 "finding": "The sponsor keeps the passport and residence permit, and the worker may not leave the house to complain to any authority.",
                 "why_non_obvious": "Each clause reads as household order; together they cut a live-in worker off from the Ministry, the embassy and her family, which the Regulation requires the employer to allow.",
                 "queries": ["domestic worker able to communicate with family embassy and relevant authorities", "Ministry jurisdiction to receive complaints domestic worker", "domestic worker right to terminate contract retaining statutory rights employer breaches obligations"],

@@ -71,6 +71,14 @@ def test_a_country_without_a_domestic_law_keeps_its_pack_and_says_so():
     assert route.regime_link is None
 
 
+def test_the_destination_names_the_law_that_was_checked():
+    """Every screen reads the destination's law: a housemaid's must not say the Labor Law was checked."""
+    d = countries.destination("Saudi Arabia", True)
+    assert d.law == d.regime.en == "Saudi Domestic Workers Regulation (2024)" and "গৃহকর্মী" in d.regime.bn
+    assert countries.destination("Saudi Arabia").regime is None and "Labor Law" in countries.destination("Saudi Arabia").law
+    assert countries.destination("United Arab Emirates", True).regime is None  # its domestic law is not in the corpus
+
+
 def test_the_domestic_route_caps_deductions_at_a_quarter(docs):
     _, facts, route = _doc(docs, DOMESTIC)
     w = calculator.compute(facts, route)

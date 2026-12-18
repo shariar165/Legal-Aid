@@ -289,7 +289,7 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
             <p className={styles.countryLine}>{result.route.regime_note[lang]}</p>
             {result.route.regime_link && (
               <p className={styles.countryLine}>
-                <a href={result.route.regime_link} target="_blank" rel="noreferrer">
+                <a className={styles.countryLink} href={result.route.regime_link} target="_blank" rel="noreferrer">
                   {T.regimeExplainer[lang]}
                 </a>
               </p>

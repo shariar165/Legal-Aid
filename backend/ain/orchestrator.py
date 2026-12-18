@@ -437,7 +437,7 @@ async def _run(
         document=doc.model_copy(update={"text": red.text, "clauses": red_clauses}),
         policy=policy_doc,
         facts=facts,
-        destination=countries.destination(facts.destination_country),
+        destination=countries.destination(facts.destination_country, facts.is_domestic),
         route=route,
         risks=risks,
         ledger=full_ledger,
