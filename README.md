@@ -404,6 +404,10 @@ The tests cover:
    "outside our corpus", never counted as wrong. Download the DOCX.
 
 ## Honest limitations
+- **End-of-service on the money strip is Saudi-only.** The line is drawn only where the registry quotes the formula
+  step by step (Saudi Labor Law Art. 84), at the wage on paper and over the contract term, for termination or expiry.
+  It doesn't model resignation (Art. 85), and UAE, Qatar and Kuwait count in days of wage, which would need a
+  days-per-month figure that their text doesn't give, so they get no line.
 - **Law-change alerts (behind `alerts.enabled`, off).** They compare each saved analysis with today's corpus and with
   the bdlaws freshness check. Re-check re-runs the 4 gates on the affected claims only, in Counsel. It does not rewrite
   the memo or the Citizen summary, so citizens are told to ask the helpdesk instead. Changes to law outside bdlaws are

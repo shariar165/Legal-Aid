@@ -48,6 +48,9 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
   // spec 32: a law this result cites changed since the check. Citizens get a pointer to the helpdesk, no re-check:
   // a re-check would not rewrite this summary.
   const lawChanged = useLawChanges(result.job_id).changes.length > 0;
+  const eosLines = (result.four_ledgers?.claim_projection.lines ?? []).filter(
+    (l) => result.risks.find((r) => r.id === l.risk_id)?.rule_id === "PB-END-OF-SERVICE",
+  );
   const sectionOf = (id: string) => result.ledger.find((v) => v.claim.citation_id === id && v.section)?.section ?? null;
   const askHelp = () => {
     setHelpOpen(true);
@@ -251,6 +254,12 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
                 <ul>
                   {payCard.lines.map((l, i) => (
                     <li key={i}>{l[lang]}</li>
+                  ))}
+                  {/* spec 33 step 3.3: the end-of-service award the contract takes away, with its arithmetic */}
+                  {eosLines.map((l) => (
+                    <li key={`eos-${l.risk_id}`}>
+                      {l.label[lang]} = {l.currency} {formatNumber(l.amount, lang)}
+                    </li>
                   ))}
                 </ul>
               </details>
