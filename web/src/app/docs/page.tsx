@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Coverage } from "@/components/docs/Coverage";
 import { LiveStatus } from "@/components/docs/LiveStatus";
 import s from "@/components/docs/docs.module.css";
 import { inter, sourceSerif } from "@/lib/fonts";
@@ -16,6 +17,7 @@ const NAV = [
   ["how", "How it works"],
   ["ai", "AI stack"],
   ["mcp", "MCP"],
+  ["coverage", "Coverage"],
   ["eval", "Evaluation"],
   ["safety", "Safety"],
   ["process", "Build process"],
@@ -210,6 +212,12 @@ Authorization: Bearer $AIN_MCP_TOKEN`}</pre>
           </div>
         </section>
 
+        <section id="coverage" className={s.section}>
+          <h2>Coverage</h2>
+          <p className={s.sub}>Which rules each destination&apos;s law can anchor, live from <code>/api/coverage</code>.</p>
+          <Coverage />
+        </section>
+
         <section id="eval" className={s.section}>
           <h2>Evaluation</h2>
           <p className={s.sub}>Four ways we measure the AI, all runnable from the repo.</p>
@@ -233,7 +241,7 @@ Authorization: Bearer $AIN_MCP_TOKEN`}</pre>
             </div>
             <div className={s.card}>
               <h3>Offline test suite</h3>
-              <p>274 pytest tests with a deterministic fake LLM: corpus integrity, every gate failing on its own bad case, no PII in any outbound payload, the EPZ regime switch, the bench rules, the MCP tools and the automation hooks.</p>
+              <p>An offline pytest suite with a deterministic fake LLM: corpus integrity, every gate failing on its own bad case, no PII in any outbound payload, the EPZ regime switch, the bench rules, the MCP tools and the automation hooks.</p>
             </div>
           </div>
         </section>
@@ -263,7 +271,7 @@ Authorization: Bearer $AIN_MCP_TOKEN`}</pre>
             <div className={s.card}>
               <h3>1 · Spec</h3>
               <p>
-                Each feature began as an approved plan in Claude Code&apos;s plan mode: context, the approach, the files it touches and how to verify it. All 13 are in <code>docs/specs/</code>.
+                Each feature began as an approved plan in Claude Code&apos;s plan mode: context, the approach, the files it touches and how to verify it. Every spec is in <code>docs/specs/</code>.
               </p>
             </div>
             <div className={s.card}>
