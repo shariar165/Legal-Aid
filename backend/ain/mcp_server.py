@@ -175,12 +175,19 @@ async def analyze_contract(text: str, country: str | None = None) -> dict:
     }
 
 
+def _cap(cap: dict | None) -> dict | None:
+    """The cap with the kinds of deduction it covers (the Maldives), without the patterns that find them."""
+    if not cap or not cap.get("covers"):
+        return cap
+    return {**cap, "covers": [{"what": k["what"]["en"], "quote": k["quote"]} for k in cap["covers"]]}
+
+
 @server.tool()
 def list_countries() -> list[dict]:
     """Destination countries whose labour law is in the corpus, with the law pack to pass to search_law."""
     return [
         {"code": c.code, "name": c.name["en"], "pack": c.pack, "law": c.label, "currency": c.currency,
-         "minimum_wage": c.min_wage, "deduction_cap": c.deduction_cap}
+         "minimum_wage": c.min_wage, "deduction_cap": _cap(c.deduction_cap)}
         for c in countries.load_countries()
     ]
 

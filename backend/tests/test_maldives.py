@@ -43,6 +43,49 @@ def test_money_in_rufiyaa_and_rf_never_matches_inside_a_word():
     assert (f.salary_amount, f.salary_currency) == (1500, "SAR")
 
 
+def _wage(*items, salary=6000):
+    return calculator.compute(
+        DocFacts(salary_amount=salary, salary_currency="MVR", deductions=[Deduction(label=label, amount=amount) for label, amount in items]), ROUTE)
+
+
+def test_only_the_deductions_the_act_names_count_towards_the_cap():
+    """s.55(b)(2) caps lodging, goods, loans and advances. A recruitment fee is unlawful for another reason (s.70), and
+    insurance or medical costs (s.55(b)(3)) have no cap."""
+    w = _wage(("recovery of the recruitment, visa and agency fees", 900), ("accommodation charge", 1400), ("food charge", 800))
+    assert w.monthly_deductions == 3100 and w.pct_deducted == 51.7  # the take-home arithmetic still counts everything
+    assert w.capped_deductions == 2200 and w.capped_pct == 36.7 and w.over_cap
+    assert [k.en for k in w.capped_kinds] == ["lodging", "goods"]
+    finding = run_fact_check("deduction_over_cap", DocFacts(), w, {"mv_employment"})
+    assert "lodging and goods total MVR 2,200 (36.7% of the salary)" in finding and "51.7" not in finding
+
+    under = _wage(("recovery of the recruitment fees", 3000), ("hostel rent", 1500))  # 75% in all, 25% of the capped kinds
+    assert not under.over_cap and run_fact_check("deduction_over_cap", DocFacts(), under, {"mv_employment"}) is None
+
+
+def test_no_matching_deduction_means_no_cap_finding():
+    w = _wage(("medical insurance", 2500), ("recruitment fee, payable in advance", 1500))
+    assert w.pct_deducted > 33.33 and not w.over_cap
+    assert w.deduction_cap_pct is None and w.cap_citation is None and w.capped_deductions is None
+    assert run_fact_check("deduction_over_cap", DocFacts(), w, {"mv_employment"}) is None
+
+
+@pytest.mark.parametrize("label, kind", [
+    ("Accommodation charge", "lodging"), ("house rent", "lodging"), ("room rent", "lodging"), ("recruitment loan", "loans"), ("বাসা ভাড়া", "lodging"), ("খাবার খরচ", "goods"),
+    ("goods bought from the site shop", "goods"), ("repayment of a loan", "loans"), ("ঋণের কিস্তি", "loans"), ("salary advance", "advances"),
+    ("current account fee", "none"), ("visa fee", "none"), ("uniform", "none"), ("work permit", "none"),
+])
+def test_labels_are_read_in_english_and_bangla(label, kind):
+    hits = [k["what"]["en"] for k in countries.capped_kinds(countries.by_name("Maldives").deduction_cap, label)]
+    assert hits == ([] if kind == "none" else [kind])
+
+
+def test_kuwait_and_oman_still_count_every_deduction():
+    for pack, cur in (("kw_labour", "KWD"), ("om_labour", "OMR")):
+        route = RouteDecision(packs=[PackDecision(pack=pack, label=pack, reason="t")])
+        w = calculator.compute(DocFacts(salary_amount=100, salary_currency=cur, deductions=[Deduction(label="visa fee", amount=30)]), route)
+        assert w.over_cap and w.deduction_cap_pct == 25 and w.capped_pct is None
+
+
 def test_the_weekly_limit_works_without_a_daily_one():
     packs = {"mv_employment"}
     assert run_fact_check("hours_over_limit", DocFacts(hours_per_day=12), None, packs) is None  # s.33 leaves the day to regulations

@@ -198,6 +198,12 @@
       - citation_id: MV-EA-2008-s55
         proposition: Under the Maldives Employment Act s.55(b), an employer may deduct from wages only in the listed cases, and deductions for lodging, goods, loans or advances need the employee's written permission and may not exceed the amount agreed or one third of the employee's wage.
         quote: Such deductions shall not exceed the amount agreed by the employee or one third of the employee's wage
+  pack_texts:
+    mv_employment:  # s.55(b)(2) caps only these kinds of deduction, so the wording may not speak of the total
+      title: {en: "Deductions for lodging, goods, loans or advances exceed the {cap}% legal cap", bn: "থাকা, পণ্য, ঋণ বা অগ্রিমের কর্তন আইনের {cap}% সীমা ছাড়িয়ে যায়"}
+      citizen_line: {bn: "থাকা, খাবার বা ঋণের মতো খরচ বাবদ বেতনের {cap}%-এর বেশি কাটা হবে। আইন এত কাটতে দেয় না।", en: "More than {cap}% of your pay will be cut for costs like lodging, food or loans. The law does not allow that much."}
+      action: {bn: "এসব কর্তন লিখিতভাবে কমাতে বলুন।", en: "Ask in writing for these deductions to be reduced."}
+      mitigation: "Deductions for lodging, goods, loans and advances in any month shall not together exceed {cap}% of the wage, and no other deduction shall be made unless the labour law of {country} permits it."
   why_non_obvious: Each deduction is small on its own; only the sum shows that more of the pay is taken than the law allows.
   citizen_line: {bn: "আপনার বেতনের {cap}%-এর বেশি কেটে নেওয়া হবে। আইন এত কাটতে দেয় না।", en: "More than {cap}% of your pay will be cut. The law does not allow that much."}
   action: {bn: "মোট কর্তন লিখিতভাবে কমাতে বলুন।", en: "Ask in writing for the total deductions to be reduced."}

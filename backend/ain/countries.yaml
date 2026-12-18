@@ -144,6 +144,14 @@
   min_wage: null  # the Minimum Wage Order 2021 covers only "workers other than expatriate employees" (coverage_gaps.yaml)
   # s.55(b)(2): on what the worker owes the employer (lodging, goods, loans, advances). A recruitment fee is not on that list
   # at all (s.55(b), s.70); court orders, leave, medical and insurance deductions have no cap. 33.33 = one third
-  deduction_cap: {pct: 33.33, citation_id: MV-EA-2008-s55, quote: "Such deductions shall not exceed the amount agreed by the employee or one third of the employee's wage"}
+  deduction_cap:
+    pct: 33.33
+    citation_id: MV-EA-2008-s55
+    quote: "Such deductions shall not exceed the amount agreed by the employee or one third of the employee's wage"
+    covers:  # only a deduction whose label matches one of these counts towards the cap; each is quoted from s.55(b)(2)
+      - {what: {en: lodging, bn: থাকার খরচ}, quote: "the provision of a residence or rental of a residence", match: '\baccommodation|\blodging|\bhousing|\bhostel|\bdormitor|\bresidence\b|\brent(?:al)?\b|\brooms?\b|থাকার|বাসস্থান|আবাসন|বাসা ভাড়া|ঘর ভাড়া'}
+      - {what: {en: goods, bn: পণ্য}, quote: "merchandise sold to an employee", match: '\bfood|\bmeals?\b|\bgrocer|\bgoods\b|\bmerchandise|\bprovisions\b|খাবার|খাওয়া|পণ্য|মালামাল'}  # food the employer charges for is counted as goods sold
+      - {what: {en: loans, bn: ঋণ}, quote: "a loan given or a loan sourced with the employer's guarantee", match: '\bloans?\b|ঋণ|লোন'}
+      - {what: {en: advances, bn: অগ্রিম}, quote: "an agreed amount deducted as part-payment for advances made", match: '(?<!in )\badvances?\b|অগ্রিম'}
   hours_limit: {day: null, week: 48, citation_id: MV-EA-2008-s32, quote: {week: "No employee shall be required to work more than 48 hours a week"}}  # s.32(a); s.33 leaves a daily limit to regulations
   help: {en: "Labour Wing, Bangladesh High Commission in Malé", bn: "শ্রম উইং, বাংলাদেশ হাইকমিশন মালে"}  # in the Wage Earners' Welfare Board's list of labour wings (wewb.gov.bd, no. 23), checked 2026-12-18
