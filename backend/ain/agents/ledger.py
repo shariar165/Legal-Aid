@@ -321,7 +321,7 @@ def _against_law(term: str, paper: LedgerCell, wage: WageCalc | None, facts: Doc
         return L10n(en=f"The contract takes {m} of recruitment costs from wages, against the cited law.",
                     bn=f"চুক্তি অনুযায়ী বেতন থেকে {m} নিয়োগের খরচ কাটা হবে, যা উল্লেখিত আইনের পরিপন্থী।")
     if term == "hours_per_day" and (limit := _hours_limit(facts)):
-        if paper.amount is not None and paper.amount > limit["day"]:
+        if paper.amount is not None and limit.get("day") and paper.amount > limit["day"]:
             return L10n(en=f"The contract sets {paper.value.en}; the cited law limits a day to {limit['day']} hours.",
                         bn=f"চুক্তিতে {paper.value.bn} কাজ, অথচ উল্লেখিত আইনে দিনে সর্বোচ্চ {_bn(limit['day'])} ঘণ্টা।")
         if facts.hours_per_week is not None and limit.get("week") and facts.hours_per_week > limit["week"]:

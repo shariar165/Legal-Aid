@@ -131,7 +131,7 @@ def _hours_over(facts: DocFacts, wage: WageCalc | None, packs: set[str]) -> str 
     if limit is None:
         return None
     over = []
-    if facts.hours_per_day is not None and facts.hours_per_day > limit["day"]:
+    if facts.hours_per_day is not None and limit.get("day") and facts.hours_per_day > limit["day"]:
         over.append(f"{facts.hours_per_day} hours a day (the limit is {limit['day']})")
     if facts.hours_per_week is not None and limit.get("week") and facts.hours_per_week > limit["week"]:
         over.append(f"{facts.hours_per_week} hours a week (the limit is {limit['week']})")

@@ -122,3 +122,19 @@
   min_wage: null
   deduction_cap: null  # the Labour Law caps loan deductions (10%) and attachment (25%), not all deductions together
   help: {en: "Labour Wing, Bangladesh Embassy in Manama", bn: "শ্রম উইং, বাংলাদেশ দূতাবাস মানামা"}
+
+- code: MV
+  name: {en: Maldives, bn: মালদ্বীপ}
+  of: {en: "the Maldives'", bn: মালদ্বীপের}
+  # never a bare "male" ("Sex: Male") nor a bare মালে, which begins মালেক, a common name (tests/test_maldives.py)
+  aliases: [maldives, maldivian, malé, "male'", male’, male city, hulhumalé, hulhumale, মালদ্বীপ, মালে শহর, হুলহুমালে]
+  currency: MVR
+  currency_aliases: [mvr, rufiyaa, rf]
+  pack: mv_employment
+  label: Maldives Employment Act (Law 2/2008)
+  min_wage: null  # the Minimum Wage Order 2021 covers only "workers other than expatriate employees" (coverage_gaps.yaml)
+  # s.55(b)(2): on what the worker owes the employer (lodging, goods, loans, advances). A recruitment fee is not on that list
+  # at all (s.55(b), s.70); court orders, leave, medical and insurance deductions have no cap. 33.33 = one third
+  deduction_cap: {pct: 33.33, citation_id: MV-EA-2008-s55, quote: "Such deductions shall not exceed the amount agreed by the employee or one third of the employee's wage"}
+  hours_limit: {day: null, week: 48, citation_id: MV-EA-2008-s32, quote: {week: "No employee shall be required to work more than 48 hours a week"}}  # s.32(a); s.33 leaves a daily limit to regulations
+  help: {en: "Labour Wing, Bangladesh High Commission in Malé", bn: "শ্রম উইং, বাংলাদেশ হাইকমিশন মালে"}  # in the Wage Earners' Welfare Board's list of labour wings (wewb.gov.bd, no. 23), checked 2026-12-18

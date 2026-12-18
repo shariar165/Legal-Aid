@@ -290,8 +290,10 @@ def units(text: str) -> list[str]:
     A marker starts a unit only after a clause end or a line break, so a cross-reference such as "paragraph (4)(e)"
     stays inside its sentence. A bare number or heading ("24.", "Illustrations") joins the unit after it, and the
     lettered items of a list ("(a)", "(ক)") join the lead-in that introduces them ("... the following deductions:"),
-    so an item is never shown without the sentence it completes.
+    so an item is never shown without the sentence it completes. Where the section itself opens with a letter ("32. (a)",
+    the Maldives' style), the letters are its sub-sections and the numbers "(1)", "(2)" are the list items.
     """
+    item_label = _NUMBER_ITEM if _LETTERED.match(text) else _ITEM
     cuts = [0]
     for m in _UNIT_START.finditer(text):
         gap = text[: m.start()]
@@ -303,7 +305,7 @@ def units(text: str) -> list[str]:
     for raw in (text[a:b].strip() for a, b in zip(cuts, cuts[1:])):
         if not raw:
             continue
-        item = bool(_ITEM.match(raw.lstrip("[")))
+        item = bool(item_label.match(raw.lstrip("[")))
         if len(raw) < 25 and not item:  # a bare number or heading: it belongs to what follows
             pending = f"{pending} {raw}".strip()
             continue
@@ -321,6 +323,8 @@ def units(text: str) -> list[str]:
 
 
 _ITEM = re.compile(r"\((?:[a-z]{1,4}|[ক-হ][া-ৌ]?)\)")
+_NUMBER_ITEM = re.compile(r"\(\d{1,2}\)")
+_LETTERED = re.compile(r"\[?\d{1,3}[A-Z]?(?:-\d{1,2})?\.\s*\(a\)")  # a section whose sub-sections are lettered
 
 # the sub-section a proposition cites: "s.24(8)", "Art. 13(12)", "s.31(গ)", "para 3(1)", "s.24(4)(e)", "section 26(1)"
 _CITED = re.compile(

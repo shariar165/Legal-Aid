@@ -22,6 +22,7 @@ instruments:
       KW: {ratified: true, date: 23 Sep 1968}
       BH: {ratified: true, date: 11 Jun 1981}
       SG: {ratified: true, date: 25 Oct 1965}
+      MV: {ratified: true, date: 04 Jan 2013}  # checked 2026-12-18
   C095:
     title: Protection of Wages Convention, 1949 (No. 95)
     url: https://normlex.ilo.org/dyn/nrmlx_en/f?p=NORMLEXPUB:11300:0::NO::P11300_INSTRUMENT_ID:312240
@@ -36,10 +37,11 @@ instruments:
       KW: {ratified: false}
       BH: {ratified: false}
       SG: {ratified: false}
+      MV: {ratified: false}  # checked 2026-12-18
   C181:
     title: Private Employment Agencies Convention, 1997 (No. 181)
     url: https://normlex.ilo.org/dyn/nrmlx_en/f?p=NORMLEXPUB:11300:0::NO::P11300_INSTRUMENT_ID:312326
-    checked: 2026-11-27  # 40 ratifications, none of them these nine countries
+    checked: 2026-11-27  # 40 ratifications, none of them these ten countries
     countries:
       BD: {ratified: false}
       MY: {ratified: false}
@@ -50,6 +52,7 @@ instruments:
       KW: {ratified: false}
       BH: {ratified: false}
       SG: {ratified: false}
+      MV: {ratified: false}  # checked 2026-12-18
   P029:
     title: Protocol of 2014 to the Forced Labour Convention, 1930
     url: https://normlex.ilo.org/dyn/nrmlx_en/f?p=NORMLEXPUB:11300:0::NO::P11300_INSTRUMENT_ID:3174672
@@ -65,11 +68,12 @@ instruments:
       KW: {ratified: false}
       BH: {ratified: false}
       SG: {ratified: false}
+      MV: {ratified: false}  # checked 2026-12-18
   ICRMW:
     title: International Convention on the Protection of the Rights of All Migrant Workers and Members of Their Families (1990)
     url: https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=IV-13&chapter=4&clang=_en
     # UN Treaty Collection, chapter IV-13 (read by script). Bangladesh signed on 7 Oct 1998; the date is its ratification.
-    # None of the eight destinations has signed or become a party.
+    # None of the nine destinations has signed or become a party.
     checked: 2026-11-29
     countries:
       BD: {ratified: true, date: 24 Aug 2011}
@@ -81,3 +85,4 @@ instruments:
       KW: {ratified: false}
       BH: {ratified: false}
       SG: {ratified: false}
+      MV: {ratified: false}  # checked 2026-12-18

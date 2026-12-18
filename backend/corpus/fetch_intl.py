@@ -44,6 +44,10 @@ SOURCES = {
     ),
     "bh_labour_lloc.docx": ("https://www.lloc.gov.bh/FullEn/K3612.docx", None),
     "bh_lmra_lloc.docx": ("https://www.lloc.gov.bh/FullEn/K1906.docx", None),
+    # Maldives (spec 33 step 2.1): the Labour Relations Authority's consolidated English translation, as of 21 Sep 2022
+    "mv_employment_lra.pdf": ("https://lra.gov.mv/employment-act-2-2008-english", None),
+    # read for coverage_gaps.yaml, not cut: the order covers only "workers other than expatriate employees"
+    "mv_min_wage_order.pdf": ("https://trade.gov.mv/wp-content/uploads/2023/05/minimum-wage-order-en-v01.pdf", None),
     # Singapore Statutes Online lazy-loads whole Acts; a single provision is served complete.
     "sg_efma_s22a.html": ("https://sso.agc.gov.sg/Act/EFMA1990?ProvIds=pr22A-", None),
     "sg_ea_s32.html": ("https://sso.agc.gov.sg/Act/EmA1968?ProvIds=pr32-", None),

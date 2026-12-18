@@ -90,9 +90,9 @@ pair programmer for the whole build.
 ## RAG architecture details (/5)
 
 **Paste:**
-Corpus, as of 2026-12-18: 1,211 verbatim sections (42 acts and documents; `/docs` shows the live numbers). Bangladesh law is scraped section by section from
+Corpus, as of 2026-12-18: 1,240 verbatim sections (43 acts and documents; `/docs` shows the live numbers). Bangladesh law is scraped section by section from
 bdlaws.minlaw.gov.bd (UTF-16 pages) with deep links. ILO conventions, EU law, Bangladesh Bank rules, the labour law
-of 8 destination countries, fair-recruitment standards, companies' own policies and 3 ILO CEACR observations are cut
+of 9 destination countries, fair-recruitment standards, companies' own policies and 3 ILO CEACR observations are cut
 verbatim from official PDF/HTML/DOCX sources. Each section is one chunk (the natural legal unit), with status (in
 force / amended / repealed), what superseded it, and its law pack. Retrieval is hybrid: BM25 over NFC-normalised
 Bangla + English tokens, plus intfloat/multilingual-e5-small dense vectors (embeddings.npy, rebuilt incrementally),
@@ -247,7 +247,7 @@ verified-law engine is open to any agent over **MCP**.
 1. **Data sources.** Tick: Public web (scraping) · Open datasets (government and ILO publications) · User uploads ·
    Internal (own DB) · Synthetic (the fictional ~25-page contract and the blurred sample photo). List: bdlaws.minlaw.gov.bd;
    ILO NORMLEX and ILO tradefordecentwork compilation; EU Publications Office CELLAR; Bangladesh Bank; HRSD (Saudi Labor Law, Domestic Workers Regulation); WIPO Lex,
-   FAOLEX, Malaysia AGC, Singapore Statutes Online, LLOC Bahrain, Decree.om, embassy translations; companies' own
+   FAOLEX, Malaysia AGC, Singapore Statutes Online, LLOC Bahrain, Decree.om, the Maldives' Labour Relations Authority, embassy translations; companies' own
    published policy PDFs.
 2. **Acquisition.** Tick: Web scrapers (polite urllib scraper, 1 s delay, raw-page cache) · AI extraction (LLM fact
    extraction to a JSON schema) · Bulk upload (PDF/DOCX/TXT/photo) · OCR (EasyOCR, bn + en, cached by file hash) ·

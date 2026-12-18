@@ -30,6 +30,7 @@ BN_ACT_NAMES = {
     "QA-LABOUR-2004": "কাতারের শ্রম আইন (আইন ১৪/২০০৪)",
     "OM-LABOUR-2023": "ওমানের শ্রম আইন (রাজকীয় ডিক্রি ৫৩/২০২৩)",
     "KW-LABOUR-2010": "কুয়েতের বেসরকারি খাত শ্রম আইন (আইন ৬/২০১০)",
+    "MV-EA-2008": "মালদ্বীপের কর্মসংস্থান আইন (আইন ২/২০০৮)",
     "BH-LABOUR-2012": "বাহরাইনের বেসরকারি খাত শ্রম আইন (আইন ৩৬/২০১২)",
     "BH-LMRA-2006": "বাহরাইনের শ্রমবাজার নিয়ন্ত্রণ আইন (আইন ১৯/২০০৬)",
     "SG-EFMA-1990": "বিদেশি জনশক্তি নিয়োগ আইন ১৯৯০ (সিঙ্গাপুর)",
@@ -61,6 +62,7 @@ SHORT_EN = {
     "QA-LABOUR-2004": "Qatar Labour Law 14/2004",
     "OM-LABOUR-2023": "Oman Labour Law 53/2023",
     "KW-LABOUR-2010": "Kuwait Labour Law 6/2010",
+    "MV-EA-2008": "Maldives Employment Act 2/2008",  # spec 33 step 2.1
     "BH-LABOUR-2012": "Bahrain Labour Law 36/2012",
     "BH-LMRA-2006": "Bahrain Labour Market Law 19/2006",
     "SG-EFMA-1990": "Employment of Foreign Manpower Act 1990 (Singapore)",
@@ -157,6 +159,7 @@ SHORT_ACT = {
     "QA-LABOUR-2004": ("Qatar Labour Law 2004", "কাতার শ্রম আইন ২০০৪"),
     "OM-LABOUR-2023": ("Oman Labour Law 2023", "ওমান শ্রম আইন ২০২৩"),
     "KW-LABOUR-2010": ("Kuwait Labour Law 2010", "কুয়েত শ্রম আইন ২০১০"),
+    "MV-EA-2008": ("Maldives Employment Act 2008", "মালদ্বীপ কর্মসংস্থান আইন ২০০৮"),
     "BH-LABOUR-2012": ("Bahrain Labour Law 2012", "বাহরাইন শ্রম আইন ২০১২"),
     "BH-LMRA-2006": ("Bahrain LMRA Law 2006", "বাহরাইন শ্রমবাজার আইন ২০০৬"),
     "SG-EFMA-1990": ("EFMA 1990 (SG)", "বিদেশি জনশক্তি আইন ১৯৯০ (সিঙ্গাপুর)"),

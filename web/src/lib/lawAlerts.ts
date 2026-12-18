@@ -22,11 +22,12 @@ export function formatDay(iso: string, lang: Lang): string {
 }
 
 /** Laws outside bdlaws change only when the corpus is rebuilt, so their citations carry the date their text was
-    fetched (spec 32, decision 3). bdlaws sections have the freshness watch instead and get null. */
+    fetched (spec 32, decision 3). "Fetched", not "as of": a translation may be older than the day we took it (the Maldives'
+    stops at September 2022). bdlaws sections have the freshness watch instead and get null. */
 export function textAsOf(section: Pick<Section, "source" | "retrieved_at"> | null | undefined, lang: Lang): string | null {
   if (!section || !section.retrieved_at || section.source === BDLAWS) return null;
   const day = formatDay(section.retrieved_at, lang);
-  return lang === "bn" ? `পাঠ ${day} তারিখের` : `text as of ${day}`;
+  return lang === "bn" ? `পাঠ সংগ্রহ: ${day}` : `text fetched ${day}`;
 }
 
 export const isDemo = (c: LawChange) => c.source === "demo_rebuilt" || c.source === "demo_simulated";

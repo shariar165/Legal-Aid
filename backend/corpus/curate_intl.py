@@ -108,6 +108,15 @@ def _law(common: dict, *sections: dict) -> list[dict]:
     return [{**common, **sec} for sec in sections]
 
 
+# the LRA translation's running page header ("Law No.: 2/2008 (Employment Act) Unofficial Translation Consolidated with ... 35")
+MV_EA_PAGE_FURNITURE = r" ?Law No\.: 2/2008 \(Employment Act\) Unofficial Translation\W+Consolidated with Amendments by Labour Relations Authority \d+(?= |$)"
+MV_EA_NOTE = (
+    "Unofficial English translation by the Maldives' Labour Relations Authority, consolidated up to the Seventh Amendment (21 September 2022); "
+    "the Dhivehi text prevails. The Eighth (September 2024) and Ninth (March 2026) Amendments are not in this text."
+)
+# what the President's Office said of them: presidency.gov.mv/Press/Article/31469 and /36329 (read 2026-12-18)
+MV_EA_TERMINATION = MV_EA_NOTE + " The Ninth Amendment changed the termination procedures: check the current rule before relying on this section."
+MV_EA_FOREIGNERS = MV_EA_NOTE + " The Eighth Amendment changed the rules on employing foreigners: check the current rule before relying on this section."
 # the compilation's running page header and footnote links, which can fall inside a cut that crosses a page
 # the AGC updated text's running page headers ("26 Laws of Malaysia ACT 265", "Employment 27") and one footnote about
 # another Act that falls inside s.12 at a page break; none of it is part of a section
@@ -407,6 +416,73 @@ SPECS = [
              start="Article (45): The wage due to a worker shall not be attached", end="Article (46):"),
         dict(citation_id="BH-LABOUR-2012-a116", section="116", heading="Leaving indemnity",
              start="Article (116): A worker who is not subject", end=" Article (117):"),
+    ),
+    # --- Maldives (spec 33 step 2.1): the LRA's consolidated English translation of the Employment Act. Its margin headings
+    # come before each section number, so every end marker includes the next one. Left out on purpose: s.65 and 65-1 (work
+    # permits and quotas), the subject of the Eighth Amendment, and the Minimum Wage Order 2021, which covers only "workers
+    # other than expatriate employees" (coverage_gaps.yaml).
+    *_law(
+        dict(jurisdiction="MV", act_key="MV-EA-2008", act="Employment Act (Law No. 2/2008), Maldives", year=2008, file="mv_employment_lra.pdf",
+             url="https://lra.gov.mv/employment-act-2-2008-english", via=None, packs=["mv_employment"], status="amended",
+             note=MV_EA_NOTE, drop=MV_EA_PAGE_FURNITURE),
+        dict(citation_id="MV-EA-2008-s2", section="2", heading="Who the Act covers; contract terms that cut its rights are void",
+             start="2. (a) With the exception of those areas", end=" Chapter 2 Fundamental Principles"),
+        dict(citation_id="MV-EA-2008-s3", section="3", heading="Forced employment is prohibited",
+             start="3. (a) No person shall be compelled", end=" Non- discrimination 4. (a)"),
+        dict(citation_id="MV-EA-2008-s4", section="4", heading="Non-discrimination",
+             start="4. (a) It is prohibited to discriminate", end=" Contravention of Fundamental Principles 5. (a)"),
+        dict(citation_id="MV-EA-2008-s13", section="13", heading="The written employment agreement, its contents and the worker's copy",
+             start="13. (a) Unless otherwise provided herein", end=" Probation 14. (a)"),
+        dict(citation_id="MV-EA-2008-s14", section="14", heading="Probation (at most three months)",
+             start="14. (a) The employment agreement can specify", end=" Job Description 15. (a)"),
+        dict(citation_id="MV-EA-2008-s20", section="20", heading="Absence: only the pay for the time missed may be deducted",
+             start="20. (a) Employer shall not impose", end=" Prohibition of Dismissal without Reasonable Cause 21. (a)"),
+        dict(citation_id="MV-EA-2008-s22", section="22", heading="Notice before dismissal",
+             start="22. (a) Except in the circumstances specified in Section 23", end=" Dismissal without Notice 23. (a)", note=MV_EA_TERMINATION),
+        dict(citation_id="MV-EA-2008-s25", section="25", heading="Payment in lieu of notice",
+             start="25. Employment can be terminated without notice provided", end=" Resignation 26. (a)", note=MV_EA_TERMINATION),
+        dict(citation_id="MV-EA-2008-s26", section="26", heading="Resignation after the employer's breach counts as dismissal",
+             start="26. (a) The employee shall be afforded", end=" Establishing Cause for Dismissal 27. In any", note=MV_EA_TERMINATION),
+        dict(citation_id="MV-EA-2008-s28", section="28", heading="Complaint to the Tribunal about a dismissal (three months)",
+             start="28. (a) The employee has the right to submit", end=" Legal Redress for Employees Dismissed without Reasonable Cause 29. (a)", note=MV_EA_TERMINATION),
+        dict(citation_id="MV-EA-2008-s32", section="32", heading="Weekly hours limit and weekly rest day",
+             start="32. (a) No employee shall be required to work more than 48", end=" Determination of Maximum Working Hours per Day 33. The"),
+        dict(citation_id="MV-EA-2008-s34", section="34", heading="Who is exempt from the hours and overtime rules",
+             start="34. (a) The following persons shall be exempt", end=" Right to Leave Workplace after Working Hours 34-1. (a)"),
+        dict(citation_id="MV-EA-2008-s34-1", section="34-1", heading="The right to leave the workplace or island after working hours",
+             start="34-1. (a) An employer shall not compel", end=" Meal Time 35. (a)"),
+        dict(citation_id="MV-EA-2008-s35", section="35", heading="Meal breaks",
+             start="35. (a) No employer shall require", end=" Time for Prayer and Break Time 36. (a)"),
+        dict(citation_id="MV-EA-2008-s36", section="36", heading="Prayer and rest breaks",
+             start="36. (a) Every employee shall be allowed 15 minutes", end=" Overtime 37. (a)"),
+        dict(citation_id="MV-EA-2008-s37", section="37", heading="Overtime pay",
+             start="37. (a) Employees shall not be required to work overtime", end=" Working on a Public Holiday 38. An"),
+        dict(citation_id="MV-EA-2008-s38", section="38", heading="Work on a public holiday",
+             start="38. An employee required to work normal hours", end=" Leave Entitlements Annual Leave 39. Unless"),
+        dict(citation_id="MV-EA-2008-s39", section="39", heading="Annual leave (thirty days)",
+             start="39. Unless otherwise provided herein, upon", end=" Not Working when on Leave 40. An"),
+        dict(citation_id="MV-EA-2008-s42", section="42", heading="Sick leave",
+             start="42. (a) The employer is required to grant", end=" Maternity Leave 43. (a)"),
+        dict(citation_id="MV-EA-2008-s50", section="50", heading="When and how salary is paid",
+             start="50. (a) Except for salary to be paid", end=" Ramadan Allowance 51. (a)"),
+        dict(citation_id="MV-EA-2008-s54", section="54", heading="Statement of salary and deductions",
+             start="54. (a) The employer shall provide a statement", end=" Prohibited Actions in Relation to Salary 55. (a)"),
+        dict(citation_id="MV-EA-2008-s55", section="55", heading="Salary: what the employer may not do, and the only deductions allowed",
+             start="55. (a) No employer shall, (1) require", end=" Providing a Retail Outlet for Employees 56. (a)"),
+        dict(citation_id="MV-EA-2008-s57", section="57", heading="Final payment within seven days",
+             start="57. The employer shall settle all payments", end=" Formulating Regulations on taking Administrative Action", note=MV_EA_TERMINATION),
+        dict(citation_id="MV-EA-2008-s66", section="66", heading="A foreign worker may complain to the Tribunal",
+             start="66. Complaints may be lodged at the Tribunal, by or on behalf", end=" Chapter 6 Employment Agencies", note=MV_EA_FOREIGNERS),
+        dict(citation_id="MV-EA-2008-s67", section="67", heading="What an employment agency is",
+             start="67. \"Employment Agency\" means", end=" Registration and Operation 68. (a)"),
+        dict(citation_id="MV-EA-2008-s70", section="70", heading="Employment agencies may not charge the worker any fee",
+             start="70. The employment agency may charge a fee", end=" Complaints 71. (a)"),
+        dict(citation_id="MV-EA-2008-s71", section="71", heading="Complaints about an employment agency, and its penalties",
+             start="71. (a) Any complaints in connection", end=" Chapter 7 Training"),
+        dict(citation_id="MV-EA-2008-s75", section="75", heading="Workplace safety at the employer's cost",
+             start="75. The employer shall implement measures", end=" Standard for Accommodation of Employees 75-1. (a)"),
+        dict(citation_id="MV-EA-2008-s75-1", section="75-1", heading="Standards for accommodation the employer provides",
+             start="75-1. (a) Standards for accommodation facilities", end=" Obligations of the Employees 76. The"),
     ),
     # --- Singapore ---------------------------------------------------------------------
     dict(citation_id="SG-EFMA-1990-s22A", jurisdiction="SG", act_key="SG-EFMA-1990", act="Employment of Foreign Manpower Act 1990 (Singapore)",

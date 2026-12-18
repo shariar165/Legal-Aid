@@ -17,3 +17,27 @@
   reason: 'The Labor Law has no article on an employer keeping a worker''s passport. The nearest, Art. 64, says only that on termination the employer must return "all certificates or documents they have deposited with the employer." Any rule on passports sits outside the Labor Law and is not in the corpus. The Parts read: One, Three, Five, Six and Nine (HRSD''s English text).'
   source: https://www.hrsd.gov.sa/en/node/5576001
   checked: 2026-12-12
+
+- country: MV
+  rule: PB-MIN-WAGE
+  reason: 'The Minimum Wage Order of 8 November 2021 sets hourly rates only for "workers other than expatriate employees in the Maldives" (heading of its rates; the enacting words repeat it). The whole order was read: no part covers a migrant worker.'
+  source: https://trade.gov.mv/wp-content/uploads/2023/05/minimum-wage-order-en-v01.pdf
+  checked: 2026-12-18
+
+- country: MV
+  rule: PB-PASSPORT
+  reason: 'The Employment Act (LRA translation, consolidated to 21 September 2022) has no section on an employer keeping a worker''s passport; it names the passport only as a detail the agreement must state (s.13(b)(1)). Any rule made by the later amendments or under the regulations is not in the corpus.'
+  source: https://lra.gov.mv/employment-act-2-2008-english
+  checked: 2026-12-18
+
+- country: MV
+  rule: PB-RETURN-TICKET
+  reason: 'The Employment Act (LRA translation, consolidated to 21 September 2022) says nothing about the journey home. Any rule made by the later amendments or under the regulations is not in the corpus; PB-RETURN-COST still applies, on the Bangladesh Act.'
+  source: https://lra.gov.mv/employment-act-2-2008-english
+  checked: 2026-12-18
+
+- country: MV
+  rule: PB-END-OF-SERVICE
+  reason: 'The Employment Act (LRA translation, consolidated to 21 September 2022) provides no end-of-service gratuity; s.57 requires only that all payments due be settled within seven days.'
+  source: https://lra.gov.mv/employment-act-2-2008-english
+  checked: 2026-12-18

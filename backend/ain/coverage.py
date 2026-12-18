@@ -61,7 +61,7 @@ def _figures(c: countries.Country) -> dict[str, str | None]:
     return {
         "min_wage": f"{c.currency} {mw['amount']:,}" if mw else None,
         "deduction_cap": f"{cap['pct']}%" if cap else None,
-        "hours_limit": f"{hours['day']} h/day · {hours['week']} h/week" if hours else None,
+        "hours_limit": " · ".join(f"{hours[k]} h/{k}" for k in ("day", "week") if hours.get(k)) if hours else None,
         "end_of_service": "yes" if eos else None,
     }
 
