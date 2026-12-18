@@ -25,6 +25,7 @@ BN_ACT_NAMES = {
     "MY-MWO-2024": "ন্যূনতম মজুরি আদেশ ২০২৪ (মালয়েশিয়া)",
     "MY-PA-1966": "পাসপোর্ট আইন ১৯৬৬ (মালয়েশিয়া)",
     "SA-LABOR-2005": "সৌদি শ্রম আইন (২০২৫ পর্যন্ত সংশোধিত)",
+    "SA-DOMESTIC-2024": "সৌদি গৃহকর্মী প্রবিধান (২০২৪)",
     "AE-LABOUR-2021": "আমিরাতের শ্রম সম্পর্ক ডিক্রি-আইন ৩৩/২০২১",
     "QA-LABOUR-2004": "কাতারের শ্রম আইন (আইন ১৪/২০০৪)",
     "OM-LABOUR-2023": "ওমানের শ্রম আইন (রাজকীয় ডিক্রি ৫৩/২০২৩)",
@@ -55,6 +56,7 @@ SHORT_EN = {
     "MY-MWO-2024": "Minimum Wages Order 2024 (Malaysia)",
     "MY-PA-1966": "Passports Act 1966 (Malaysia)",
     "SA-LABOR-2005": "Saudi Labor Law (as amended 2025)",  # ids keep 2005; the text is today's (spec 33 step 1.1)
+    "SA-DOMESTIC-2024": "Saudi Domestic Workers Regulation (2024)",  # spec 33 step 1.2
     "AE-LABOUR-2021": "UAE Labour Relations Decree-Law 33/2021",
     "QA-LABOUR-2004": "Qatar Labour Law 14/2004",
     "OM-LABOUR-2023": "Oman Labour Law 53/2023",
@@ -150,6 +152,7 @@ SHORT_ACT = {
     "MY-MWO-2024": ("Minimum Wages Order 2024 (MY)", "ন্যূনতম মজুরি আদেশ ২০২৪ (মালয়েশিয়া)"),
     "MY-PA-1966": ("Passports Act 1966 (MY)", "পাসপোর্ট আইন ১৯৬৬ (মালয়েশিয়া)"),
     "SA-LABOR-2005": ("Saudi Labor Law (as amended 2025)", "সৌদি শ্রম আইন (২০২৫ পর্যন্ত সংশোধিত)"),
+    "SA-DOMESTIC-2024": ("Saudi Domestic Workers Regulation (2024)", "সৌদি গৃহকর্মী প্রবিধান (২০২৪)"),
     "AE-LABOUR-2021": ("UAE Labour Law 2021", "আমিরাত শ্রম আইন ২০২১"),
     "QA-LABOUR-2004": ("Qatar Labour Law 2004", "কাতার শ্রম আইন ২০০৪"),
     "OM-LABOUR-2023": ("Oman Labour Law 2023", "ওমান শ্রম আইন ২০২৩"),

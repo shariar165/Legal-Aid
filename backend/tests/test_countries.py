@@ -47,25 +47,42 @@ def states_number(quote: str, n: int, pct: bool = False) -> bool:
 
 
 def figure_problems(c: countries.Country, corpus) -> list[str]:
-    """Why a registry figure is not stated, verbatim, by the section it cites (empty when every figure is)."""
+    """Why a registry figure is not stated, verbatim, by the section it cites (empty when every figure is). A domestic
+    block's own figures (spec 33 step 1.2) are checked against its own pack, and its Labor Law exclusion quote too."""
+    out = []
+    d = c.domestic or {}
+    regimes = [("", c.pack, {n: getattr(c, n) for n in FIGURE_NUMBERS})]
+    if d:
+        regimes.append(("domestic.", d["pack"], {n: d.get(n) for n in FIGURE_NUMBERS}))
+        ex, sec = d["exclusion"], corpus.get(d["exclusion"]["citation_id"])
+        if sec is None or c.pack not in sec.packs or _norm(ex["quote"]) not in _norm(sec.text):
+            out.append(f"{c.code} domestic.exclusion: quote is not verbatim in {ex['citation_id']}")
+    for prefix, pack, figures in regimes:
+        out += _figure_problems(c.code, pack, figures, corpus, prefix)
+    return out
+
+
+def _figure_problems(code: str, pack: str, figures: dict, corpus, prefix: str) -> list[str]:
     out = []
     for name, keys in FIGURE_NUMBERS.items():
-        fig = getattr(c, name)
+        fig = figures[name]
         if not fig:
             continue
+        name = prefix + name
+        keys = [k for k in keys if fig.get(k) is not None]  # a limit the law does not set (the Regulation has no weekly hours)
         sec = corpus.get(fig["citation_id"])
-        if sec is None or c.pack not in sec.packs:
-            out.append(f"{c.code} {name}: {fig['citation_id']} is not {c.code} law in the corpus")
+        if sec is None or pack not in sec.packs:
+            out.append(f"{code} {name}: {fig['citation_id']} is not {code} law in the corpus")
             continue
         for key in keys:
             quote = fig.get("quote")
             quote = quote.get(key) if isinstance(quote, dict) else quote if len(keys) == 1 else None
             if not quote:
-                out.append(f"{c.code} {name}.{key}: no quote")
+                out.append(f"{code} {name}.{key}: no quote")
             elif _norm(quote) not in _norm(sec.text):
-                out.append(f"{c.code} {name}.{key}: quote is not verbatim in {fig['citation_id']}")
+                out.append(f"{code} {name}.{key}: quote is not verbatim in {fig['citation_id']}")
             elif not states_number(_norm(quote), fig[key], pct=key == "pct"):
-                out.append(f"{c.code} {name}.{key}: the quote does not state {fig[key]}")
+                out.append(f"{code} {name}.{key}: the quote does not state {fig[key]}")
     return out
 
 
@@ -125,7 +142,25 @@ def test_numbers_are_read_as_digits_words_or_fractions():
 
 
 def test_registry_has_room_for_domestic_and_end_of_service_blocks():
-    assert all(c.domestic is None and c.end_of_service is None for c in countries.load_countries())
+    assert all(c.end_of_service is None for c in countries.load_countries())
+    # spec 33 step 1.2: only Saudi Arabia has a domestic block so far, and its pack is a router label
+    assert [c.code for c in countries.load_countries() if c.domestic] == ["SA"]
+    sa = _country("SA")
+    assert sa.domestic["general_law"] == "excluded" and sa.domestic["pack"] in PACK_LABELS
+
+
+@pytest.mark.parametrize(
+    "change, problem",
+    [
+        (lambda d: {"exclusion": {**d["exclusion"], "quote": "Domestic workers are covered"}}, "domestic.exclusion"),
+        (lambda d: {"deduction_cap": {**d["deduction_cap"], "pct": 50}}, "domestic.deduction_cap.pct: the quote does not state 50"),
+        (lambda d: {"hours_limit": {**d["hours_limit"], "citation_id": "SA-LABOR-2005-a98"}}, "domestic.hours_limit: SA-LABOR-2005-a98 is not SA law"),
+    ],
+)
+def test_a_wrong_domestic_quote_or_figure_fails(corpus, change, problem):
+    sa = _country("SA")
+    problems = figure_problems(dataclasses.replace(sa, domestic={**sa.domestic, **change(sa.domestic)}), corpus)
+    assert any(problem in p for p in problems), problems
 
 
 def test_every_country_has_its_own_law_in_the_playbook(corpus):
@@ -135,7 +170,7 @@ def test_every_country_has_its_own_law_in_the_playbook(corpus):
         assert len(anchors) >= 2, f"{c.code} has too little host-country law"
         for a in anchors:
             assert c.pack in corpus.get(a["citation_id"]).packs, f"{a['citation_id']} is not {c.code} law"
-    known = {c.pack for c in countries.load_countries()}
+    known = {p for c in countries.load_countries() for p in countries.packs_of(c)}  # domestic packs too (spec 33 step 1.2)
     for r in rules:
         assert set(r.pack_anchors) <= known | {"std_recruitment"}, r.id
 

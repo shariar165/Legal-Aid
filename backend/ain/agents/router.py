@@ -27,6 +27,8 @@ PACK_LABELS = {
     "std_recruitment": "Fair-recruitment standards: ILO General Principles · Employer Pays Principle · RBA Code (voluntary, not law)",
     "ilo_supervisory": "ILO Committee of Experts (CEACR) observations on Bangladesh (interpretive, not binding)",
     **{c.pack: c.label for c in countries.load_countries()},  # one labour-law pack per destination country
+    # and a domestic-worker pack where the general law excludes domestic workers and the corpus has their own law
+    **{c.domestic["pack"]: c.domestic["label"]["en"] for c in countries.load_countries() if c.domestic and c.domestic.get("pack")},
 }
 
 FACTS_SYSTEM = """You extract facts from a contract for a legal-risk engine.
@@ -54,8 +56,28 @@ def decide(facts: DocFacts, text_lower: str) -> RouteDecision:
         add("ilo", "International labour standards on forced labour, wage protection, recruitment fees and migrant workers' documents.")
         add("std_recruitment", "Voluntary fair-recruitment standards that many foreign employers and buyers have signed up to.")
     country = countries.by_name(facts.destination_country)
-    if country:
+    regime_note, regime_link = None, None
+    if country and countries.switches_to_domestic(country, facts.is_domestic):
+        d = country.domestic
+        ex = d["exclusion"]
+        add(d["pack"], f"Domestic work in {country.name['en']}: the {d['label']['en']} governs the job itself.")
+        excluded.append(PackDecision(
+            pack=country.pack,
+            label=PACK_LABELS[country.pack],
+            reason=f"Switched OFF: {country.label} Art. {ex['citation_id'].rsplit('-a', 1)[1]} does not cover \"{ex['quote']}\". "
+                   f"The {d['label']['en']} applies instead.",
+        ))
+        regime_note = L10n(**d["note"])
+        regime_link = (d.get("explainer") or {}).get("url")
+    elif country:
         add(country.pack, f"Place of work is {country.name['en']}; its labour law governs the job itself.")
+        if facts.is_domestic:
+            regime_note = L10n(
+                en=f"This looks like a domestic-work contract. {country.of['en']} domestic-worker law is not in our corpus yet, "
+                   "so findings under its general labour law may not apply.",
+                bn=f"এটি গৃহকর্মের চুক্তি বলে মনে হচ্ছে। {country.of['bn']} গৃহকর্মী আইন এখনো আমাদের সংগ্রহে নেই, "
+                   "তাই সাধারণ শ্রম আইনের ভিত্তিতে পাওয়া ফলাফল এখানে প্রযোজ্য না-ও হতে পারে।",
+            )
 
     employs_in_bd = facts.doc_type in ("employment", "mixed") and not abroad
     if employs_in_bd:
@@ -82,9 +104,10 @@ def decide(facts: DocFacts, text_lower: str) -> RouteDecision:
             add("eu_data", "Personal data flows to a party in the European Union.")
     if {"bd_migration", "bd_labour", "bd_epz"} & {p.pack for p in packs}:
         add("ilo_supervisory", "How the ILO's supervisory body reads the conventions Bangladesh ratified, applied to Bangladesh.")
-    labour = {"bd_migration", "bd_labour", "bd_epz"} | {c.pack for c in countries.load_countries()}
+    labour = {"bd_migration", "bd_labour", "bd_epz"} | {p for c in countries.load_countries() for p in countries.packs_of(c)}
     note = None if labour & {p.pack for p in packs} else SCOPE_NOTE
-    return RouteDecision(packs=packs, excluded=excluded, scope_note=note, parties=ratification.parties(country.code if country else None))
+    return RouteDecision(packs=packs, excluded=excluded, scope_note=note, regime_note=regime_note, regime_link=regime_link,
+                         parties=ratification.parties(country.code if country else None))
 
 
 # Jukti is built for one niche: employment and migrant-worker contracts (and the supply contracts that bind factories).

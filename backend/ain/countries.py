@@ -80,6 +80,31 @@ def by_pack(pack: str) -> Country | None:
     return next((c for c in load_countries() if c.pack == pack), None)
 
 
+def packs_of(c: Country) -> set[str]:
+    """The country's general labour-law pack, plus its domestic-worker pack when the corpus has one (spec 33 step 1.2)."""
+    return {c.pack} | ({c.domestic["pack"]} if c.domestic and c.domestic.get("pack") else set())
+
+
+def switches_to_domestic(c: Country | None, is_domestic: bool) -> bool:
+    """A domestic-work contract in a country whose general labour law excludes domestic workers, with that country's
+    domestic-worker law in the corpus: the router switches the general law off and routes the domestic pack instead."""
+    d = c.domestic if c else None
+    return bool(is_domestic and d and d.get("general_law") == "excluded" and d.get("pack"))
+
+
+def figure(c: Country, name: str, packs: set[str]) -> dict | None:
+    """A legal figure (min_wage, deduction_cap, hours_limit) of the regime routed: the domestic block's own when its pack
+    is routed (None if that law sets none), otherwise the general labour law's."""
+    if c.domestic and c.domestic.get("pack") in packs:
+        return c.domestic.get(name)
+    return getattr(c, name)
+
+
+def routed_country(packs: set[str]) -> Country | None:
+    """The destination whose labour law (general or domestic) the route applies."""
+    return next((c for c in load_countries() if packs_of(c) & packs), None)
+
+
 def detect(text: str) -> Country | None:
     """The registry country mentioned most often in the text (ties go to the first mention)."""
     low = _nfc(text.lower())

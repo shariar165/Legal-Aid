@@ -200,6 +200,7 @@ export const STRINGS = {
     noDanger: { bn: "বড় কোনো বিপদ পাওয়া যায়নি", en: "No serious danger found" },
     workIn: { bn: "কাজের দেশ", en: "Country of work" },
     helpThere: { bn: "সেখানে সাহায্যের জন্য:", en: "For help there:" },
+    regimeExplainer: { bn: "সরকারি ব্যাখ্যা: গৃহকর্মীদের অধিকার (বাংলায়)", en: "Official explainer: domestic workers' rights (in Bangla)" },
     offlineMode: {
       bn: "অফলাইন ডেমো মোড: আইনের যাচাই আসল, ভাষা মডেলের উত্তর নমুনা।",
       en: "Offline demo mode: law checks are real, language-model answers are samples.",

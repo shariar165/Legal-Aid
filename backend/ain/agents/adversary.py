@@ -229,6 +229,34 @@ def _fake_hypotheses(clauses: list[Clause], facts: DocFacts, route: RouteDecisio
                 "queries": ["রিক্রুটিং এজেন্ট এবং নিয়োগকারী যৌথ ও পৃথকভাবে দায়ী", "কর্মসংস্থান চুক্তি লঙ্ঘনের অভিযোগ সরকারের নিকট উত্থাপন", "migrant worker complaint against recruiting agent breach of employment contract"],
             }
         )
+    if (  # spec 33 step 1.2: a live-in domestic worker
+        "sa_domestic" in packs
+        and re.search(r"passport[^.]{0,80}(keep|kept|retain|hand over|custody)|hand over her passport", low)
+        and re.search(r"(shall not|may not) leave the (house|home|residence)", low)
+    ):
+        hyps.append(
+            {
+                "key": "h10", "title_en": "Passport held and the worker may not leave the house to complain", "title_bn": "পাসপোর্ট আটকে, অভিযোগ করতে ঘর থেকে বের হওয়াও নিষেধ",
+                "category": "interaction", "severity": "critical", "clause_ids": _ids(clauses, r"passport|leave the house"),
+                "finding": "The sponsor keeps the passport and residence permit, and the worker may not leave the house to complain to any authority.",
+                "why_non_obvious": "Each clause reads as household order; together they cut a live-in worker off from the Ministry, the embassy and her family, which the Regulation requires the employer to allow.",
+                "queries": ["domestic worker able to communicate with family embassy and relevant authorities", "Ministry jurisdiction to receive complaints domestic worker", "domestic worker right to terminate contract retaining statutory rights employer breaches obligations"],
+            }
+        )
+    if (
+        "sa_domestic" in packs
+        and re.search(r"\b1[1-9] hours per day|\b2[0-4] hours per day", low)
+        and re.search(r"whenever|at all times|any time", low)
+    ):
+        hyps.append(
+            {
+                "key": "h11", "title_en": "Long days plus being on call leave no daily rest", "title_bn": "লম্বা কাজের দিন, তার ওপর সবসময় ডাকে সাড়া: দৈনিক বিশ্রাম থাকে না",
+                "category": "interaction", "severity": "high", "clause_ids": _ids(clauses, r"hours per day|whenever", 2),
+                "finding": "The contract sets fourteen-hour days and also makes the worker available whenever the family needs her.",
+                "why_non_obvious": "The hours clause alone is a long day; with on-call duty there is no protected break or night's rest, which the Regulation fixes separately from the hours limit.",
+                "queries": ["continuous daily rest period shall not be less than eight hours", "domestic worker break for rest worship and meals five consecutive hours"],
+            }
+        )
     body = " ".join(c.text for c in clauses)
     if "bd_migration" in packs and re.search(r"পড়িয়া ও বুঝিয়া|পড়িয়া|বুঝিয়া", text) and len(_BN.findall(body)) < 0.2 * len(body):
         hyps.append(
@@ -386,6 +414,24 @@ FAKE_GROUNDING = {
             {"citation_id": "BD-EPZLABOUR-2019-s34", "proposition": "Under the EPZ Labour Act 2019 s.34, if the employer gives notice ending a woman worker's job within 6 months before or 8 weeks after delivery without sufficient cause, she is not deprived of the maternity benefit she would otherwise have received.", "quote": "উহা হইতে তিনি বঞ্চিত হইবেন না"},
         ],
     },
+    "h10": {
+        "citizen_line_en": "They keep your passport and you may not leave the house to complain. The law says you must be able to reach your embassy and your family.", "citizen_line_bn": "পাসপোর্ট তাদের কাছে, আর অভিযোগ করতে ঘর থেকে বের হওয়াও নিষেধ। আইন বলে, দূতাবাস ও পরিবারের সঙ্গে যোগাযোগ করতে দিতেই হবে।",
+        "action_en": "Keep your passport and the embassy's number with you, and ask for both clauses to be removed.", "action_bn": "পাসপোর্ট ও দূতাবাসের নম্বর নিজের কাছে রাখুন, আর দুটি শর্তই বাদ দিতে বলুন।",
+        "mitigation_clause": "The Worker keeps her passport and residence permit. The Sponsor shall ensure that she can at any time contact her family, the Bangladesh Embassy and the competent authorities, and may leave the house to do so.",
+        "claims": [
+            {"citation_id": "SA-DOMESTIC-2024-a15", "proposition": "Under the Saudi Regulation for Domestic Workers Art. 15(7), the domestic employer must ensure that the domestic worker can communicate with their family, their country's embassy and the relevant authorities.", "quote": "To ensure that the domestic worker is able to communicate with his/her family, his/her country’s embassy, human resource companies, and the relevant authorities"},
+            {"citation_id": "SA-DOMESTIC-2024-a27", "proposition": "Under the Saudi Regulation for Domestic Workers Art. 27(1), a domestic worker may terminate the contract and keep their statutory rights if the domestic employer breaches the fundamental obligations set by the contract or the Regulation.", "quote": "The domestic worker has the right to terminate the domestic employment contract with the domestic employer while retaining his/her statutory rights"},
+            {"citation_id": "SA-DOMESTIC-2024-a32", "proposition": "Under the Saudi Regulation for Domestic Workers Art. 32, the Ministry has jurisdiction to receive complaints, settle them amicably and detect violations by the domestic employer or the domestic worker.", "quote": "the Ministry shall have jurisdiction to receive complaints, settle them amicably, and detect violations"},
+        ],
+    },
+    "h11": {
+        "citizen_line_en": "Fourteen hours a day, and on call after that. The law gives you at least eight hours of unbroken rest every day.", "citizen_line_bn": "দিনে ১৪ ঘণ্টা কাজ, তার পরেও ডাকলে যেতে হবে। আইনে প্রতিদিন একটানা অন্তত ৮ ঘণ্টা বিশ্রাম আপনার পাওনা।",
+        "action_en": "Ask for fixed working hours and a fixed time of rest to be written into the contract.", "action_bn": "কাজের সময় আর বিশ্রামের সময় চুক্তিতে নির্দিষ্ট করে লিখে নিন।",
+        "mitigation_clause": "The Worker's hours shall not exceed ten effective working hours a day, with a break of at least half an hour after five consecutive hours and at least eight continuous hours of daily rest, during which she is not on call.",
+        "claims": [
+            {"citation_id": "SA-DOMESTIC-2024-a10", "proposition": "Under the Saudi Regulation for Domestic Workers Art. 10(2), the domestic worker's continuous daily rest period must not be less than eight hours.", "quote": "the continuous daily rest period shall not be less than eight hours"},
+        ],
+    },
 }
 
 
@@ -404,7 +450,8 @@ def _known_block(known: list[Risk], rules: list[risk_analyst.Rule]) -> str:
 
 async def _hypothesise(llm: LLM, clauses, facts, route, known, rules, redact, full_text: str, emit) -> list[dict]:
     head = (
-        f"FACTS: country={facts.destination_country} epz={facts.is_epz} governing_law={facts.governing_law}\n"
+        f"FACTS: country={facts.destination_country} epz={facts.is_epz} governing_law={facts.governing_law}"
+        f"{' domestic=True' if facts.is_domestic else ''}\n"  # only when true, so no other document's prompt moves
         f"LAW PACKS: {', '.join(sorted(route.pack_ids))}\n{_known_block(known, rules)}"
     )
     parts = chunks(clauses)

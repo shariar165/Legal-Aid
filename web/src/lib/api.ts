@@ -567,7 +567,8 @@ export interface AnalysisResult {
   /** absent on results saved before destination countries existed */
   destination?: Destination | null;
   /** scope_note: set when the document is outside Jukti's niche (no employment or migration terms) */
-  route: { packs: PackDecision[]; excluded: PackDecision[]; scope_note?: L10n | null };
+  /** regime_note: a domestic-work contract's governing law (or that we lack it), with the authority's explainer link */
+  route: { packs: PackDecision[]; excluded: PackDecision[]; scope_note?: L10n | null; regime_note?: L10n | null; regime_link?: string | null };
   risks: Risk[];
   ledger: Verification[];
   wage: WageCalc | null;

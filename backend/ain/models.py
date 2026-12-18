@@ -92,6 +92,7 @@ class DocFacts(BaseModel):
     workplace: str | None = None
     is_epz: bool = False
     epz_name: str | None = None
+    is_domestic: bool = False  # domestic work (housemaid, house driver...), by regex only (spec 33 step 1.2)
     is_export_contract: bool = False
     mentions_eu_buyer: bool = False
     mentions_personal_data: bool = False
@@ -184,6 +185,9 @@ class RouteDecision(BaseModel):
     excluded: list[PackDecision] = Field(default_factory=list)
     # set when the document is outside Jukti's niche (no employment or migration terms): only general checks ran
     scope_note: L10n | None = None
+    # a domestic-work contract: which law governs it instead of the general labour law, or that we lack that law (spec 33 step 1.2)
+    regime_note: L10n | None = None
+    regime_link: str | None = None  # the authority's own explainer for workers, linked beside the note
     # whose ratification of an international instrument matters: Bangladesh and the destination (spec 29 step 2.1)
     parties: list[str] = Field(default_factory=lambda: ["BD"])
 
