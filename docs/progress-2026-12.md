@@ -43,3 +43,20 @@ Short notes from Claude Code while the owner is in exams (until 2026-12-26). New
 - **eos-projection:** no PR or branch on GitHub yet.
 - **Not touched, as you did not name them:** #57 (scratched counter) and #48 (live eval snapshot).
 - Both merged PRs go out with the next deploy, after the housemaid sample is warm.
+
+## 2026-12-18 · Step 2.1 merged: the Maldives (#62)
+- **Added:** 29 sections of the Maldives' Employment Act, a fictional mason's contract, and the country in detection,
+  routing and the calculator. The corpus is now 1,240 sections.
+- **Gates:** 601 tests passed; the gold set has no FAIL; the seven existing samples did not move; 60 pages with 0 axe
+  violations.
+- **The law text is dated.** The newest official English text stops at September 2022. Two later amendments are missing: the
+  Eighth (2024) and a Ninth (March 2026, termination) that the spec did not know about. Every Maldivian citation shows the
+  "amended" warning, and I left out the quota and work-permit sections.
+- **No minimum wage is shown**, because the order covers only "workers other than expatriate employees".
+- **For you to check:** the one-third cap in s.55 covers lodging, goods, loans and advances, not every deduction. The app
+  compares it with the contract's total deductions, as it already does for Kuwait and Oman. README says so.
+- **Also fixed:** "text as of <date>" in the evidence panel showed the day we fetched a law. It now says "text fetched".
+
+**Next:** warm `migrant_sa_domestic` tonight at 22:07, finish it after 06:00 on Dec 19, then warm `migrant_mv`.
+**`main` must not be deployed until both have 0 misses.** Phase 6 comes after that deploy.
+The warms start only while this Claude Code session stays open on the PC.
