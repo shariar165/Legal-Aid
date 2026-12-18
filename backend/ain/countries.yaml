@@ -36,6 +36,15 @@
     explainer: {url: "https://www.hrsd.gov.sa/bn/knowledge-centre/articles/64955", checked: 2026-12-13}  # HRSD's own Bangla page on domestic workers' rights
     deduction_cap: {pct: 25, citation_id: SA-DOMESTIC-2024-a20, quote: "must not exceed one-quarter of the wage"}
     hours_limit: {day: 10, week: null, citation_id: SA-DOMESTIC-2024-a10, quote: {day: "more than ten effective working hours in a single day"}}  # Art. 10(1); no weekly limit
+  # Art. 84 (spec 33 step 3.3): months of wage per year of service, each step and condition quoted from the article
+  end_of_service:
+    citation_id: SA-LABOR-2005-a84
+    when: {en: "if the contract ends by termination or expiry", bn: "চুক্তি শেষ হলে বা বাতিল হলে", quote: "Upon the termination of the employment relationship"}
+    basis: {quote: "The last wage received shall be the basis for calculating the award"}
+    pro_rata: {quote: "The worker shall be entitled to a pro-rata award for fractions of a year worked"}
+    steps:
+      - {from_year: 1, to_year: 5, months_per_year: 0.5, quote: "half a month's wage for each year of the first five years of service"}
+      - {from_year: 6, to_year: null, months_per_year: 1, quote: "one month's wage for each subsequent year"}
   help: {en: "Labour Wing, Bangladesh Embassy in Riyadh / Consulate General in Jeddah", bn: "শ্রম উইং, বাংলাদেশ দূতাবাস রিয়াদ / কনস্যুলেট জেনারেল জেদ্দা"}
 
 - code: AE
