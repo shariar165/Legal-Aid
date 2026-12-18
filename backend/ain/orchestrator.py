@@ -558,7 +558,9 @@ async def reverify(result: AnalysisResult, llm: LLM) -> AnalysisResult:
     """POST /reverify (spec 32): the claims citing a section that changed since the check go through the 4 gates
     again, against today's corpus. A risk none of whose claims still pass is withdrawn, never quietly kept. The memo,
     the Citizen view and the Four Ledgers are not redrafted: `reverified_at` marks them as older than the check."""
-    changed = {c["citation_id"] for c in auth.law_changes(result.job_id) if c["source"] in law_alerts.CHECKABLE}
+    found = auth.law_changes(result.job_id)
+    changed = {c["citation_id"] for c in found if c["source"] in law_alerts.CHECKABLE}
+    rebuilt = {c["citation_id"] for c in found if c["source"] == law_alerts.CORPUS}
     claims = [v.claim for v in result.ledger if v.claim.citation_id in changed]
     if claims:
         ids = {c.id for c in claims}
@@ -585,6 +587,8 @@ async def reverify(result: AnalysisResult, llm: LLM) -> AnalysisResult:
                                    data={"citations": sorted(changed), "changed": result.reverified_claims}))
     save_result(result)  # re-indexes: the hashes now describe today's text
     auth.clear_law_changes(result.job_id, law_alerts.CHECKABLE, sorted(changed))
+    # our copy caught up with these, so "not updated yet" is over too; the freshness watch flags them again if it is not
+    auth.clear_law_changes(result.job_id, (law_alerts.UPSTREAM,), sorted(rebuilt))
     return result
 
 

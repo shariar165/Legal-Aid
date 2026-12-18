@@ -175,6 +175,18 @@ def test_upstream_rows_are_written_and_reverify_skips_them(client, alerts_on):
     assert client.post(f"/api/jobs/{job}/reverify").status_code == 409  # nothing a re-check can settle
 
 
+def test_a_recheck_after_the_rebuild_also_settles_the_upstream_row(client, monkeypatch, alerts_on):
+    """bdlaws moved, then our corpus was rebuilt: the banner must not go on saying our copy is not updated yet."""
+    job = _run(client)
+    cid, other = _cited(job)[:2]
+    law_alerts.mark_upstream([cid, other])
+    _swap(monkeypatch, cid, text=get_corpus().get(cid).text + " (amended)")
+    law_alerts.scan()
+    assert (cid, "corpus") in _changes(job) and (cid, "upstream") in _changes(job)
+    assert client.post(f"/api/jobs/{job}/reverify").status_code == 200
+    assert _changes(job) == [(other, "upstream")]  # still waiting for its own rebuild
+
+
 # ---------------------------------------------------------------- API + re-verify
 
 
