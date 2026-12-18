@@ -33,3 +33,13 @@ Short notes from Claude Code while the owner is in exams (until 2026-12-26). New
 - **Found by reading the screens:** two lines said the Labor Law was checked for the housemaid. Fixed in the PR.
 - **Next for it:** the night warm, then a deploy once the replay check shows 0 misses. `main` now holds a sample that is not
   warm, so do not deploy `main` before that.
+
+## 2026-12-18 · Web PRs merged: docs-coverage (#59), law-alerts (#58)
+- **#59:** `/docs` has a live coverage table. Gates on this PC: 559 tests passed, 0 axe violations. One conflict in
+  `AI_USAGE.md`, resolved with today's corpus count.
+- **#58:** law-change alerts. Gates on this PC: 584 tests passed, 0 axe violations with alerts on and off; prompt hashes did
+  not move. I fixed one fault first: after a corpus rebuild and a re-check, the banner still said our copy was not updated.
+- **Alerts are still off** (`alerts.enabled: false`). To turn them on, set `AIN_ALERTS=1` on Railway. That is your decision.
+- **eos-projection:** no PR or branch on GitHub yet.
+- **Not touched, as you did not name them:** #57 (scratched counter) and #48 (live eval snapshot).
+- Both merged PRs go out with the next deploy, after the housemaid sample is warm.
