@@ -18,6 +18,7 @@ Set 2026-12-11. It overrides "Suggested order" and the "Must-do line" below.
   - **Why they miss:** that review was cached on Regal's backup before spec 34.3, gpt-oss-20b. gpt-oss-20b is not added
     to `replay_only`, because it was a backup answer.
   - **Cost:** Regal asks Flint first, so about 1 OpenRouter request. The ruling runs on Groq.
+  - **Done (checked 2026-12-18):** `rmg_epz` has 0 misses. Regal's review is a labelled Groq backup (gpt-oss-120b).
 
 ## How to run this with Claude Code
 1. Save this file as `docs/specs/2026-12-01-33-quantity-round.md`, add this row to `docs/specs/README.md`, commit on
@@ -841,8 +842,8 @@ One sample per night, after `smoke_live` shows enough quota. Fill in the dates w
 
 | Night | After step | Warm | Notes |
 |---|---|---|---|
-| 1 | 1.1 | `migrant_sa` | with its comparison |
-| 2 | 1.1 | `migrant_sa_policy` | |
+| 1 | 1.1 | `migrant_sa` | with its comparison. **Done 2026-12-18** (started 12-12, 12-17): 86 of 86 calls replay (ledger=1, dense=0); 14 labelled backups (Sunny 10, Regal 4) |
+| 2 | 1.1 | `migrant_sa_policy` | **Done 2026-12-18:** 141 of 141 calls replay; 28 labelled backups (Sunny 23, Regal 5). OpenRouter 50 → 44 for both |
 | 3 | 1.2 | `migrant_sa_domestic` | new sample + comparison |
 | 4 | 2.1 | `migrant_mv` | new sample |
 | 5 | 2.2 | `migrant_jo` | new sample |
