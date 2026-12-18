@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 import asyncio
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 
 import yaml
@@ -47,12 +47,18 @@ class Rule:
     anchors: list[dict] = field(default_factory=list)
     anchors_by_pack: dict[str, list[dict]] = field(default_factory=dict)
     pack_anchors: dict[str, list[dict]] = field(default_factory=dict)  # routed pack (a destination country, standards) -> extra anchors
+    pack_texts: dict[str, dict] = field(default_factory=dict)  # routed pack -> wording that replaces the rule's own fields
     flag: str | None = None  # a config.yaml flag the rule needs; while it is off the rule is not in any prompt either
 
     def active(self, packs: set[str]) -> bool:
         if self.flag and not RULE_FLAGS[self.flag]():
             return False
         return bool(set(self.packs) & packs) and not set(self.exclude_packs) & packs
+
+    def worded_for(self, packs: set[str]) -> "Rule":
+        """The rule with a routed pack's own wording (a law whose cap covers only some deductions); itself otherwise."""
+        texts = {k: v for pack, group in self.pack_texts.items() if pack in packs for k, v in group.items()}
+        return replace(self, **texts) if texts else self
 
     def anchors_for(self, packs: set[str]) -> list[dict]:
         base = self.anchors
@@ -111,6 +117,12 @@ def _below_min(facts: DocFacts, wage: WageCalc | None) -> str | None:
 
 
 def _over_cap(facts: DocFacts, wage: WageCalc | None) -> str | None:
+    if wage and wage.over_cap and wage.capped_deductions is not None:
+        kinds = ", ".join(k.en for k in wage.capped_kinds)
+        return (
+            f"Monthly deductions for {kinds} total {wage.currency} {wage.capped_deductions:,.0f} ({wage.capped_pct}% of the salary); "
+            f"the legal cap on them is {wage.deduction_cap_pct:.0f}%. With every deduction the worker keeps {wage.currency} {wage.net:,.0f}."
+        )
     if wage and wage.over_cap:
         return (
             f"Monthly deductions total {wage.currency} {wage.monthly_deductions:,.0f} ({wage.pct_deducted}% of the salary); "
@@ -201,6 +213,7 @@ def _risk_from_rule(
     rule: Rule, n: int, finding: str, clause_ids: list[str], packs: set[str], wage: WageCalc | None = None
 ) -> tuple[Risk, list[Claim]]:
     rid = f"R{n}"
+    rule = rule.worded_for(packs)
     vals = _placeholders(packs, wage)
     claims = [
         Claim(id=f"{rid}.{i + 1}", risk_id=rid, proposition=a["proposition"], citation_id=a["citation_id"], quote=a.get("quote"), origin="playbook")

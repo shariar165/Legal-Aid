@@ -299,6 +299,10 @@ class WageCalc(BaseModel):
     deduction_cap_pct: float | None = None
     over_cap: bool = False
     cap_citation: str | None = None
+    # set only where the law caps the kinds of deduction it lists, not the total (the Maldives, s.55(b)(2))
+    capped_deductions: float | None = None
+    capped_pct: float | None = None
+    capped_kinds: list[L10n] = Field(default_factory=list)
 
 
 # ---------------------------------------------------------------- four ledgers (told · paper · paid · law)

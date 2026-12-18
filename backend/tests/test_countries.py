@@ -85,6 +85,9 @@ def _figure_problems(code: str, pack: str, figures: dict, corpus, prefix: str) -
                 out.append(f"{code} {name}.{key}: quote is not verbatim in {fig['citation_id']}")
             elif not states_number(_norm(quote), fig[key], pct=key == "pct"):
                 out.append(f"{code} {name}.{key}: the quote does not state {fig[key]}")
+        for kind in fig.get("covers") or []:  # a cap limited to the kinds of deduction its section lists
+            if _norm(kind["quote"]) not in _norm(sec.text):
+                out.append(f"{code} {name}.covers {kind['what']['en']}: quote is not verbatim in {fig['citation_id']}")
     return out
 
 
@@ -123,6 +126,7 @@ def _country(code):
         ("SA", lambda c: {"deduction_cap": {**c.deduction_cap, "pct": 25}}, "does not state 25"),
         ("KW", lambda c: {"deduction_cap": {**c.deduction_cap, "pct": 50}}, "does not state 50"),
         ("MY", lambda c: {"min_wage": {**c.min_wage, "amount": 1800}}, "does not state 1800"),
+        ("MV", lambda c: {"deduction_cap": {**c.deduction_cap, "covers": [{"what": {"en": "fees"}, "quote": "recruitment fees"}]}}, "covers fees: quote is not verbatim"),
         ("MY", lambda c: {"hours_limit": {**c.hours_limit, "day": 10}}, "hours_limit.day: the quote does not state 10"),
         ("MY", lambda c: {"hours_limit": {**c.hours_limit, "quote": c.hours_limit["quote"]["day"]}}, "hours_limit.day: no quote"),
     ],

@@ -628,6 +628,10 @@ and `migrant_sa_policy` (and the eval-only long MSA), nothing else.
 - **Gate 3:** 10 states at 390, 820 and 1440 px, light and dark, 0 axe violations (`docs/design/audit/country-mv.md`).
   Reading the screens found one misleading line from spec 32: "text as of <date>" gave the day we fetched a law, not the
   day its text stops. It now reads "text fetched <date>".
+- **Cap scope (2026-12-18, owner's decision, branch `mv-cap-scope`):** only the deductions s.55(b)(2) names count towards
+  the one-third cap. `deduction_cap.covers` in the registry holds each kind with its verbatim quote and the words that find it.
+  With no such deduction there is no cap finding. On the sample: lodging 1,400 + food 800 = 36.7%, not 51.7%. Food counts as
+  goods ("merchandise sold to an employee"), which is our reading. Kuwait, Oman and the others still count the total.
 
 ### 2.2 Jordan [PROMPT] M · `country-jo` · Q3 · night
 **Sources:**

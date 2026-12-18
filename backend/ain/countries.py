@@ -100,6 +100,12 @@ def figure(c: Country, name: str, packs: set[str]) -> dict | None:
     return getattr(c, name)
 
 
+def capped_kinds(cap: dict, label: str) -> list[dict]:
+    """The kinds of deduction a cap covers that this label names. Only a cap limited to listed kinds has `covers`
+    (the Maldives, s.55(b)(2)); the others cap the total."""
+    return [k for k in cap.get("covers") or [] if re.search(k["match"], _nfc(label), re.I)]
+
+
 def routed_country(packs: set[str]) -> Country | None:
     """The destination whose labour law (general or domestic) the route applies."""
     return next((c for c in load_countries() if packs_of(c) & packs), None)
