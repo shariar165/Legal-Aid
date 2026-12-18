@@ -29,6 +29,10 @@
       proposition: ILO Convention 29 Art. 2 defines forced or compulsory labour as all work or service exacted from a person under the menace of any penalty and for which the person has not offered himself voluntarily.
       quote: all work or service which is exacted from any person under the menace of any penalty and for which the said person has not offered himself voluntarily
   pack_anchors:
+    sa_domestic:
+      - citation_id: SA-DOMESTIC-2024-a15
+        proposition: Under the Saudi Regulation for Domestic Workers Art. 15(2), the domestic employer must not withhold the domestic worker's passport or any personal documents, papers or belongings.
+        quote: Not to withhold the domestic worker’s passport or any of his/her personal documents, papers, or belongings
     ae_labour:
       - citation_id: AE-LABOUR-2021-a13
         proposition: Under UAE Federal Decree-Law 33/2021 Art. 13(2), the employer must not withhold the worker's official documents or force the worker to leave the State at the end of the employment relationship.
@@ -87,6 +91,10 @@
       - citation_id: SA-LABOR-2005-a40
         proposition: Under the Saudi Labor Law Art. 40, the employer bears the costs of recruiting the foreign worker, the residence permit (iqama) and work permit fees and their renewals, and the worker's return ticket home after the relationship ends.
         quote: The employer shall bear the costs of recruiting the foreign worker, the residence and work permit fees and their renewals
+    sa_domestic:
+      - citation_id: SA-DOMESTIC-2024-a15
+        proposition: Under the Saudi Regulation for Domestic Workers Art. 15(1), the domestic employer must cover the costs of recruiting the domestic worker, the residence and work permit fees and their renewal, and any fee the worker needs to practise the profession lawfully.
+        quote: To cover the costs of recruiting the domestic worker, fees for changing professions, fees for transferring the domestic worker’s services to the employer, residence permit fees, work permit fees and their renewal
     ae_labour:
       - citation_id: AE-LABOUR-2021-a6
         proposition: Under UAE Federal Decree-Law 33/2021 Art. 6(4), the employer is prohibited from charging the worker the fees and costs of recruitment and employment, or collecting them from the worker, directly or indirectly.
@@ -144,7 +152,7 @@
 - id: PB-DEDUCTION-CAP
   category: wage_deduction
   severity: high
-  packs: [my_employment, sa_labour, ae_labour, qa_labour, om_labour, kw_labour, sg_labour]
+  packs: [my_employment, sa_labour, sa_domestic, ae_labour, qa_labour, om_labour, kw_labour, sg_labour]
   title: {en: "Monthly deductions exceed the {cap}% legal cap", bn: "মাসিক কর্তন আইনের {cap}% সীমা ছাড়িয়ে যায়"}
   trigger:
     fact: deduction_over_cap
@@ -158,6 +166,10 @@
       - citation_id: SA-LABOR-2005-a93
         proposition: Under the Saudi Labor Law Art. 93, the total deducted from the worker's wage may in all circumstances not exceed half of the wage due, unless the Labor Court allows more in the cases the article sets.
         quote: In all circumstances, the total amount deducted shall not exceed half of the worker's due wage
+    sa_domestic:
+      - citation_id: SA-DOMESTIC-2024-a20
+        proposition: Under the Saudi Regulation for Domestic Workers Art. 20, deductions from a domestic worker's wage are allowed only for damage the worker caused, an advance from the employer, or a court or administrative order, and must not exceed one-quarter of the wage.
+        quote: Deductions from the domestic worker’s wage are not permitted, except in the following cases, and must not exceed one-quarter of the wage
     ae_labour:
       - citation_id: AE-LABOUR-2021-a25
         proposition: Under UAE Federal Decree-Law 33/2021 Art. 25(2), where there are several reasons for deduction or withholding, the total deducted or withheld may in all cases not exceed 50% of the wage.
@@ -187,7 +199,7 @@
   category: labour_standard
   severity: high
   # only the countries with an `hours_limit` in ain/countries.yaml (the figures a test checks against the section)
-  packs: [my_employment, sa_labour]
+  packs: [my_employment, sa_labour, sa_domestic]
   flag: ledger.enabled  # the hours row's law cell (ledger.RULE_FOR); off: in no prompt, so cache keys stay as they were
   title: {en: "Normal working hours exceed {country_of} legal limit", bn: "স্বাভাবিক কাজের সময় {country_of} আইনের সীমা ছাড়িয়ে যায়"}
   trigger:
@@ -202,10 +214,34 @@
       - citation_id: SA-LABOR-2005-a98
         proposition: Under the Saudi Labor Law Art. 98, a worker shall not be employed for more than eight actual working hours a day under the daily standard, or more than forty-eight hours a week under the weekly standard.
         quote: A worker shall not be employed for more than eight actual working hours per day if the employer adopts the daily standard, or more than forty-eight hours per week if the employer adopts the weekly standard
+    sa_domestic:
+      - citation_id: SA-DOMESTIC-2024-a10
+        proposition: Under the Saudi Regulation for Domestic Workers Art. 10, a domestic worker may not be employed for more than ten effective working hours a day, with a break of at least half an hour after five hours and at least eight hours of continuous daily rest.
+        quote: The domestic worker may not be employed for more than ten effective working hours in a single day
   why_non_obvious: Long days written as the "normal working hours" look agreed when the worker signs; the Act limits what a contract of service may require, so the hours beyond it are overtime, not the normal day.
   citizen_line: {bn: "চুক্তিতে লেখা স্বাভাবিক কাজের সময় {country_of} আইনের সীমার চেয়ে বেশি।", en: "The normal working hours in the contract are longer than {country_of} law allows."}
   action: {bn: "স্বাভাবিক কাজের সময় আইনের সীমার মধ্যে লিখে দিতে বলুন; বাড়তি সময় ওভারটাইম হিসেবে, মজুরিসহ লিখতে বলুন।", en: "Ask for normal hours within the legal limit in writing, with any extra time written as paid overtime."}
   mitigation: "The Worker's normal hours of work shall not exceed the limits set by the labour law of {country}. Any work beyond the normal hours is overtime, recorded and paid at the overtime rate that law prescribes."
+
+- id: PB-WEEKLY-REST
+  category: labour_standard
+  severity: high
+  # domestic contracts only (spec 33 step 1.2): the Saudi Regulation gives a paid weekly rest day; the trigger reads the
+  # clause text, not a paper fact
+  packs: [sa_domestic]
+  title: {en: "No weekly day off", bn: "সাপ্তাহিক ছুটির দিন নেই"}
+  trigger:
+    regex: ['\bno (weekly )?(day off|days off|rest day|holiday)', 'without (a |any )?(weekly )?(day off|rest day)', 'seven days a week', '(day off|rest day|weekly rest)[^.]{0,40}(not|no longer) (be )?(given|granted|allowed|entitled)', 'সাপ্তাহিক ছুটি[^।.]{0,20}(নেই|থাকবে না|পাবে না)']
+  question: Does the contract deny the worker a full paid day of weekly rest, or require work every day of the week?
+  pack_anchors:
+    sa_domestic:
+      - citation_id: SA-DOMESTIC-2024-a11
+        proposition: Under the Saudi Regulation for Domestic Workers Art. 11, a domestic worker is entitled to one day of weekly rest with full pay, of at least twenty-four consecutive hours, and work on that day earns a substitute rest day or compensation.
+        quote: The domestic worker shall be entitled to one day of weekly rest with full pay, which shall not be less than twenty-four consecutive hours.
+  why_non_obvious: Living in the employer's home makes "always available" look like part of the job; the Regulation makes the weekly day off a paid right the contract cannot remove.
+  citizen_line: {bn: "চুক্তিতে সপ্তাহে একদিনও ছুটি নেই। আইনে সপ্তাহে একদিন বেতনসহ ছুটি আপনার অধিকার।", en: "The contract gives you no day off in the week. The law gives you one paid day off every week."}
+  action: {bn: "সপ্তাহের কোন দিন ছুটি, তা চুক্তিতে লিখে নিন।", en: "Ask for your weekly day off to be written into the contract."}
+  mitigation: "The Worker is entitled to one day of weekly rest with full pay of not less than twenty-four consecutive hours, on a day stated in this Contract. Work on that day is compensated by a substitute rest day or pay, as agreed."
 
 - id: PB-CLAIM-WAIVER
   category: access_to_justice
@@ -233,7 +269,7 @@
   severity: high
   # Only destinations whose labour law puts the trip home on the employer. Elsewhere Adversarial Counsel
   # still raises the gap against OEMA 2013 s.22 (the contract must state the cost of return).
-  packs: [sa_labour, ae_labour, qa_labour, om_labour, kw_labour]
+  packs: [sa_labour, sa_domestic, ae_labour, qa_labour, om_labour, kw_labour]
   title: {en: "The worker, not the employer, would pay for the trip home", bn: "দেশে ফেরার খরচ মালিক নয়, কর্মীকে দিতে হবে"}
   trigger:
     regex: ['(worker|employee|labou?rer).{0,60}(shall|will|must) (bear|pay).{0,60}(return|homeward|repatriation).{0,30}(ticket|air ?fare|passage|travel|journey)', '(return|homeward|repatriation).{0,30}(ticket|air ?fare|passage|travel|journey).{0,60}(borne|paid) by the (worker|employee)']
@@ -247,6 +283,10 @@
       - citation_id: SA-LABOR-2005-a40
         proposition: Under the Saudi Labor Law Art. 40, the employer bears the cost of the worker's return ticket to their home country after the relationship ends; the worker pays only if unfit for work or returning without a legitimate reason.
         quote: the cost of the worker’s return ticket to their home country after the termination of the relationship between the two parties
+    sa_domestic:
+      - citation_id: SA-DOMESTIC-2024-a12
+        proposition: Under the Saudi Regulation for Domestic Workers Art. 12(2), after two years of work the domestic worker is entitled to a round-trip ticket home for leave, or a one-way ticket home if the travel is final.
+        quote: if the travel is final, he/she shall be entitled to a one-way ticket to his/her home country or place of residence
     ae_labour:
       - citation_id: AE-LABOUR-2021-a13
         proposition: Under UAE Federal Decree-Law 33/2021 Art. 13(12), the employer bears the worker's repatriation expenses to the place of recruitment or another agreed place, unless the worker has joined another employer or the contract ended for a reason attributable to the worker.
@@ -278,7 +318,7 @@
   # Destinations whose own labour law puts the trip home on the employer have PB-RETURN-TICKET; everywhere else the
   # Bangladesh Act still requires the contract to say what the return costs and who bears it.
   packs: [bd_migration]
-  exclude_packs: [sa_labour, ae_labour, qa_labour, om_labour, kw_labour]
+  exclude_packs: [sa_labour, sa_domestic, ae_labour, qa_labour, om_labour, kw_labour]
   title: {en: "The contract does not give the worker a paid trip home", bn: "চুক্তিতে দেশে ফেরার খরচ মালিক দেবে, এমন কথা নেই"}
   trigger:
     regex: ['(worker|employee|labou?rer).{0,60}(shall|will|must) (bear|pay).{0,60}(return|homeward|repatriation).{0,30}(ticket|air ?fare|passage|travel|journey)', '(return|homeward|repatriation).{0,30}(ticket|air ?fare|passage|travel|journey).{0,60}(borne|paid) by the (worker|employee)']
@@ -340,6 +380,11 @@
     - citation_id: BD-OEMA-2013-s29
       proposition: Under OEMA 2013 s.29(1), a migrant worker has the right to the necessary assistance of the Bangladesh mission or embassy abroad.
       quote: বিদেশে অবস্থিত বাংলাদেশ মিশন বা দূতাবাসের নিকট হইতে প্রয়োজনীয় সহায়তা পাইবার অধিকার থাকিবে
+  pack_anchors:
+    sa_domestic:
+      - citation_id: SA-DOMESTIC-2024-a32
+        proposition: Under the Saudi Regulation for Domestic Workers Art. 32, the Ministry of Human Resources has jurisdiction to receive a domestic worker's complaints, settle them amicably and detect violations by either party.
+        quote: the Ministry shall have jurisdiction to receive complaints, settle them amicably, and detect violations
   why_non_obvious: Each clause looks ordinary alone, a complaint procedure and a choice of law, but together they close every door, in Bangladesh and abroad.
   citizen_line: {en: "The contract tries to leave you with no place to complain. You can still go to BMET, the embassy or a court.", bn: "চুক্তিটি আপনার অভিযোগ করার সব পথ বন্ধ করতে চায়। তবুও আপনি BMET, দূতাবাস বা আদালতে যেতে পারবেন।"}
   action: {en: "Ask for a clause naming where you can complain, and keep the BMET and embassy contacts.", bn: "কোথায় অভিযোগ করবেন, তা চুক্তিতে লিখে নিন, আর BMET ও দূতাবাসের যোগাযোগ রাখুন।"}
@@ -348,7 +393,7 @@
 - id: PB-END-OF-SERVICE
   category: wage
   severity: high
-  packs: [sa_labour, ae_labour, qa_labour, kw_labour, bh_labour]
+  packs: [sa_labour, sa_domestic, ae_labour, qa_labour, kw_labour, bh_labour]
   title: {en: "Contract takes away the end-of-service gratuity", bn: "চাকরি শেষের গ্র্যাচুইটি বাদ দেওয়া হয়েছে"}
   trigger:
     regex: ['(\bno|not (be )?entitled to( any)?|waives?( any| all| the)?( right to)?( any)?)\s+(end[- ]of[- ]service|gratuity|leaving indemnity|service (award|benefit))', '(end[- ]of[- ]service|gratuity|leaving indemnity).{0,60}(shall not be (payable|paid)|is not payable|is waived|forfeit)']
@@ -358,6 +403,13 @@
       - citation_id: SA-LABOR-2005-a84
         proposition: Under the Saudi Labor Law Art. 84, when the employment relationship ends the employer must pay the worker an end-of-service award of half a month's wage for each of the first five years of service and one month's wage for each later year.
         quote: the employer shall pay the worker an end-of-service indemnity calculated on the basis of half a month's wage for each year of the first five years of service, and one month's wage for each subsequent year
+    sa_domestic:
+      - citation_id: SA-DOMESTIC-2024-a22
+        proposition: Under the Saudi Regulation for Domestic Workers Art. 22, when the contract expires the domestic worker is entitled to an end-of-service award of one month's wage for every four consecutive years of service, paid in full on the last wage.
+        quote: equivalent to one month's wage for every four consecutive years of service with the domestic employer
+      - citation_id: SA-DOMESTIC-2024-a3
+        proposition: Under the Saudi Regulation for Domestic Workers Art. 3, any condition, settlement or waiver that contradicts the Regulation while the contract is in force is null and void, unless it is more favourable to the domestic worker.
+        quote: Any condition, settlement, or waiver that contradicts the provisions of this Regulation during the validity of the domestic employment contract shall be deemed null and void
     ae_labour:
       - citation_id: AE-LABOUR-2021-a51
         proposition: Under UAE Federal Decree-Law 33/2021 Art. 51(2), a full-time foreign worker with a year or more of continuous service is entitled to end-of-service benefits of 21 days' basic wage for each of the first five years and 30 days' basic wage for each further year.

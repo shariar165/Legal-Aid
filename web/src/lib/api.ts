@@ -399,6 +399,8 @@ export interface Destination {
   supported: boolean;
   /** label of the country's law pack */
   law: string | null;
+  /** a domestic-work contract: the law that governs it instead of the general labour law (spec 33 step 1.2) */
+  regime?: L10n | null;
   /** where the worker can get help in that country */
   help: L10n | null;
 }
@@ -567,7 +569,8 @@ export interface AnalysisResult {
   /** absent on results saved before destination countries existed */
   destination?: Destination | null;
   /** scope_note: set when the document is outside Jukti's niche (no employment or migration terms) */
-  route: { packs: PackDecision[]; excluded: PackDecision[]; scope_note?: L10n | null };
+  /** regime_note: a domestic-work contract's governing law (or that we lack it), with the authority's explainer link */
+  route: { packs: PackDecision[]; excluded: PackDecision[]; scope_note?: L10n | null; regime_note?: L10n | null; regime_link?: string | null };
   risks: Risk[];
   ledger: Verification[];
   wage: WageCalc | null;

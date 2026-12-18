@@ -541,6 +541,26 @@ and `migrant_sa_policy` (and the eval-only long MSA), nothing else.
 - The comparison shows the plain chatbot's Labor Law citations as wrong regime.
 - The six existing samples' hashes are unchanged. Night warm: calendar night 3.
 
+**Result (2026-12-18, branch `domestic-switch`).**
+- **Source:** HRSD's English PDF, downloaded 2026-12-13. The spec's `prod.hrsd.gov.sa` host does not resolve;
+  `www.hrsd.gov.sa` serves the same path. The PDF states no decision number or date, so the act name carries none and the
+  note says so. 23 articles in pack `sa_domestic`; the corpus goes from 1,188 to 1,211 sections.
+- **Route:** the housemaid sample routes `sa_domestic` and switches `sa_labour` off with Art. 7's quote. A Labor Law citation
+  fails Gate 1 by itself. A country without a domestic law in the corpus keeps its pack and shows the note.
+- **Rules:** anchors on PB-PASSPORT, PB-RECRUIT-FEE, PB-DEDUCTION-CAP (a quarter, Art. 20), PB-HOURS (ten hours, Art. 10),
+  PB-RETURN-TICKET, PB-END-OF-SERVICE and PB-NO-FORUM, and a new PB-WEEKLY-REST for this pack only (a clause regex, no new
+  fact). PB-RETURN-COST steps aside for `sa_domestic`, as it does for `sa_labour`.
+- **BM25 pin:** 145 tokens appended at their value on main before the pack came in; no existing entry changed.
+- **Gate 1:** 557 passed. **Gate 2** (fake): the other five gold documents are as on main; the new one has 100% recall, 91%
+  precision, 100% citation validity, with the ledger off and on 3 and 2 off-playbook risks.
+- **Prompt hashes and replay check:** the six existing samples are unchanged, ledger off and on. Only `migrant_sa_domestic`
+  is new: it needs night 3's warm.
+- **Gate 3:** 8 states at 390, 820 and 1440 px, light and dark (`docs/design/audit/domestic-switch.md`). The one axe
+  violation (Case Desk "Non-obvious" note, light theme) is on main too. Reading the screens found two false lines, now
+  fixed: Counsel's sample table and Citizen's country card both named the Labor Law for the housemaid.
+- **Not shown in fake mode:** the plain chatbot's Labor Law citations as wrong regime. The offline chatbot answer is a fixed
+  list without Saudi law; the live warm will show what it really cites.
+
 ## Phase 2 — more destinations
 
 ### 2.1 Maldives [PROMPT] M · `country-mv` · Q3 · night

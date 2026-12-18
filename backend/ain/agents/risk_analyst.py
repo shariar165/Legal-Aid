@@ -121,8 +121,8 @@ def _over_cap(facts: DocFacts, wage: WageCalc | None) -> str | None:
 
 def hours_limit(packs: set[str]) -> dict | None:
     """The routed destination's limit on the hours a contract may require ({day, week, citation_id}), if we have one."""
-    country = next((c for c in countries.load_countries() if c.pack in packs and c.hours_limit), None)
-    return country.hours_limit if country else None
+    country = countries.routed_country(packs)
+    return countries.figure(country, "hours_limit", packs) if country else None
 
 
 def _hours_over(facts: DocFacts, wage: WageCalc | None, packs: set[str]) -> str | None:
@@ -133,7 +133,7 @@ def _hours_over(facts: DocFacts, wage: WageCalc | None, packs: set[str]) -> str 
     over = []
     if facts.hours_per_day is not None and facts.hours_per_day > limit["day"]:
         over.append(f"{facts.hours_per_day} hours a day (the limit is {limit['day']})")
-    if facts.hours_per_week is not None and facts.hours_per_week > limit["week"]:
+    if facts.hours_per_week is not None and limit.get("week") and facts.hours_per_week > limit["week"]:
         over.append(f"{facts.hours_per_week} hours a week (the limit is {limit['week']})")
     return f"The contract sets normal working hours of {' and '.join(over)}." if over else None
 
@@ -174,16 +174,18 @@ class _Blanks(dict):
 
 def _placeholders(packs: set[str], wage: WageCalc | None) -> dict[str, _Blanks]:
     """Values for {country}, {country_of}, {currency}, {min_wage} and {cap} in rule texts, per language."""
-    country = next((c for c in countries.load_countries() if c.pack in packs), None)
+    country = countries.routed_country(packs)
+    min_wage = countries.figure(country, "min_wage", packs) if country else None
+    deduction_cap = countries.figure(country, "deduction_cap", packs) if country else None
     out = {}
     for lang in ("en", "bn"):
         vals = _Blanks()
         if country:
             vals.update(country=country.name[lang], country_of=country.of[lang], currency=country.currency)
-            if country.min_wage:
-                vals["min_wage"] = f"{country.min_wage['amount']:,}"
-            if country.deduction_cap:
-                cap = f"{country.deduction_cap['pct']}"
+            if min_wage:
+                vals["min_wage"] = f"{min_wage['amount']:,}"
+            if deduction_cap:
+                cap = f"{deduction_cap['pct']}"
                 vals["cap"] = cap.translate(EN_TO_BN_DIGITS) if lang == "bn" else cap
         if wage and wage.currency:
             vals["currency"] = wage.currency

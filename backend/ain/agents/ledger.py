@@ -299,7 +299,11 @@ def _linked_risk(term: str, risks: list[Risk], clause_id: str | None) -> Risk | 
 
 def _hours_limit(facts: DocFacts) -> dict | None:
     country = countries.by_name(facts.destination_country)
-    return country.hours_limit if country else None
+    if country is None:
+        return None
+    if countries.switches_to_domestic(country, facts.is_domestic):  # the domestic-worker law's limit, as routed
+        return (country.domestic or {}).get("hours_limit")
+    return country.hours_limit
 
 
 def _against_law(term: str, paper: LedgerCell, wage: WageCalc | None, facts: DocFacts) -> L10n:
@@ -320,7 +324,7 @@ def _against_law(term: str, paper: LedgerCell, wage: WageCalc | None, facts: Doc
         if paper.amount is not None and paper.amount > limit["day"]:
             return L10n(en=f"The contract sets {paper.value.en}; the cited law limits a day to {limit['day']} hours.",
                         bn=f"চুক্তিতে {paper.value.bn} কাজ, অথচ উল্লেখিত আইনে দিনে সর্বোচ্চ {_bn(limit['day'])} ঘণ্টা।")
-        if facts.hours_per_week is not None and facts.hours_per_week > limit["week"]:
+        if facts.hours_per_week is not None and limit.get("week") and facts.hours_per_week > limit["week"]:
             w = facts.hours_per_week
             return L10n(en=f"The contract sets {w} hours a week; the cited law limits a week to {limit['week']} hours.",
                         bn=f"চুক্তিতে সপ্তাহে {_bn(w)} ঘণ্টা কাজ, অথচ উল্লেখিত আইনে সপ্তাহে সর্বোচ্চ {_bn(limit['week'])} ঘণ্টা।")

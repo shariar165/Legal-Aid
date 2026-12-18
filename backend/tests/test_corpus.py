@@ -135,6 +135,50 @@ def test_the_saudi_labor_law_is_todays_text(corpus):
     assert short_label(corpus.get("SA-LABOR-2005-a93")).en == "Saudi Labor Law (as amended 2025) · Art. 93"
 
 
+def test_the_saudi_domestic_workers_regulation_is_a_pack_of_its_own(corpus):
+    """Spec 33 step 1.2: HRSD's English PDF of the Regulation, cut article by article into pack sa_domestic."""
+    from ain.agents.verifier import gate_currency
+    from ain.naming import short_label
+
+    dw = [s for s in corpus.sections if s.act_key == "SA-DOMESTIC-2024"]
+    assert len(dw) >= 20
+    for s in dw:
+        assert s.packs == ["sa_domestic"] and s.status == "in_force", s.citation_id
+        assert s.text.startswith(f"Article {s.section}:") and "Article" not in s.text[12:], s.citation_id  # one article each
+        assert gate_currency(s).status == "pass", s.citation_id
+    assert "does not state its decision number" in dw[0].amendment_notes[0]
+    assert short_label(corpus.get("SA-DOMESTIC-2024-a20")).en == "Saudi Domestic Workers Regulation (2024) · Art. 20"
+    assert short_label(corpus.get("SA-DOMESTIC-2024-a20")).bn == "সৌদি গৃহকর্মী প্রবিধান (২০২৪) · অনুচ্ছেদ ২০"
+
+
+def test_the_pin_holds_every_token_of_the_packs_before_the_domestic_one(corpus):
+    """Spec 33 step 1.2: the pin was appended (missing tokens only, at their value on main) before sa_domestic came in, so
+    only the newest pack's own tokens score with fitted statistics; the statistics of every older pack cannot move."""
+    import json
+
+    from ain import retrieval
+
+    pin = json.loads(retrieval.BM25_PIN.read_text(encoding="utf-8"))
+    loose = {cid for s in corpus.sections for cid in [s.citation_id]
+             if set(retrieval.tokenize(f"{s.heading} {s.heading} {s.text}")) - pin["idf"].keys()}
+    assert loose and all(cid.startswith("SA-DOMESTIC-2024-") for cid in loose)
+    assert pin["sections"] == 1163  # the 12-12 snapshot: an append changes no existing entry and no avgdl
+
+
+def test_an_append_changes_no_pinned_entry():
+    from ain import retrieval
+    from ain.models import Section
+
+    def sec(cid, text):
+        return Section(citation_id=cid, jurisdiction="ZZ", act_key="ZZ", act="t", act_en="t", year=2026, section="1", heading="h",
+                       text=text, lang="en", url="", act_url="", source="", retrieved_at="", packs=["zz"])
+
+    pin = retrieval.bm25_stats([sec("a", "wages passport"), sec("b", "wages deduction")])
+    old = dict(pin["idf"]), pin["avgdl"]
+    n = retrieval.append_bm25_pin(pin, [sec("a", "wages passport"), sec("b", "wages deduction"), sec("c", "housemaid rest day")])
+    assert n == 3 and {k: pin["idf"][k] for k in old[0]} == old[0] and pin["avgdl"] == old[1]
+
+
 def test_a_citation_the_corpus_lacks_is_named_from_its_id(corpus):
     """Spec 35 (#54): the Case Room names an invented citation the way the corpus names a real one."""
     from ain.naming import id_label, short_label

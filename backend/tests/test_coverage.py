@@ -39,7 +39,7 @@ def test_the_report_adds_up(corpus):
     registry = countries.load_countries()
     rules = coverage.country_rules()
     assert t["cells"] == len(rules) * len(registry) == t["cells_ok"] + t["cells_na"] + t["cells_missing"]
-    packs = {c.pack for c in registry}
+    packs = {p for c in registry for p in countries.packs_of(c)}  # a domestic-worker pack counts for its country
     assert t["destination_sections"] == sum(1 for s in corpus.sections if set(s.packs) & packs)
     assert sum(d["sections"] for d in rep["destinations"]) == t["destination_sections"]  # one country per section
     assert t["sections"] == len(corpus.sections) == t["bangladesh_sections"] + t["destination_sections"] + t["other_sections"]
@@ -63,7 +63,7 @@ def test_cells_read_anchors_and_gaps():
 def test_demo_documents_are_placed_by_the_country_they_name():
     rep = coverage.report()
     where = Counter(d["code"] for d in rep["destinations"] for _ in d["samples"])
-    assert where == {"MY": 2, "SA": 2}
+    assert where == {"MY": 2, "SA": 3}  # SA: the construction contract, with its policy, and the housemaid (spec 33 step 1.2)
     assert set(rep["bangladesh"]["samples"]) == {"rmg_epz", "control"}
     assert coverage.doc_country("migrant_my_contract_photo.jpg") == "MY"  # read from the cached OCR
     assert coverage.doc_country("long_migrant_msa.txt") == "SA"  # eval-only, still counted for Saudi Arabia
