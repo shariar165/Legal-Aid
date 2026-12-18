@@ -319,6 +319,15 @@ def _days_before(text: str, pattern: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
+# Domestic work (spec 33 step 1.2): the occupation itself, never a bare "helper" ("Kitchen Helper" is a site trade) and never
+# a household employer alone. Bangla: গৃহকর্মী, গৃহপরিচারিকা, হাউজমেইড, খাদেমা.
+DOMESTIC = re.compile(
+    r"\b(?:house ?maids?|domestic (?:workers?|helpers?|servants?|work)|house(?:hold)? (?:helpers?|drivers?)|private drivers?|nann(?:y|ies))\b"
+    r"|গৃহকর্মী|গৃহপরিচারিকা|হাউজমেইড|খাদেমা",
+    re.I,
+)
+
+
 def extract_facts(text: str, clauses: list[Clause]) -> DocFacts:
     low = text.lower()
     f = DocFacts()
@@ -340,6 +349,15 @@ def extract_facts(text: str, clauses: list[Clause]) -> DocFacts:
                 f.epz_name = f"{z.group(1).title()} EPZ"
             elif re.search(r"\bDEPZ\b", text):
                 f.epz_name = "Dhaka EPZ"
+            break
+
+    for m in DOMESTIC.finditer(text):
+        before = low[max(0, m.start() - 25) : m.start()]
+        if not re.search(r"\bnot (?:a |an |as )?|\bno |outside|other than|অন্য", before):
+            f.is_domestic = True
+            hit = next((c.id for c in clauses if m.group(0) in c.text), None)
+            if hit:
+                f.fact_clauses["domestic"] = hit
             break
 
     wp = re.search(r"(?:factory|located|situated|at)\s+(?:in|at)?\s*([A-Z][\w ]+?,\s*[A-Z][\w ]+?)(?:,|\.| for)", text)

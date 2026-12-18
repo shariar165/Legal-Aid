@@ -309,6 +309,20 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
           </section>
         )}
 
+        {result.route.regime_note && (
+          /* a domestic-work contract: the law that governs it instead of the general labour law (spec 33 step 1.2) */
+          <section className={styles.countryCard} data-supported={result.route.excluded.length > 0}>
+            <p className={styles.countryLine}>{result.route.regime_note[lang]}</p>
+            {result.route.regime_link && (
+              <p className={styles.countryLine}>
+                <a className={styles.countryLink} href={result.route.regime_link} target="_blank" rel="noreferrer">
+                  {T.regimeExplainer[lang]}
+                </a>
+              </p>
+            )}
+          </section>
+        )}
+
         {rest.map((card) => {
           // the step comes right after the dangers (and the employer-policy card), before deadlines
           const stepHere = card === rest.findLast((c) => c.kind === "danger" || c.kind === "policy");

@@ -1186,6 +1186,13 @@ a.citName {
   color: var(--ink-2);
 }
 
+/* a link alone on its line: a full tap target */
+.countryLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 /* ---------- employer's own policy ---------- */
 
 .policyBtn {

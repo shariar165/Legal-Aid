@@ -23,6 +23,19 @@
   min_wage: null
   deduction_cap: {pct: 50, citation_id: SA-LABOR-2005-a93, quote: "In all circumstances, the total amount deducted shall not exceed half of the worker's due wage"}
   hours_limit: {day: 8, week: 48, citation_id: SA-LABOR-2005-a98, quote: {day: "more than eight actual working hours per day", week: "more than forty-eight hours per week"}}  # Art. 98, daily or weekly standard; PB-HOURS
+  # spec 33 step 1.2: the Labor Law excludes domestic workers (Art. 7(1)(C)); their own Regulation is pack sa_domestic.
+  # Its figures replace the general law's when that pack is routed (countries.figure); it sets no minimum wage.
+  domestic:
+    general_law: excluded
+    exclusion: {citation_id: SA-LABOR-2005-a7, quote: "Domestic workers and those considered as such"}
+    pack: sa_domestic
+    label: {en: Saudi Domestic Workers Regulation (2024), bn: সৌদি গৃহকর্মী প্রবিধান (২০২৪)}
+    note:
+      en: "This is a domestic-work contract. Saudi Labor Law Art. 7 does not cover domestic workers, so it is checked against the Regulation for Domestic Workers instead."
+      bn: "এটি গৃহকর্মের চুক্তি। সৌদি শ্রম আইনের অনুচ্ছেদ ৭ গৃহকর্মীদের ওপর প্রযোজ্য নয়, তাই চুক্তিটি গৃহকর্মী প্রবিধান অনুযায়ী যাচাই করা হয়েছে।"
+    explainer: {url: "https://www.hrsd.gov.sa/bn/knowledge-centre/articles/64955", checked: 2026-12-13}  # HRSD's own Bangla page on domestic workers' rights
+    deduction_cap: {pct: 25, citation_id: SA-DOMESTIC-2024-a20, quote: "must not exceed one-quarter of the wage"}
+    hours_limit: {day: 10, week: null, citation_id: SA-DOMESTIC-2024-a10, quote: {day: "more than ten effective working hours in a single day"}}  # Art. 10(1); no weekly limit
   help: {en: "Labour Wing, Bangladesh Embassy in Riyadh / Consulate General in Jeddah", bn: "শ্রম উইং, বাংলাদেশ দূতাবাস রিয়াদ / কনস্যুলেট জেনারেল জেদ্দা"}
 
 - code: AE

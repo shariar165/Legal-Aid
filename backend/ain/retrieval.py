@@ -209,8 +209,23 @@ def build_embeddings() -> None:
     print(f"embedded {len(sections)} sections ({len(todo)} encoded, {len(sections) - len(todo)} reused) -> {config.EMBEDDINGS_FILE}")
 
 
+def append_bm25_pin(pin: dict, sections: list[Section]) -> int:
+    """Add to the pin the tokens it lacks, at their IDF fitted over `sections`, and change nothing else. Run on the corpus
+    that is live (before a pack is added), it changes no score there: those tokens already score with exactly these values.
+    It freezes them, so a pack added later cannot shift them (spec 33 step 1.2)."""
+    fitted = bm25_stats(sections)["idf"]
+    new = {t: v for t, v in fitted.items() if t not in pin["idf"]}
+    pin["idf"] = dict(sorted({**pin["idf"], **new}.items()))
+    return len(new)
+
+
 if __name__ == "__main__":
-    if "--pin-bm25" in sys.argv:  # only with a planned full re-warm: it moves every sample's retrieval
+    if "--pin-bm25" in sys.argv and "--append" in sys.argv:  # no re-warm needed: prove it with the replay check (rule 9)
+        pin = read_bm25_pin()
+        n = append_bm25_pin(pin, _load_sections())
+        BM25_PIN.write_text(json.dumps(pin, ensure_ascii=False, indent=0), encoding="utf-8")
+        print(f"appended {n} tokens to the BM25 pin of {pin['sections']} sections ({len(pin['idf'])} tokens) -> {BM25_PIN}")
+    elif "--pin-bm25" in sys.argv:  # only with a planned full re-warm: it moves every sample's retrieval
         stats = bm25_stats(_load_sections())
         BM25_PIN.write_text(json.dumps(stats, ensure_ascii=False, indent=0), encoding="utf-8")
         print(f"pinned BM25 statistics of {stats['sections']} sections ({len(stats['idf'])} tokens) -> {BM25_PIN}")

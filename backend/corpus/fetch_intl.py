@@ -31,6 +31,9 @@ SOURCES = {
     "sa_labor_hrsd_p5.html": ("https://www.hrsd.gov.sa/en/node/5576001", None),  # Part Five, Art. 50-88
     "sa_labor_hrsd_p6.html": ("https://www.hrsd.gov.sa/en/node/5576008", None),  # Part Six, Art. 89-118
     "sa_labor_hrsd_p9.html": ("https://www.hrsd.gov.sa/en/node/5576027", None),  # Part Nine, Art. 149-160
+    # Regulation for Domestic Workers and Those in Similar Positions: HRSD's English PDF, September 2024 (spec 33 step 1.2).
+    # The spec's prod.hrsd.gov.sa host does not resolve; www.hrsd.gov.sa serves the same path.
+    "sa_domestic_hrsd.pdf": ("https://www.hrsd.gov.sa/sites/default/files/2024-09/Regulation%20for%20Domestic%20Workers%20and%20Those%20in%20Similar%20Positions.pdf", None),
     "ae_labour_fao.pdf": ("https://faolex.fao.org/docs/pdf/uae217212E.pdf", None),
     "qa_labour_embassy.pdf": ("https://dev.alkarama.org/sites/default/files/2016-11/QTR_LabourLaw_EN_0.pdf", None),
     "om_labour_decree.html": ("https://decree.om/2023/rd20230053/", None),

@@ -103,7 +103,7 @@ def report() -> dict:
             "name": c.name,
             "pack": c.pack,
             "law": c.label,
-            "sections": per_pack[c.pack],
+            "sections": sum(per_pack[p] for p in countries.packs_of(c)),  # with its domestic-worker law (spec 33 step 1.2)
             "amended": amended[c.pack],
             "figures": _figures(c),
             "domestic": _domestic(c),
@@ -116,7 +116,7 @@ def report() -> dict:
     home = [s for s in sections if s.jurisdiction == HOME]
     acts = Counter(s.act_key for s in home)
     names = {s.act_key: s.act_en for s in home}
-    dest_packs = {c.pack for c in registry}
+    dest_packs = {p for c in registry for p in countries.packs_of(c)}
     dest_sections = sum(1 for s in sections if set(s.packs) & dest_packs)
     statuses = Counter(cell["status"] for d in destinations for cell in d["cells"].values())
     return {

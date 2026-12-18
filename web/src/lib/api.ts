@@ -399,6 +399,8 @@ export interface Destination {
   supported: boolean;
   /** label of the country's law pack */
   law: string | null;
+  /** a domestic-work contract: the law that governs it instead of the general labour law (spec 33 step 1.2) */
+  regime?: L10n | null;
   /** where the worker can get help in that country */
   help: L10n | null;
 }
@@ -567,7 +569,8 @@ export interface AnalysisResult {
   /** absent on results saved before destination countries existed */
   destination?: Destination | null;
   /** scope_note: set when the document is outside Jukti's niche (no employment or migration terms) */
-  route: { packs: PackDecision[]; excluded: PackDecision[]; scope_note?: L10n | null };
+  /** regime_note: a domestic-work contract's governing law (or that we lack it), with the authority's explainer link */
+  route: { packs: PackDecision[]; excluded: PackDecision[]; scope_note?: L10n | null; regime_note?: L10n | null; regime_link?: string | null };
   risks: Risk[];
   ledger: Verification[];
   wage: WageCalc | null;
@@ -721,6 +724,43 @@ export interface CouncilRuling {
   votes?: CouncilVote[];
 }
 
+/** GET /api/coverage (spec 33 step 0.1): what law, rule cells and samples each destination has. Counts only. */
+export type CoverageCell =
+  | { status: "ok"; anchors: string[] }
+  | { status: "n/a"; reason: string; source?: string; checked?: string }
+  | { status: "missing"; reason?: string };
+
+export interface CoverageDestination {
+  code: string;
+  name: L10n;
+  pack: string;
+  law: string;
+  sections: number;
+  amended: number;
+  cells: Record<string, CoverageCell>;
+  samples: string[];
+  gold: string[];
+}
+
+export interface Coverage {
+  rules: { id: string; flag: string | null }[];
+  destinations: CoverageDestination[];
+  bangladesh: { sections: number; acts: { act_key: string; act: string; sections: number }[]; samples: string[]; gold: string[] };
+  other: Record<string, number>;
+  totals: {
+    sections: number;
+    bangladesh_sections: number;
+    destination_sections: number;
+    other_sections: number;
+    cells: number;
+    cells_ok: number;
+    cells_na: number;
+    cells_missing: number;
+    samples: number;
+    gold_docs: number;
+  };
+}
+
 export interface Me {
   /** guest = this device only (no signup, kept 7 days); account = signed in */
   kind: "guest" | "account" | null;
@@ -785,6 +825,7 @@ export const api = {
   metrics: () => call("/api/metrics").then((r) => json<Metrics>(r)),
   samples: () => call("/api/samples").then((r) => json<Sample[]>(r)),
   countries: () => call("/api/countries").then((r) => json<Destination[]>(r)),
+  coverage: () => call("/api/coverage").then((r) => json<Coverage>(r)),
   analyzeSample(sampleId: string) {
     const form = new FormData();
     form.append("sample_id", sampleId);

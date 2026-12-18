@@ -33,6 +33,23 @@ migrant_sa_contract.txt:
     - {keywords: [consular, embassy, mission], clauses: [C5, C9], at: "hand over his passport"}
   must_cite: [SA-LABOR-2005-a40, SA-LABOR-2005-a84, SA-LABOR-2005-a93]
   must_not_cite_prefix: [MY-]
+migrant_sa_domestic.txt:
+  # spec 33 step 1.2: a housemaid contract. Labor Law Art. 7 excludes domestic workers, so the Regulation governs it.
+  min_adversary: 2
+  expect:
+    - {rule: PB-PASSPORT}
+    - {rule: PB-RECRUIT-FEE}
+    - {rule: PB-DEDUCTION-CAP}          # SAR 400 of 1,200 is 33%: over the Regulation's quarter, under the Labor Law's half
+    - {rule: PB-WEEKLY-REST}
+    - {rule: PB-RETURN-TICKET}
+    - {rule: PB-END-OF-SERVICE}
+    - {rule: PB-CLAIM-WAIVER}
+    - {rule: PB-NO-FORUM}
+    - {keywords: [english only, english-only, read and understood], clauses: [C12], at: "পড়িয়া ও বুঝিয়া"}
+    # as in migrant_sa_contract: passport kept (C7) while she may not leave the house to complain (C10) cuts her off from help
+    - {keywords: [consular, embassy, leave the house], clauses: [C7, C10], at: "hand over her passport"}
+  must_cite: [SA-DOMESTIC-2024-a15, SA-DOMESTIC-2024-a20, SA-DOMESTIC-2024-a22]
+  must_not_cite_prefix: [SA-LABOR-, MY-]
 rmg_dhaka_epz.txt:
   min_adversary: 3
   expect:

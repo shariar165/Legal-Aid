@@ -38,6 +38,8 @@ Instructions for any coding agent (Claude Code, Cursor, Codex…) and for people
    `--against`). Fake queries are not the model's, so a fake run cannot see a live search that moved. BM25 scores
    with statistics pinned in `corpus/processed/bm25_pinned.json`, so a section added to one pack moves no other
    pack's search. Re-pin (`python -m ain.retrieval --pin-bm25`) only together with a planned re-warm of every sample.
+   An append (`--pin-bm25 --append`: missing tokens only, at their value on main, before the new pack's sections land)
+   needs no re-warm; prove it with the replay check on main.
 
 ## Commands
 ```bash

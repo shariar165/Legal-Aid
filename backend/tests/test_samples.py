@@ -64,7 +64,7 @@ def test_a_sample_act_is_in_the_corpus_and_has_a_short_label():
     # Counsel's Law column reads the label from naming.SHORT_ACT; the act key must be one the corpus holds
     acts = {sec.act_key for sec in get_corpus().sections}
     named = [s for s in api.SAMPLES if "act" in s]
-    assert [s["id"] for s in named] == ["rmg_epz"]
+    assert [s["id"] for s in named] == ["migrant_sa_domestic", "rmg_epz"]  # the two samples that prove a regime switch
     for s in named:
         assert s["act"] in acts and s["act"] in naming.SHORT_ACT, s["id"]
         assert api.sample_law(s) == dict(zip(("en", "bn"), naming.SHORT_ACT[s["act"]]))
