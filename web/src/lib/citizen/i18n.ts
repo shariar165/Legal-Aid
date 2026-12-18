@@ -200,6 +200,7 @@ export const STRINGS = {
     noDanger: { bn: "বড় কোনো বিপদ পাওয়া যায়নি", en: "No serious danger found" },
     workIn: { bn: "কাজের দেশ", en: "Country of work" },
     helpThere: { bn: "সেখানে সাহায্যের জন্য:", en: "For help there:" },
+    regimeExplainer: { bn: "সরকারি ব্যাখ্যা: গৃহকর্মীদের অধিকার (বাংলায়)", en: "Official explainer: domestic workers' rights (in Bangla)" },
     offlineMode: {
       bn: "অফলাইন ডেমো মোড: আইনের যাচাই আসল, ভাষা মডেলের উত্তর নমুনা।",
       en: "Offline demo mode: law checks are real, language-model answers are samples.",
@@ -251,7 +252,12 @@ export const STRINGS = {
 } as const;
 
 /** Which laws were checked for the country of work, or that we do not have its law yet. */
-export function countryCheckLine(dest: { name: L10n; of: L10n | null; supported: boolean }, lang: Lang): string {
+export function countryCheckLine(dest: { name: L10n; of: L10n | null; supported: boolean; regime?: L10n | null }, lang: Lang): string {
+  if (dest.regime) {
+    return lang === "bn"
+      ? `${dest.regime.bn}, বাংলাদেশের আইন ও আইএলও মান দিয়ে যাচাই করা হয়েছে।`
+      : `Checked against the ${dest.regime.en}, Bangladesh law and ILO standards.`;
+  }
   if (dest.supported && dest.of) {
     return lang === "bn"
       ? `${dest.of.bn} শ্রম আইন, বাংলাদেশের আইন ও আইএলও মান দিয়ে যাচাই করা হয়েছে।`

@@ -318,7 +318,8 @@ function SampleRow({ sc, countries, busy, run }: { sc: Scenario; countries: Dest
         {dest ? (
           <>
             {dest.name.en}
-            <span className={styles.sampleLaw}>{dest.law}</span>
+            {/* a sample that proves a regime switch names its own act, not the country's general law */}
+            <span className={styles.sampleLaw}>{p.law?.en ?? dest.law}</span>
           </>
         ) : p.country === "BD" ? (
           <>

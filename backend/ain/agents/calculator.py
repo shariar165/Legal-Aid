@@ -16,8 +16,9 @@ MINIMUM_WAGES = {
     (c.currency, c.pack): (float(c.min_wage["amount"]), c.min_wage["citation_id"]) for c in countries.load_countries() if c.min_wage
 }
 DEDUCTION_CAPS = {
-    (c.currency, c.pack): (float(c.deduction_cap["pct"]), c.deduction_cap["citation_id"]) for c in countries.load_countries() if c.deduction_cap
-}
+    (c.currency, pack): (float(cap["pct"]), cap["citation_id"])
+    for c in countries.load_countries() for pack in countries.packs_of(c) if (cap := countries.figure(c, "deduction_cap", {pack}))
+}  # a domestic-worker pack carries its own cap (Saudi: a quarter, Regulation Art. 20), not the general law's
 
 
 def compute(facts: DocFacts, route: RouteDecision, salary: float | None = None, confirmed: bool = False) -> WageCalc | None:
