@@ -422,6 +422,58 @@ def _verified_claim(ledger: list[Verification], risk: Risk | None, citation_id: 
     return rows[0] if rows else None
 
 
+def end_of_service_months(eos: dict, months: int) -> float:
+    """Months of wage the registry's quoted formula gives for `months` of service. Fractions of a year count pro rata
+    only when the article says so (its `pro_rata` quote); otherwise only whole years count."""
+    years = months / 12 if eos.get("pro_rata") else months // 12
+    total = 0.0
+    for step in eos["steps"]:
+        lo, hi = step["from_year"] - 1, step["to_year"]
+        span = max(0.0, (years if hi is None else min(years, hi)) - lo)
+        total += span * step["months_per_year"]
+    return round(total, 4)
+
+
+def _eos_arithmetic(eos: dict, months: int) -> tuple[str, str]:
+    """"½ month × 2 years" per step that applies, in English and Bangla."""
+    years = months / 12 if eos.get("pro_rata") else months // 12
+    en, bn = [], []
+    for step in eos["steps"]:
+        lo, hi = step["from_year"] - 1, step["to_year"]
+        span = max(0.0, (years if hi is None else min(years, hi)) - lo)
+        if span <= 0:
+            continue
+        k = step["months_per_year"]
+        k_en = "½ month" if k == 0.5 else f"{k:g} month" + ("s" if k != 1 else "")
+        k_bn = "আধা মাস" if k == 0.5 else f"{_bn(k)} মাস"
+        en.append(f"{k_en} × {span:g} year{'s' if span != 1 else ''}")
+        bn.append(f"{k_bn} × {_bn(round(span, 2))} বছর")
+    return " + ".join(en), " + ".join(bn)
+
+
+def _end_of_service_line(facts: DocFacts, risks: list[Risk], ledger: list[Verification], months: int | None, source: str) -> ClaimLine | None:
+    """Spec 33 step 3.3: what the contract takes away, when PB-END-OF-SERVICE's claim on the formula's own section is
+    verified, the term is known and the paper wage exists. Only countries whose formula is quoted have one."""
+    country = countries.by_name(facts.destination_country)
+    eos = country.end_of_service if country else None
+    salary = facts.salary_amount
+    if not eos or not months or not salary:
+        return None
+    risk = next((r for r in risks if r.rule_id == "PB-END-OF-SERVICE"), None)
+    v = _verified_claim(ledger, risk, eos["citation_id"])
+    award = end_of_service_months(eos, months)
+    if v is None or award <= 0:
+        return None
+    cur = facts.salary_currency or country.currency
+    en, bn = _eos_arithmetic(eos, months)
+    wage = _money(salary, cur)
+    return ClaimLine(
+        label=L10n(en=f"End-of-service award the contract takes away, {eos['when']['en']}: {en} at the wage on paper ({wage})",
+                   bn=f"চুক্তি যে চাকরি-শেষের পাওনা কেড়ে নেয়, {eos['when']['bn']}: কাগজে লেখা বেতনে ({wage}) {bn}"),
+        amount=round(award * salary, 2), currency=cur, citation_id=v.claim.citation_id, risk_id=risk.id,
+        basis="projected", months=months, source=source)
+
+
 def claim_projection(facts: DocFacts, wage: WageCalc | None, risks: list[Risk], ledger: list[Verification], promises: Promises | None) -> ClaimProjection:
     """Every line is `projected`: over the contract term at the rate on paper. `accrued` (months actually worked)
     needs payslips, so `accrued_total` stays None. `term` says where the months came from."""
@@ -444,6 +496,8 @@ def claim_projection(facts: DocFacts, wage: WageCalc | None, risks: list[Risk], 
                 label=L10n(en="Recruitment costs to be taken from wages", bn="বেতন থেকে কেটে নেওয়া হবে এমন নিয়োগ খরচ"),
                 amount=taken, currency=wage.currency, citation_id=v.claim.citation_id, risk_id=risk.id,
                 basis="projected", months=ded_months, source="deductions on paper"))
+    if wage and (eos := _end_of_service_line(facts, risks, ledger, months, source)):
+        lines.append(eos)
     return ClaimProjection(lines=lines, term=term, projected_total=round(sum(x.amount for x in lines), 2), currency=wage.currency if wage else None, label=CLAIM_LABEL)
 
 

@@ -145,7 +145,8 @@ def test_numbers_are_read_as_digits_words_or_fractions():
 
 
 def test_registry_has_room_for_domestic_and_end_of_service_blocks():
-    assert all(c.end_of_service is None for c in countries.load_countries())
+    # spec 33 step 3.3: only Saudi Arabia's formula is quoted step by step (tests/test_end_of_service.py checks it)
+    assert [c.code for c in countries.load_countries() if c.end_of_service] == ["SA"]
     # spec 33 step 1.2: only Saudi Arabia has a domestic block so far, and its pack is a router label
     assert [c.code for c in countries.load_countries() if c.domestic] == ["SA"]
     sa = _country("SA")
