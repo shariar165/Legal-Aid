@@ -257,6 +257,30 @@ def _fake_hypotheses(clauses: list[Clause], facts: DocFacts, route: RouteDecisio
                 "queries": ["continuous daily rest period shall not be less than eight hours", "domestic worker break for rest worship and meals five consecutive hours"],
             }
         )
+    if (  # spec 33 step 2.1: an island worksite
+        "mv_employment" in packs
+        and re.search(r"surrender his passport|passport[^.]{0,80}(keep|kept|retain|custody)", low)
+        and re.search(r"(shall not|may not) leave the (site|worksite|island)", low)
+    ):
+        hyps.append(
+            {
+                "key": "h12", "title_en": "Passport held and the worker may not leave the island", "title_bn": "পাসপোর্ট আটকে, দ্বীপ ছেড়ে যাওয়াও নিষেধ",
+                "category": "interaction", "severity": "critical", "clause_ids": _ids(clauses, r"surrender his passport|leave the (site|worksite|island)"),
+                "finding": "The employer keeps the passport, and the worker may not leave the site or the island after working hours or on his day off without written permission.",
+                "why_non_obvious": "A rule about the worksite reads as ordinary site discipline; on an island, with the passport gone, it leaves the worker no way to reach the High Commission, the Tribunal or a boat.",
+                "queries": ["employer shall not compel employee to remain at worksite or island after working hours", "forced employment prohibited under threat of penalty", "complaints lodged at the Tribunal by a foreigner in employment"],
+            }
+        )
+    if "mv_employment" in packs and re.search(r"fixed term of (three|four|five)", low):
+        hyps.append(
+            {
+                "key": "h13", "title_en": "Fixed term is longer than the two years the Act allows", "title_bn": "চুক্তির মেয়াদ আইনের দুই বছরের সীমার চেয়ে বেশি",
+                "category": "regime_conflict", "severity": "high", "clause_ids": _ids(clauses, r"fixed term of", 1),
+                "finding": "The contract binds the worker for a fixed term of three years.",
+                "why_non_obvious": "A longer job looks like a benefit, but the Act caps a fixed term at two years and treats longer employment as indefinite, which changes how either side may end it.",
+                "queries": ["employment agreements of a definite term shall not exceed a maximum period of two years", "agreement of indefinite term termination notice"],
+            }
+        )
     body = " ".join(c.text for c in clauses)
     if "bd_migration" in packs and re.search(r"পড়িয়া ও বুঝিয়া|পড়িয়া|বুঝিয়া", text) and len(_BN.findall(body)) < 0.2 * len(body):
         hyps.append(
@@ -430,6 +454,23 @@ FAKE_GROUNDING = {
         "mitigation_clause": "The Worker's hours shall not exceed ten effective working hours a day, with a break of at least half an hour after five consecutive hours and at least eight continuous hours of daily rest, during which she is not on call.",
         "claims": [
             {"citation_id": "SA-DOMESTIC-2024-a10", "proposition": "Under the Saudi Regulation for Domestic Workers Art. 10(2), the domestic worker's continuous daily rest period must not be less than eight hours.", "quote": "the continuous daily rest period shall not be less than eight hours"},
+        ],
+    },
+    "h12": {
+        "citizen_line_en": "They keep your passport and you may not leave the island, even on your day off. The law says your employer cannot hold you there after work.", "citizen_line_bn": "পাসপোর্ট তাদের কাছে, আর ছুটির দিনেও দ্বীপ ছেড়ে যেতে পারবেন না। আইন বলে, কাজের পরে মালিক আপনাকে সেখানে আটকে রাখতে পারে না।",
+        "action_en": "Ask for both clauses to be removed, and keep the High Commission's number with you.", "action_bn": "দুটি শর্তই বাদ দিতে বলুন, আর হাইকমিশনের নম্বর নিজের কাছে রাখুন।",
+        "mitigation_clause": "The Worker keeps his passport. After working hours and on days off the Worker is free to leave the worksite and the island and to return for duty, and the Employer shall allow the vessel he needs to do so.",
+        "claims": [
+            {"citation_id": "MV-EA-2008-s34-1", "proposition": "Under the Maldives Employment Act s.34-1(a), an employer shall not compel an employee to remain at the worksite, island or vessel after working hours, and may not obstruct the employee from leaving or returning for duty.", "quote": "An employer shall not compel an employee to remain at the worksite, or island, or vessel, after their working hours"},
+            {"citation_id": "MV-EA-2008-s2", "proposition": "Under the Maldives Employment Act s.2(c), a term of an employment agreement that prevents or impedes a right or benefit the Act gives the employee is void.", "quote": "Any provision of any regulation or employment agreement which prevents or impedes the receipt of any rights or benefits, conferred to an employee by this Act, shall be void"},
+        ],
+    },
+    "h13": {
+        "citizen_line_en": "The contract ties you for three years. The law there allows a fixed term of two years at most.", "citizen_line_bn": "চুক্তিতে আপনি তিন বছর বাঁধা। সেখানকার আইনে নির্দিষ্ট মেয়াদ সর্বোচ্চ দুই বছর।",
+        "action_en": "Ask for a term of two years or less, in writing.", "action_bn": "মেয়াদ দুই বছর বা তার কম লিখে দিতে বলুন।",
+        "mitigation_clause": "This Contract is for a fixed term of two (2) years. If the employment continues beyond that term it is an agreement of indefinite term.",
+        "claims": [
+            {"citation_id": "MV-EA-2008-s13", "proposition": "Under the Maldives Employment Act s.13(f), an employment agreement of a definite term shall not exceed two years.", "quote": "Employment agreements of a definite term shall not exceed a maximum period of two years"},
         ],
     },
 }

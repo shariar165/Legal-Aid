@@ -50,6 +50,21 @@ migrant_sa_domestic.txt:
     - {keywords: [consular, embassy, leave the house], clauses: [C7, C10], at: "hand over her passport"}
   must_cite: [SA-DOMESTIC-2024-a15, SA-DOMESTIC-2024-a20, SA-DOMESTIC-2024-a22]
   must_not_cite_prefix: [SA-LABOR-, MY-]
+migrant_mv_contract.txt:
+  # spec 33 step 2.1: no PB-MIN-WAGE is expected, because the Maldives' order covers only workers other than expatriates
+  min_adversary: 2
+  expect:
+    - {rule: PB-PASSPORT}
+    - {rule: PB-RECRUIT-FEE}
+    - {rule: PB-DEDUCTION-CAP}          # lodging and food alone are MVR 2,200 of 6,000 (36.7%): over the Act's one third
+    - {rule: PB-CLAIM-WAIVER}
+    - {rule: PB-RETURN-COST}
+    - {rule: PB-NO-FORUM}
+    - {keywords: [island, worksite, leave the site], clauses: [C7], at: "shall not leave the site or the island"}
+    - {keywords: [two years, two-year, fixed term, definite term], clauses: [C2], at: "fixed term of three"}   # s.13(f): two years at most
+    - {keywords: [english only, english-only, read and understood], clauses: [C11], at: "পড়িয়া ও বুঝিয়া"}
+  must_cite: [MV-EA-2008-s55, MV-EA-2008-s70]
+  must_not_cite_prefix: [MY-, SA-]
 rmg_dhaka_epz.txt:
   min_adversary: 3
   expect:

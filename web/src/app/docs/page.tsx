@@ -152,7 +152,7 @@ export default function DocsPage() {
             </div>
             <div className={s.card}>
               <h3>Data</h3>
-              <p>bdlaws.minlaw.gov.bd scraped section by section, plus verbatim excerpts cut from official PDFs (ILO, EU, Bangladesh Bank, 8 destination countries, companies&apos; own policies). No statute text is typed by hand: a test checks every playbook quote is verbatim.</p>
+              <p>bdlaws.minlaw.gov.bd scraped section by section, plus verbatim excerpts cut from official PDFs (ILO, EU, Bangladesh Bank, 9 destination countries, companies&apos; own policies). No statute text is typed by hand: a test checks every playbook quote is verbatim.</p>
             </div>
           </div>
         </section>
@@ -179,7 +179,7 @@ export default function DocsPage() {
                     ["verify_citation", "the 4 gates on one claim"],
                     ["wage_truth", "take-home pay against the cited minimum and cap"],
                     ["analyze_contract", "the whole pipeline, verified citations only"],
-                    ["list_countries", "the 8 destinations and their packs"],
+                    ["list_countries", "the 9 destinations and their packs"],
                   ].map(([t, d]) => (
                     <tr key={t}>
                       <td className={s.mono}>{t}</td>

@@ -151,8 +151,8 @@ def test_the_saudi_domestic_workers_regulation_is_a_pack_of_its_own(corpus):
     assert short_label(corpus.get("SA-DOMESTIC-2024-a20")).bn == "সৌদি গৃহকর্মী প্রবিধান (২০২৪) · অনুচ্ছেদ ২০"
 
 
-def test_the_pin_holds_every_token_of_the_packs_before_the_domestic_one(corpus):
-    """Spec 33 step 1.2: the pin was appended (missing tokens only, at their value on main) before sa_domestic came in, so
+def test_the_pin_holds_every_token_of_the_packs_before_the_newest_one(corpus):
+    """Spec 33 steps 1.2, 2.1: the pin is appended (missing tokens only, at their value on main) before a pack comes in, so
     only the newest pack's own tokens score with fitted statistics; the statistics of every older pack cannot move."""
     import json
 
@@ -161,7 +161,7 @@ def test_the_pin_holds_every_token_of_the_packs_before_the_domestic_one(corpus):
     pin = json.loads(retrieval.BM25_PIN.read_text(encoding="utf-8"))
     loose = {cid for s in corpus.sections for cid in [s.citation_id]
              if set(retrieval.tokenize(f"{s.heading} {s.heading} {s.text}")) - pin["idf"].keys()}
-    assert loose and all(cid.startswith("SA-DOMESTIC-2024-") for cid in loose)
+    assert loose and all(cid.startswith("MV-EA-2008-") for cid in loose)
     assert pin["sections"] == 1163  # the 12-12 snapshot: an append changes no existing entry and no avgdl
 
 

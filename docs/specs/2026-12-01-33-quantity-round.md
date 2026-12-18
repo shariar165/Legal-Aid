@@ -601,6 +601,34 @@ and `migrant_sa_policy` (and the eval-only long MSA), nothing else.
 - The sample's risks are verified on MV law.
 - Only the new sample's hash moved, plus any IDF shift the report names. Night warm: night 4.
 
+**Result (2026-12-18, branch `country-mv`).**
+- **Source:** the LRA's translation, consolidated to 21 September 2022, is still the newest official English text. The
+  spec knew of the Eighth Amendment (1 September 2024, employing foreigners); there is also a **Ninth** (March 2026,
+  termination procedures and quota fees), per the President's Office (Press/Article/31469 and /36329). All 29 sections
+  are `amended` with a note naming both, and the five on termination and the one on foreigners' complaints say to check the
+  current rule. s.65 and 65-1 (permits and quotas) were left out. The corpus goes from 1,211 to 1,240 sections.
+- **Minimum wage:** the whole order was read. It covers only "workers other than expatriate employees", so MV has no
+  `min_wage`, with the order as the source in `coverage_gaps.yaml`.
+- **Aliases, changed from the plan:** a bare "male" matches "Sex: Male" and a bare "মালে" begins মালেক, a common name.
+  The registry uses malé, male', male city, hulhumalé, মালে শহর and হুলহুমালে. "Rf" is in: a test shows it never matches
+  inside a word.
+- **Figures:** 48 hours a week with no daily limit (s.33 leaves it to regulations), so the hours check now allows a missing
+  daily figure. The cap is one third (s.55(b)(2)); it covers lodging, goods, loans and advances, and the proposition says so.
+- **Cells:** 3 of 7 country rules anchored (recruitment fee, deduction cap, hours), plus PB-NO-FORUM (s.66); the other 4 are
+  sourced absences. No cell is missing.
+- **Ratifications** read on 2026-12-18 (NORMLEX in a browser, UN Treaty Collection): C029 on 4 January 2013; not C095, C181,
+  P029 or ICRMW. The labour wing in Malé is no. 23 in the Wage Earners' Welfare Board's list; the mission's own site could
+  not be reached.
+- **Statute splitter:** this Act letters its sub-sections and numbers its list items, the reverse of the others. `bench.units`
+  now reads both. It is used only for sections over 8,000 characters or behind the `statute_window` flag (off).
+- **Gate 1:** 601 passed. **Gate 2** (fake): the new document has 100% recall, 100% and 90% precision (ledger off, on), 100%
+  citation validity and 3 off-playbook risks; the others are as on main.
+- **Prompt hashes and replay check:** the seven existing samples are unchanged, ledger off and on. `migrant_mv` is new: 79
+  replay misses until night 4.
+- **Gate 3:** 10 states at 390, 820 and 1440 px, light and dark, 0 axe violations (`docs/design/audit/country-mv.md`).
+  Reading the screens found one misleading line from spec 32: "text as of <date>" gave the day we fetched a law, not the
+  day its text stops. It now reads "text fetched <date>".
+
 ### 2.2 Jordan [PROMPT] M · `country-jo` · Q3 · night
 **Sources:**
 - **The Law:** Ministry of Labour English PDF of Labour Law 8/1996,

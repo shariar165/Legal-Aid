@@ -111,6 +111,10 @@
       - citation_id: SG-EFMA-1990-s22A
         proposition: Under Singapore's Employment of Foreign Manpower Act 1990 s.22A(1), no person may deduct from a foreign employee's salary, or demand or receive from the employee, any sum as a condition of getting or keeping the job; contravention is an offence under s.22A(2).
         quote: A person must not deduct from any salary payable to a foreign employee, or demand or receive, directly or indirectly and whether in Singapore or elsewhere, from a foreign employee any sum or other benefit
+    mv_employment:
+      - citation_id: MV-EA-2008-s70
+        proposition: Under the Maldives Employment Act s.70, an employment agency may charge the fee it agreed with the employer, but no fee may be taken, directly or indirectly, from a prospective employee.
+        quote: no fee shall be taken directly or indirectly from a prospective employee
     bh_labour:
       - citation_id: BH-LMRA-2006-a23
         proposition: Under Bahrain's Labour Market Regulation Law 2006 Art. 23, no person may receive any money or benefit from a worker in return for a work permit, for employing the worker, or for keeping the worker in the job.
@@ -152,7 +156,7 @@
 - id: PB-DEDUCTION-CAP
   category: wage_deduction
   severity: high
-  packs: [my_employment, sa_labour, sa_domestic, ae_labour, qa_labour, om_labour, kw_labour, sg_labour]
+  packs: [my_employment, sa_labour, sa_domestic, ae_labour, qa_labour, om_labour, kw_labour, sg_labour, mv_employment]
   title: {en: "Monthly deductions exceed the {cap}% legal cap", bn: "মাসিক কর্তন আইনের {cap}% সীমা ছাড়িয়ে যায়"}
   trigger:
     fact: deduction_over_cap
@@ -190,6 +194,10 @@
       - citation_id: SG-EA-1968-s32
         proposition: Under Singapore's Employment Act 1968 s.32(1), the total of all deductions from an employee's salary in a salary period, other than certain listed deductions, must not exceed 50% of the salary for that period.
         quote: must not exceed 50% (or such other percentage prescribed in substitution by the Minister) of the salary payable to the employee in respect of that period
+    mv_employment:
+      - citation_id: MV-EA-2008-s55
+        proposition: Under the Maldives Employment Act s.55(b), an employer may deduct from wages only in the listed cases, and deductions for lodging, goods, loans or advances need the employee's written permission and may not exceed the amount agreed or one third of the employee's wage.
+        quote: Such deductions shall not exceed the amount agreed by the employee or one third of the employee's wage
   why_non_obvious: Each deduction is small on its own; only the sum shows that more of the pay is taken than the law allows.
   citizen_line: {bn: "আপনার বেতনের {cap}%-এর বেশি কেটে নেওয়া হবে। আইন এত কাটতে দেয় না।", en: "More than {cap}% of your pay will be cut. The law does not allow that much."}
   action: {bn: "মোট কর্তন লিখিতভাবে কমাতে বলুন।", en: "Ask in writing for the total deductions to be reduced."}
@@ -199,7 +207,7 @@
   category: labour_standard
   severity: high
   # only the countries with an `hours_limit` in ain/countries.yaml (the figures a test checks against the section)
-  packs: [my_employment, sa_labour, sa_domestic]
+  packs: [my_employment, sa_labour, sa_domestic, mv_employment]
   flag: ledger.enabled  # the hours row's law cell (ledger.RULE_FOR); off: in no prompt, so cache keys stay as they were
   title: {en: "Normal working hours exceed {country_of} legal limit", bn: "স্বাভাবিক কাজের সময় {country_of} আইনের সীমা ছাড়িয়ে যায়"}
   trigger:
@@ -218,6 +226,10 @@
       - citation_id: SA-DOMESTIC-2024-a10
         proposition: Under the Saudi Regulation for Domestic Workers Art. 10, a domestic worker may not be employed for more than ten effective working hours a day, with a break of at least half an hour after five hours and at least eight hours of continuous daily rest.
         quote: The domestic worker may not be employed for more than ten effective working hours in a single day
+    mv_employment:
+      - citation_id: MV-EA-2008-s32
+        proposition: Under the Maldives Employment Act s.32(a), no employee shall be required to work more than 48 hours a week, not counting overtime carried out in accordance with the Act.
+        quote: No employee shall be required to work more than 48 hours a week
   why_non_obvious: Long days written as the "normal working hours" look agreed when the worker signs; the Act limits what a contract of service may require, so the hours beyond it are overtime, not the normal day.
   citizen_line: {bn: "চুক্তিতে লেখা স্বাভাবিক কাজের সময় {country_of} আইনের সীমার চেয়ে বেশি।", en: "The normal working hours in the contract are longer than {country_of} law allows."}
   action: {bn: "স্বাভাবিক কাজের সময় আইনের সীমার মধ্যে লিখে দিতে বলুন; বাড়তি সময় ওভারটাইম হিসেবে, মজুরিসহ লিখতে বলুন।", en: "Ask for normal hours within the legal limit in writing, with any extra time written as paid overtime."}
@@ -385,6 +397,10 @@
       - citation_id: SA-DOMESTIC-2024-a32
         proposition: Under the Saudi Regulation for Domestic Workers Art. 32, the Ministry of Human Resources has jurisdiction to receive a domestic worker's complaints, settle them amicably and detect violations by either party.
         quote: the Ministry shall have jurisdiction to receive complaints, settle them amicably, and detect violations
+    mv_employment:
+      - citation_id: MV-EA-2008-s66
+        proposition: Under the Maldives Employment Act s.66, a complaint that the employment agreement was breached may be lodged at the Employment Tribunal by or on behalf of a foreigner in employment.
+        quote: Complaints may be lodged at the Tribunal, by or on behalf of a foreigner in employment
   why_non_obvious: Each clause looks ordinary alone, a complaint procedure and a choice of law, but together they close every door, in Bangladesh and abroad.
   citizen_line: {en: "The contract tries to leave you with no place to complain. You can still go to BMET, the embassy or a court.", bn: "চুক্তিটি আপনার অভিযোগ করার সব পথ বন্ধ করতে চায়। তবুও আপনি BMET, দূতাবাস বা আদালতে যেতে পারবেন।"}
   action: {en: "Ask for a clause naming where you can complain, and keep the BMET and embassy contacts.", bn: "কোথায় অভিযোগ করবেন, তা চুক্তিতে লিখে নিন, আর BMET ও দূতাবাসের যোগাযোগ রাখুন।"}

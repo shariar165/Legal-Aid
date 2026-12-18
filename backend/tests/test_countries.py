@@ -42,6 +42,8 @@ def states_number(quote: str, n: int, pct: bool = False) -> bool:
     digits = re.sub(r"(?<=\d),(?=\d{3})", "", quote)
     if re.search(rf"(?<!\d){n}(?!\d)", digits):
         return True
+    if pct and n == 33.33:  # a third is no whole percentage; the registry writes it to two places
+        return any(re.search(rf"\b{f.replace('-', '[- ]')}\b", quote, re.I) for f in FRACTIONS[3])
     words = [number_words(n)] + (list(FRACTIONS.get(100 // n, ())) if pct and 100 % n == 0 else [])
     return any(re.search(r"\b" + re.escape(w).replace(r"\-", "[- ]").replace(r"\ ", "[- ]") + r"\b", quote, re.I) for w in words)
 
@@ -92,7 +94,7 @@ def _route(*packs):
 
 def test_registry_covers_the_main_destinations():
     codes = {c.code for c in countries.load_countries()}
-    assert {"SA", "AE", "MY", "QA", "OM", "KW", "SG", "BH"} <= codes
+    assert {"SA", "AE", "MY", "QA", "OM", "KW", "SG", "BH", "MV"} <= codes
     packs = [c.pack for c in countries.load_countries()]
     assert len(packs) == len(set(packs))
     assert all(p in PACK_LABELS for p in packs)
@@ -139,6 +141,7 @@ def test_numbers_are_read_as_digits_words_or_fractions():
     assert not states_number("a fee of 150 riyals", 50) and not states_number("RM 1,7000", 1700)
     assert not states_number("half the wage", 50)  # a fraction counts only for a percentage
     assert not states_number("three quarters of his wage", 25, pct=True)
+    assert states_number("or one third of the employee's wage", 33.33, pct=True) and not states_number("half the wage", 33.33, pct=True)
 
 
 def test_registry_has_room_for_domestic_and_end_of_service_blocks():
