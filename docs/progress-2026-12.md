@@ -23,3 +23,13 @@ Short notes from Claude Code while the owner is in exams (until 2026-12-26). New
   password refused, sign-in, analysis kept. The test account `livecheck-af79cc27@example.com` is still in the live database.
 - **Not committed:** `backend/demo/comparisons.json` is written by each warm and ships from the working folder, but it has
   never been in git. A deploy from another checkout would lack it.
+
+## 2026-12-18 · Spec 33 step 1.2 merged (PR #61)
+- A Saudi housemaid's contract now switches the Labor Law off (Art. 7) and is checked against the Regulation for Domestic
+  Workers: 23 articles, corpus 1,188 → 1,211 sections. New sample `migrant_sa_domestic`.
+- An earlier session had left most of it uncommitted in `D:/jukti-domestic`; I finished that work.
+- **Gates:** 1: 557 tests passed. 2: no failed check, ledger off and on. Prompt hashes and replay check: the six existing
+  samples did not move. 3: no new axe violation; the one left is already on main and PR #58 fixes it.
+- **Found by reading the screens:** two lines said the Labor Law was checked for the housemaid. Fixed in the PR.
+- **Next for it:** the night warm, then a deploy once the replay check shows 0 misses. `main` now holds a sample that is not
+  warm, so do not deploy `main` before that.
