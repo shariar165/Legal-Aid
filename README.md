@@ -19,6 +19,8 @@ plain-chatbot comparison.
 | *How* each citation was verified | Counsel › **Checks**: every claim through 4 gates (exists & applies, quote fidelity, entailment by a bench of 3 model families, still in force), with dropped claims kept and shown | *Checks* → a group marked "dropped" |
 | Genuinely **multi-agent**, with a visible trace | Counsel while a run is live: one lane per agent, risk cards that flip to verified or dropped; afterwards *Checks* › *Agent activity* | Start any sample in `/counsel` and watch |
 | Better than one prompt | Checks › **Compare with a plain chatbot**: the same question, one plain prompt, its citations through the same gates | *Memo* header line, or *Checks* → *Compare* |
+| The **right law for the person**, not only the country | The Saudi **housemaid** sample: Labor Law Art. 7 excludes domestic workers, so the Router turns the Labor Law off and applies the Domestic Workers Regulation. The plain chatbot cites the Labor Law anyway: all 4 of its citations that Jukti can check belong to a law that does not govern this contract | [`/counsel?try=migrant_sa_domestic`](https://jukti-bd.vercel.app/counsel?try=migrant_sa_domestic) → *Checks* → *Compare* |
+| What it covers, and what it does **not** | [`/docs#coverage`](https://jukti-bd.vercel.app/docs#coverage): every rule against every destination country, live from the corpus. A gap is shown as a gap, and "no such law" links to its source | `/docs` → *Coverage* |
 
 *যুক্তি* (jukti) is Bangla for reasoning, the argued case. The logo's balance beam is the *matra*, the headline that every Bangla letter hangs from: the contract is weighed against the law, and both sides are shown.
 
@@ -48,7 +50,7 @@ plain-chatbot comparison.
 
 ### Scope: a focused niche, on purpose
 
-Jukti is built for one kind of document: **employment and migrant-worker contracts**, plus the buyer–supplier agreements that bind Bangladeshi factories (RMG, EPZ). About a million Bangladeshis go abroad for work each year, and most sign an English contract they cannot read. Garment workers' rights depend on whether the factory is inside an EPZ. Its playbook, corpus and verifier cover exactly that ground: labour, migration, trafficking, wage, FX and data law of Bangladesh, the ILO conventions and the law of the 8 main destination countries.
+Jukti is built for one kind of document: **employment and migrant-worker contracts**, plus the buyer–supplier agreements that bind Bangladeshi factories (RMG, EPZ). About a million Bangladeshis go abroad for work each year, and most sign an English contract they cannot read. Garment workers' rights depend on whether the factory is inside an EPZ. Its playbook, corpus and verifier cover exactly that ground: labour, migration, trafficking, wage, FX and data law of Bangladesh, the ILO conventions and the law of the 9 main destination countries.
 
 A general commercial document (NDA, MSA, lease) still runs, but only the general checks apply: Contract Act, foreign exchange and data transfer. The Router marks it **"Outside Jukti's focus"** in both views instead of pretending to a full review.
 
@@ -344,7 +346,7 @@ Two self-hosted n8n workflows, both off until configured (see `automation/n8n/RE
 
 ```bash
 cd backend                       # venv active
-python -m pytest -q              # 432 offline tests
+python -m pytest -q              # 636 offline tests
 python -m eval.run_eval          # recall / precision / off-playbook count / citation validity / drop rate / ablation
 python -m eval.bench_quality     # bench trap set: do the quota savers change any answer? Also the council pressure trap (eval/pressure_trap.json)
 python -m scripts.smoke_live     # live keys: model check + hero docs + cache warm-up
@@ -408,7 +410,7 @@ The tests cover:
   step by step (Saudi Labor Law Art. 84), at the wage on paper and over the contract term, for termination or expiry.
   It doesn't model resignation (Art. 85), and UAE, Qatar and Kuwait count in days of wage, which would need a
   days-per-month figure that their text doesn't give, so they get no line.
-- **Law-change alerts (behind `alerts.enabled`, off).** They compare each saved analysis with today's corpus and with
+- **Law-change alerts (behind `alerts.enabled`, off by default; `AIN_ALERTS=1` turns them on, as on the live site).** They compare each saved analysis with today's corpus and with
   the bdlaws freshness check. Re-check re-runs the 4 gates on the affected claims only, in Counsel. It does not rewrite
   the memo or the Citizen summary, so citizens are told to ask the helpdesk instead. Changes to law outside bdlaws are
   seen only when the corpus is rebuilt, so those sections show the date their text was fetched. The s.46 demo is a

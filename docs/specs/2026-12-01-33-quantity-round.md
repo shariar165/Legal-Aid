@@ -888,6 +888,19 @@ Brief for the spec (spec 29 step 7.7, made concrete):
   - `audit-all` including the new states;
   - a live check at 390 and 1440 px (`docs/design/live-*.png`).
 
+**Result (2026-12-22, branches `phase6-gallery` and `phase6-docs`).**
+- **6.1:** `migrant_sa_domestic` warmed (11 misses → 0; 35 labelled backup answers; OpenRouter 50 → 42 before its last pass).
+  `migrant_mv` is **not warm** (79 misses). Deployed once, from `phase6-gallery`: Railway `1b354e84`, then Vercel. Live as a
+  guest: `rmg_epz` 58 of 58 calls and `migrant_sa_domestic` 120 of 120 from the cache.
+- **6.2:** `migrant_mv` is hidden from both galleries until its warm (`surfaces: []`). Only the housemaid keeps the badge.
+- **6.3:** two "For judges" rows, the housemaid and `/docs#coverage`. The plain chatbot's 4 checkable citations on the
+  housemaid's contract are all the wrong regime (Labor Law Arts. 84, 84 and 92; Bangladesh Labour Act s.13). The notice row
+  is left out, as step 4.1 was cut.
+- **6.4:** coverage 30 of 56 cells → 35 of 72, 1,163 → 1,240 sections (`coverage-after.md`). `audit-all`: 132 pages, every
+  state, 0 axe violations, against `eos-projection`, the last full audit (`phase6-final.md`). It ran in three parts, merged.
+  Live screenshots: `docs/design/live-*.png`. PR #48 was closed: its live run (2026-12-07) is older than the offline run
+  `/docs` shows, so `/docs` still has no live eval of the current build.
+
 ## Warm calendar (the binding constraint)
 One sample per night, after `smoke_live` shows enough quota. Fill in the dates when the steps merge.
 
