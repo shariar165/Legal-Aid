@@ -73,3 +73,10 @@ The warms start only while this Claude Code session stays open on the PC.
 - **Deploy plan:** `AIN_ALERTS=1` is set on Railway with `--skip-deploys` just before the deploy. The deploy waits until
   every sample, the housemaid and the Maldives included, has 0 misses.
 - **Left alone:** #48 until Phase 6.4, #57 until after Dec 24.
+
+## 2026-12-22 · Phase 6, short version
+- **Warm:** `migrant_sa_domestic` 11 → 0 misses. `migrant_mv` still has 79, so it is hidden from both galleries (#66).
+- **Deployed once**, from `phase6-gallery` (main + #65 + #66): Railway `1b354e84`, then Vercel. `rmg_epz` and the housemaid
+  replay with 0 live calls on the public site.
+- **PRs to merge, in this order:** #66 (includes #65), then the README and audit PR. #48 is closed (older than what `/docs`
+  shows). #57 is still open.
