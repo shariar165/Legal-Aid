@@ -30,7 +30,8 @@ def test_every_sample_has_the_gallery_fields(s):
     assert _l10n(s["title"]) and _l10n(s["who"]) and _l10n(s["shows"]) and _l10n(s["proves"], ("en",))
     assert s["variant"] is None or _l10n(s["variant"])
     assert isinstance(s["primary"], bool) and isinstance(s["featured"], bool) and isinstance(s["new"], bool)
-    assert s["surfaces"] and set(s["surfaces"]) <= {"citizen", "counsel"}
+    assert set(s["surfaces"]) <= {"citizen", "counsel"}
+    assert s["surfaces"] or not s["new"]  # a hidden sample carries no badge
     assert (api.config.DEMO_DIR / "docs" / s["file"]).exists()
 
 
@@ -72,6 +73,11 @@ def test_a_sample_act_is_in_the_corpus_and_has_a_short_label():
 
 def test_control_is_counsel_only():
     assert next(s for s in api.SAMPLES if s["id"] == "control")["surfaces"] == ["counsel"]
+
+
+def test_a_sample_that_is_not_warm_is_hidden_from_both_galleries():
+    # spec 33 step 6.2: every other sample replays with 0 misses; show this one again once replay_check says so
+    assert [s["id"] for s in api.SAMPLES if not s["surfaces"]] == ["migrant_mv"]
 
 
 def test_samples_endpoint_sends_the_gallery_fields_and_no_file_names():

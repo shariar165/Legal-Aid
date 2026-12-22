@@ -1,0 +1,79 @@
+{
+ "rmg_epz": {
+  "plain_model": "openai/gpt-oss-120b",
+  "citations_found": 13,
+  "supported": 0,
+  "wrong": 1,
+  "fabricated": 0,
+  "outside_corpus": 12,
+  "ain_citations": 15,
+  "ain_verified": 12,
+  "checkable": 1
+ },
+ "control": {
+  "plain_model": "openai/gpt-oss-120b",
+  "citations_found": 12,
+  "supported": 0,
+  "wrong": 6,
+  "fabricated": 0,
+  "outside_corpus": 6,
+  "ain_citations": 3,
+  "ain_verified": 2,
+  "checkable": 6
+ },
+ "migrant_text": {
+  "plain_model": "openai/gpt-oss-120b",
+  "citations_found": 13,
+  "supported": 0,
+  "wrong": 3,
+  "fabricated": 0,
+  "outside_corpus": 10,
+  "ain_citations": 29,
+  "ain_verified": 25,
+  "checkable": 3
+ },
+ "migrant_photo": {
+  "plain_model": "openai/gpt-oss-120b",
+  "citations_found": 15,
+  "supported": 0,
+  "wrong": 5,
+  "fabricated": 0,
+  "outside_corpus": 10,
+  "ain_citations": 26,
+  "ain_verified": 24,
+  "checkable": 5
+ },
+ "migrant_sa": {
+  "plain_model": "openai/gpt-oss-120b",
+  "citations_found": 14,
+  "supported": 0,
+  "wrong": 2,
+  "fabricated": 0,
+  "outside_corpus": 12,
+  "ain_citations": 22,
+  "ain_verified": 20,
+  "checkable": 2
+ },
+ "migrant_sa_policy": {
+  "plain_model": "openai/gpt-oss-120b",
+  "citations_found": 14,
+  "supported": 0,
+  "wrong": 2,
+  "fabricated": 0,
+  "outside_corpus": 12,
+  "ain_citations": 33,
+  "ain_verified": 29,
+  "checkable": 2
+ },
+ "migrant_sa_domestic": {
+  "plain_model": "openai/gpt-oss-120b",
+  "citations_found": 14,
+  "supported": 0,
+  "wrong": 4,
+  "fabricated": 0,
+  "outside_corpus": 10,
+  "ain_citations": 31,
+  "ain_verified": 29,
+  "checkable": 4
+ }
+}
