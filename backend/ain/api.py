@@ -149,8 +149,8 @@ SAMPLES = [
         "shows": {"bn": "দ্বীপ ছাড়া নিষেধ, ফি কাটা", "en": "May not leave the island, fee deducted"},
         "proves": {"en": "A ninth destination: Maldivian law is cited, with its later amendments flagged"},
         "featured": False,
-        "new": True,
-        "surfaces": _BOTH,
+        "new": False,
+        "surfaces": [],  # hidden until its warm: a run would spend the free quota live (scripts/replay_check.py)
     },
     {
         "id": "rmg_epz",
