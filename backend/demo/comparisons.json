@@ -64,5 +64,16 @@
   "ain_citations": 33,
   "ain_verified": 29,
   "checkable": 2
+ },
+ "migrant_sa_domestic": {
+  "plain_model": "openai/gpt-oss-120b",
+  "citations_found": 14,
+  "supported": 0,
+  "wrong": 4,
+  "fabricated": 0,
+  "outside_corpus": 10,
+  "ain_citations": 31,
+  "ain_verified": 29,
+  "checkable": 4
  }
 }
