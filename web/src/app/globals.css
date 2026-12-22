@@ -20,6 +20,8 @@
   --fs-20: 20px;
   --fs-28: 28px;
   --fs-40: 40px;
+  /* one display size: the analyzing screen's scratched counter (spec 36) */
+  --fs-display: clamp(88px, 28vw, 128px);
 
   /* ground and ink */
   --bg: #f3eee3;
@@ -58,6 +60,8 @@
   --focus: #1d6fd6;
   /* a faint film grain for the forest bands, as in the reference hero */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* the same grain in forest ink, for sand cards where the white one cannot show (spec 36); dark uses --grain */
+  --grain-card: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .12 0 0 0 0 .24 0 0 0 0 .17 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
   /* status */
   --ok: #067647;
@@ -163,6 +167,7 @@
     --sand-hover: #f4ecdc;
     --gold: #e9bb48;
     --focus: #8ab8f0;
+    --grain-card: var(--grain);
 
     --ok: #6fcf97;
     --ok-ink: #93dcb2;
