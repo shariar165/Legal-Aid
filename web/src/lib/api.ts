@@ -582,6 +582,8 @@ export interface AnalysisResult {
   ablation: Ablation | null;
   /** Four Ledgers: absent with the flag off and on older results. `ledger` above is the citation ledger. */
   four_ledgers?: FourLedgers | null;
+  /** what the run could not check, e.g. after an outage; empty when it checked everything, absent on older results */
+  unfinished?: L10n[];
   /** every cited section's name in Bangla and English (computed by the backend) */
   citation_names?: Record<string, L10n>;
   /** the same sections' short names for the Case Desk's law cell, "OEMA 2013 · s.31" (spec 29 step 3.1) */

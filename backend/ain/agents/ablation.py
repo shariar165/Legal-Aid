@@ -25,7 +25,7 @@ from rapidfuzz import fuzz
 from corpus.scrape_bdlaws import ACTS_FILE, norm_section_no
 
 from ain.agents.verifier import gate_currency, gate_entailment
-from ain.llm import LLM, MalformedAnswer, dict_items
+from ain.llm import LLM, LLMError, MalformedAnswer, dict_items
 from ain.models import AblationResult, AnalysisResult, Claim
 from ain.naming import SHORT_EN
 from ain.retrieval import Corpus
@@ -164,6 +164,8 @@ async def run(llm: LLM, corpus: Corpus, result: AnalysisResult) -> AblationResul
                     row.update(outcome="wrong", why="wrong_regime", detail="Exists, but this law does not govern the document (wrong regime).")
                 else:
                     g3 = await gate_entailment(llm, Claim(id="ab", risk_id="ab", proposition=claim_text, citation_id=cid, origin="ablation"), sec)
+                    if g3.unchecked:  # nobody judged it, so it is not wrong: no comparison is fairer than a false one
+                        raise LLMError("No judge model could be reached to check the chatbot's citations.")
                     if g3.status == "pass":
                         row.update(outcome="supported", detail=g3.detail)
                     else:

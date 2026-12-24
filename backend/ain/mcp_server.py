@@ -143,7 +143,8 @@ def wage_truth(salary: float, country: str, deductions: list[dict] | None = None
 async def analyze_contract(text: str, country: str | None = None) -> dict:
     """Run the whole Jukti pipeline on a contract: ingestion, PII Shield, jurisdiction router, playbook + adversarial
     counsel, wage check, 4-gate verifier with the Virtual Bench, critic and memo. Personal data is redacted before
-    any model call. Returns the risks with only their verified citations, the routed law packs and the wage check.
+    any model call. Returns the risks with only their verified citations, the routed law packs, the wage check and what
+    could not be checked (`unfinished`: tell the user, a missing check is not a clean result).
     On free-tier keys a long contract takes minutes."""
     if len(text) > MAX_CONTRACT_CHARS:
         raise ToolError(f"Contract too long ({len(text):,} chars, max {MAX_CONTRACT_CHARS:,}).")
@@ -178,6 +179,7 @@ async def analyze_contract(text: str, country: str | None = None) -> dict:
             if k.status != "dropped"
         ],
         "claims_dropped": sum(1 for v in r.ledger if v.verdict == "dropped"),
+        "unfinished": [n.en for n in r.unfinished],  # what this run could not check: an empty list means it checked everything
         "wage": r.wage.model_dump() if r.wage else None,
     }
 

@@ -218,6 +218,7 @@ class GateResult(BaseModel):
     gate: GateName
     status: GateStatus
     detail: str
+    unchecked: bool = False  # it fails only because no model could be asked: held back, not refuted
 
 
 class BenchOpinion(BaseModel):
@@ -604,6 +605,7 @@ class AnalysisResult(BaseModel):
     stats: Stats
     ablation: AblationResult | None = None
     four_ledgers: FourLedgers | None = None  # behind `ledger.enabled`; `ledger` above is the citation ledger
+    unfinished: list[L10n] = Field(default_factory=list)  # what this run could not check: an outage must not read as "no danger"
     reverified_at: float | None = None  # the last re-check after a law change (spec 32); the memo predates it
     reverified_claims: list[str] = Field(default_factory=list)  # claims whose verdict that re-check changed
 

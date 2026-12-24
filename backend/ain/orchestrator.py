@@ -357,9 +357,29 @@ async def _run(
         _claims_queued(job, corpus, text_claims + fact_claims)
         early = asyncio.create_task(verifier.verify_all(llm, corpus, route, text_risks + fact_risks, text_claims + fact_claims, on_result=on_verified))
         early_proc = asyncio.create_task(verifier.verify_all(llm, corpus, route, [], proc_claims))
+    review_cut = policy_missed = False  # what the run had to go on without: the result says so (drafter.unfinished)
+
+    def adversary_event(ev: TraceEvent) -> None:
+        nonlocal review_cut
+        review_cut = review_cut or bool(ev.data.get("skipped"))
+        job.emit(ev)
+
+    async def compare_policy(sections, of: str, **kw) -> tuple[list[Risk], list[Claim]]:
+        nonlocal policy_missed
+        try:
+            found, their_claims = await policy_check.run(llm, doc.clauses, sections, red_text, **kw)
+        except LLMError as e:  # a policy too long for every model, or an answer nobody can use: the contract's own review stands
+            policy_missed = True
+            job.say("agent_done", "Policy Check", f"Not compared with {of}: {str(e)[:160]}", skipped=True)
+            return [], []
+        for r in found:
+            _risk_found(job, "Policy Check", r)
+        job.say("agent_done", "Policy Check", f"{len(found)} contradiction(s) with {of}")
+        return found, their_claims
+
     try:
         adv_risks, adv_claims, rejected = await adversary.run(
-            llm, corpus, doc.clauses, facts, route, text_risks + fact_risks, red_text, doc.text, start=100, emit=job.emit
+            llm, corpus, doc.clauses, facts, route, text_risks + fact_risks, red_text, doc.text, start=100, emit=adversary_event
         )
         # renumber adversary risks to follow the playbook ones
         n = len(text_risks) + len(fact_risks)
@@ -384,16 +404,10 @@ async def _run(
         pol_risks, pol_claims = [], []
         if policy_secs:
             job.say("agent_start", "Policy Check", "Comparing the contract with the employer's own policy")
-            pol_risks, pol_claims = await policy_check.run(llm, doc.clauses, policy_secs, red_text, start=n + 1, source_label="own policy (uploaded)")
-            for r in pol_risks:
-                _risk_found(job, "Policy Check", r)
-            job.say("agent_done", "Policy Check", f"{len(pol_risks)} contradiction(s) with the employer's policy")
+            pol_risks, pol_claims = await compare_policy(policy_secs, "the employer's policy", start=n + 1, source_label="own policy (uploaded)")
         if company_secs:
             job.say("agent_start", "Policy Check", f"Comparing the contract with {company.name}'s published policy")
-            co_risks, co_claims = await policy_check.run(llm, doc.clauses, company_secs, red_text, start=n + 1 + len(pol_risks), source_label=company.source_label)
-            for r in co_risks:
-                _risk_found(job, "Policy Check", r)
-            job.say("agent_done", "Policy Check", f"{len(co_risks)} contradiction(s) with {company.name}'s published policy")
+            co_risks, co_claims = await compare_policy(company_secs, f"{company.name}'s published policy", start=n + 1 + len(pol_risks), source_label=company.source_label)
             pol_risks, pol_claims = pol_risks + co_risks, pol_claims + co_claims
     except BaseException:
         for t in (early, early_proc):
@@ -430,11 +444,16 @@ async def _run(
         r.status = "dropped"
         job.say("hypothesis_dropped", "Critic", f"{r.title.en}: restates {dup} once verified, standing only on law that risk already cites", duplicate_of=dup, title=r.title.en, risk_id=r.id)
     job.say("agent_done", "Critic", f"{len(healed)} claim(s) re-anchored; {sum(r.status == 'dropped' for r in risks)} risk(s) withdrawn")
+    held = critic.held_back(risks, ledger)
+    if held and all(r.status == "dropped" for r in risks):  # an empty report after an outage would read as "no danger"
+        raise LLMError(f"No judge model could be reached, so none of the {len(held)} possible risk(s) could be checked against the law.")
+    unfinished = drafter.unfinished(held, review_cut, policy_missed)
 
     # 6. drafting ----------------------------------------------------------------------
     job.say("agent_start", "Memo Drafter", "Writing the memorandum")
     memo, letter = await drafter.draft(llm, doc.name, facts, route, risks, ledger, wage, job.emit)
-    citizen = drafter.citizen_view(route, risks, ledger, wage, letter, [v for v in proc_ledger if v.verdict != "dropped"], facts.pay_period)
+    memo.caveats = [*(n.en for n in unfinished), *(["Held back, not refuted: " + "; ".join(r.title.en for r in held) + "."] if held else []), *memo.caveats]
+    citizen = drafter.citizen_view(route, risks, ledger, wage, letter, [v for v in proc_ledger if v.verdict != "dropped"], facts.pay_period, complete=not unfinished)
     job.say("agent_done", "Memo Drafter", f"{len(memo.issues)} issues in the memo")
     job.say("step", None, "verify", step="verify")
 
@@ -475,6 +494,7 @@ async def _run(
         trace=[],
         stats=stats,
         four_ledgers=four,
+        unfinished=unfinished,
     )
     if compare:  # the samples: the comparison is part of the result, read from the warmed cache (spec 29 step 5.4)
         job.say("agent_start", "Ablation · plain LLM", "Asking a plain chatbot the same question, for the comparison")
@@ -546,6 +566,9 @@ def recompute_ledger(result: AnalysisResult, promises: Promises) -> FourLedgers:
     return result.four_ledgers
 
 
+NO_JUDGE = "No judge model could be reached, so nothing was checked and nothing changed."
+
+
 def confirm_term(result: AnalysisResult, months: int) -> FourLedgers:
     """POST /term: the user confirms or corrects the contract term the projection runs over, as with the OCR salary.
     The regex reading can miss or be ambiguous, and the term drives every projected amount. No model call; the
@@ -568,6 +591,8 @@ async def verify_pending(result: AnalysisResult, llm: LLM) -> FourLedgers:
     four = result.four_ledgers
     risks, claims = four.pending_risks, four.pending_claims
     rows = await verifier.verify_all(llm, get_corpus(), result.route, risks, claims)
+    if critic.held_back(risks, rows):  # it stays pending: an outage withdraws nothing
+        raise LLMError(NO_JUDGE)
     for r in risks:  # a risk none of whose claims passed is withdrawn, never shown as advice
         if not any(v.claim.risk_id == r.id and v.verdict != "dropped" for v in rows):
             r.status = "dropped"
@@ -596,6 +621,8 @@ async def reverify(result: AnalysisResult, llm: LLM) -> AnalysisResult:
         # verify_all reads each risk's claim ids: give it only the claims being re-checked
         sub = {r.id: r.model_copy(update={"claim_ids": [i for i in r.claim_ids if i in ids]}) for r in touched}
         rows = await verifier.verify_all(llm, get_corpus(), result.route, list(sub.values()), claims)
+        if any(g.unchecked for v in rows for g in v.gates):  # the risks stand as they were, and the notice stays
+            raise LLMError(NO_JUDGE)
         for rid, s in sub.items():  # a bench that sat again sets the risk's severity, as in a full run
             by_id[rid].bench, by_id[rid].severity = s.bench, s.severity
         new = {v.claim.id: v for v in rows}

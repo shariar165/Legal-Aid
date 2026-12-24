@@ -159,6 +159,28 @@ async def draft(
     return memo, L10n(bn=text_of(data.get("letter_bn"), letter_bn), en=text_of(data.get("letter_en"), letter_en))
 
 
+def unfinished(held: list[Risk], review_cut: bool, policy_missed: bool) -> list[L10n]:
+    """What the run could not check, in words for the person. The screens show it above the result: after an outage a
+    short list of dangers, or none, would read as good news."""
+    out = []
+    if held:
+        out.append(L10n(
+            en=f"{len(held)} possible danger{'s' if len(held) > 1 else ''} could not be checked against the law just now, so {'they are' if len(held) > 1 else 'it is'} not shown here. Check the contract again later, before you sign.",
+            bn=f"আরও {_bn(len(held))}টি সম্ভাব্য বিপদ এখন আইনের সঙ্গে মিলিয়ে দেখা যায়নি, তাই এখানে দেখানো হয়নি। সই করার আগে চুক্তিটি পরে আবার যাচাই করুন।",
+        ))
+    if review_cut:
+        out.append(L10n(
+            en="The second review, which looks for dangers beyond the known ones, could not finish, so some may be missing. Check the contract again later.",
+            bn="দ্বিতীয় পর্যালোচনা, যেটি তালিকার বাইরের বিপদ খোঁজে, শেষ করা যায়নি। তাই কিছু বিপদ বাদ পড়ে থাকতে পারে। চুক্তিটি পরে আবার যাচাই করুন।",
+        ))
+    if policy_missed:
+        out.append(L10n(
+            en="The employer's own policy could not be compared with this contract.",
+            bn="নিয়োগকর্তার নিজের নীতির সঙ্গে চুক্তিটি মিলিয়ে দেখা যায়নি।",
+        ))
+    return out
+
+
 PAY_PERIOD = {"hour": ("hour", "ঘণ্টা"), "day": ("day", "দিন"), "week": ("week", "সপ্তাহ"), "year": ("year", "বছর")}
 
 
@@ -170,7 +192,7 @@ def _pay_note(period: str) -> L10n:
 
 
 def citizen_view(route: RouteDecision, risks: list[Risk], ledger: list[Verification], wage: WageCalc | None, letter: L10n, procedural: list[Verification],
-                 pay_period: str | None = None) -> CitizenView:
+                 pay_period: str | None = None, complete: bool = True) -> CitizenView:
     live = sorted([r for r in risks if r.status != "dropped"], key=lambda r: SEVERITY_ORDER[r.severity])
 
     def cites(risk_ids: list[str], extra: list[Verification] | None = None) -> list[CitizenCitation]:
@@ -185,12 +207,14 @@ def citizen_view(route: RouteDecision, risks: list[Risk], ledger: list[Verificat
     # every live danger reaches the card (spec 29 step 6.1); the screen shows the first 4 and opens the rest. The actions
     # come from the top 4 only. Contradictions with the employer's policy get their own card.
     dangers = [r for r in live if r.origin != "policy"]
+    none = L10n(bn="বড় কোনো বিপদ পাওয়া যায়নি।", en="No serious danger was found.") if complete else L10n(
+        bn="এখন পর্যন্ত বড় কোনো বিপদ পাওয়া যায়নি, কিন্তু যাচাই শেষ হয়নি।", en="No serious danger was found so far, but the check is not finished.")
     top = dangers[:4]
     cards.append(
         CitizenCard(
             kind="danger",
             title=L10n(bn="বিপদ কী", en="What is the danger"),
-            lines=[r.citizen_line for r in dangers] or [L10n(bn="বড় কোনো বিপদ পাওয়া যায়নি।", en="No serious danger was found.")],
+            lines=[r.citizen_line for r in dangers] or [none],
             citations=cites([r.id for r in dangers]),
         )
     )

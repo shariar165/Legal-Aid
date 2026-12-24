@@ -736,7 +736,7 @@ async def _rule(llm: LLM, case: Case, final: list[Seat], reviewed: bool, opts: O
     reasons = no_opinion + (notes or [])
     if agreement == "split":
         reasons.append(f"verdict split {vote}")
-    elif agreement == "majority":
+    elif len(verdicts) > 1:  # not when two agree and the third gave no opinion
         reasons.append(f"verdicts differ ({votes}–{3 - votes})")
     if spread >= 2:
         reasons.append(f"severity spread of {spread} notches")

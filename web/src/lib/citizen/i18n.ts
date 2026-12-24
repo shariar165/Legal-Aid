@@ -290,7 +290,9 @@ export function countryCheckLine(dest: { name: L10n; of: L10n | null; supported:
     : `We do not have the labour law of ${dest.name.en} yet. Only Bangladesh law and ILO standards were checked.`;
 }
 
-export function bannerTitle(count: number, lang: Lang): string {
+/** `complete`: false when part of the check could not run. Nothing found is then no good news. */
+export function bannerTitle(count: number, lang: Lang, complete = true): string {
+  if (count === 0 && !complete) return lang === "bn" ? "যাচাই শেষ হয়নি" : "The check is not finished";
   if (count === 0) return lang === "bn" ? "বড় কোনো বিপদ পাওয়া যায়নি" : "No serious danger found";
   return lang === "bn"
     ? `সাবধান! চুক্তিতে ${formatNumber(count, "bn")}টি বড় বিপদ আছে`

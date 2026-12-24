@@ -74,7 +74,20 @@ def _short_cite(r: AnalysisResult, cid: str) -> str:
     return name
 
 
+_CONTROL = {i: None for i in range(32) if chr(i) not in "\n\t\r"}
+
+
+def _printable(value):
+    """Without control characters: Word files cannot hold them, and a model's answer or a file's name now and then does."""
+    if isinstance(value, str):
+        return value.translate(_CONTROL)
+    if isinstance(value, dict):
+        return {k: _printable(v) for k, v in value.items()}
+    return [_printable(v) for v in value] if isinstance(value, list) else value
+
+
 def memo_docx(r: AnalysisResult) -> bytes:
+    r = AnalysisResult.model_validate(_printable(r.model_dump()))
     d = Docx()
     style = d.styles["Normal"]
     style.font.name = "Calibri"
@@ -93,6 +106,11 @@ def memo_docx(r: AnalysisResult) -> bytes:
         row.cells[0].text, row.cells[1].text = k, v
         row.cells[0].paragraphs[0].runs[0].bold = True
     _fixed_widths(head, (0.12, 0.88))
+
+    if r.unfinished:  # before anything else: what is missing from this memo
+        d.add_paragraph().add_run("This review is not complete.").bold = True
+        for n in r.unfinished:
+            d.add_paragraph(n.en, style="List Bullet")
 
     # page 1: every risk on one table, so the memo reads at a glance before the analysis
     sections = {v.claim.citation_id: v.section for v in r.ledger if v.section}

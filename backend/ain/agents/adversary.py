@@ -701,7 +701,8 @@ async def run(
                 max_tokens=3500,
             )
         except LLMError as e:  # these hypotheses stay unproven and are not shown; the others still go on
-            emit(TraceEvent(t=0, type="agent_progress", agent="Adversarial Counsel", message=f"Could not ground {', '.join(keys)}: {str(e)[:160]}", data={"skipped": keys}))
+            left_out = {"skipped": keys} if len(keys) == 1 else {"retry": keys}  # a batch is asked again below, one by one
+            emit(TraceEvent(t=0, type="agent_progress", agent="Adversarial Counsel", message=f"Could not ground {', '.join(keys)}: {str(e)[:160]}", data=left_out))
             return {}
 
     batches = _ground_batches(candidates)

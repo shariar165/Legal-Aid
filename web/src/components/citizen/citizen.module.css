@@ -1818,8 +1818,8 @@ a.citName {
   color: var(--muted);
 }
 
-/* spec 32: a law this result cites changed after the check */
-.lawChanged {
+/* a law this result cites changed after the check (spec 32), or part of the check could not run (spec 37) */
+.heroNotice {
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -1834,12 +1834,12 @@ a.citName {
   text-align: start;
 }
 
-.lawChanged svg {
+.heroNotice svg {
   flex: none;
   margin-top: 3px;
 }
 
-.lawChanged a,
+.heroNotice a,
 .linkBtn {
   min-height: 24px;
   padding: 0;

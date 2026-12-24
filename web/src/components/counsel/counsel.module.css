@@ -1390,6 +1390,12 @@ a.citeChip:hover {
   flex: none;
 }
 
+/* over a result: what the run could not check (spec 37) */
+.unfinishedNote {
+  composes: troubleNote;
+  margin-bottom: 16px;
+}
+
 .stateCard .more {
   width: 100%;
 }
