@@ -1,0 +1,51 @@
+# Makes the Bangla voice on GitHub's computers (spec 39), so that nobody has to download it: the voice file, the list of
+# sentences and their recordings, put on the branch it runs on. Free, because the repository is public.
+# After a sentence changed: Actions → Bangla voice → Run workflow, on the branch with the change.
+name: Bangla voice
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+
+      - name: The voice file, once
+        if: hashFiles('web/voice/bn-vits.onnx') == ''
+        working-directory: web
+        run: |
+          python -m venv /tmp/voice
+          /tmp/voice/bin/pip install -q -r voice/requirements.txt
+          /tmp/voice/bin/python voice/export.py
+
+      - name: The sentences
+        timeout-minutes: 10
+        working-directory: backend
+        run: |
+          python -m venv /tmp/backend
+          /tmp/backend/bin/pip install -q -r requirements-lite.txt
+          /tmp/backend/bin/python -m scripts.voice_lines https://jukti-bd.vercel.app
+
+      - name: The recordings
+        working-directory: web
+        run: |
+          npm ci
+          npm test
+          npm run voice
+
+      - name: Onto the branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/voice web/public/voice web/src/lib/voice/recorded.json
+          git diff --cached --quiet || git commit -q -m "The Bangla voice and its recordings, made on GitHub"
+          git pull -q --rebase && git push

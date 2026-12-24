@@ -654,7 +654,7 @@
   background: var(--line-strong);
 }
 
-/* read-aloud asked for on a device with no voice for the language (spec 28) */
+/* under a Listen button: the voice is on its way, is a computer's (spec 39), or can't be had (spec 28) */
 .voiceNote {
   margin: 0;
   padding: 8px 16px;
@@ -662,6 +662,11 @@
   line-height: 1.45;
   color: var(--ink-2);
   background: var(--subtle);
+}
+
+.listenRow + .voiceNote {
+  margin-top: -8px;
+  border-radius: var(--r);
 }
 
 .playFill {

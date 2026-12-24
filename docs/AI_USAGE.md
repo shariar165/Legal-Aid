@@ -66,7 +66,8 @@ offline replay mode" · "Token-bucket rate pacing from provider headers".
 
 **Tick:** ChatGPT (OpenAI's open-weight **GPT-OSS 120B / 20B**, via Groq) · Qwen (**Qwen 3.8 27B**, via Groq) ·
 Claude (**development**: the code was written with Claude Code). **Add:** Google **Gemma 4 31B / 26B** ·
-Recursive **Flint v1.1** (Regal, and backups) · **multilingual-e5-small** (embeddings) · **EasyOCR** (bn + en).
+Recursive **Flint v1.1** (Regal, and backups) · **multilingual-e5-small** (embeddings) · **EasyOCR** (bn + en) ·
+**bangladeshi-bangla-tts-vits** by Emtiaz Uddin Ahmed (the Bangla voice).
 (Not Gemini, Llama, Grok, Mistral, DeepSeek or Kimi: don't tick them.)
 
 ## How & why did you use these LLMs? (/5)
@@ -135,7 +136,8 @@ embeddings) · rank-bm25 (keyword retrieval) · NumPy (vector search) · EasyOCR
 PyMuPDF (PDF text and corpus curation) · python-docx (DOCX input and memo export) · RapidFuzz (quote-fidelity gate) ·
 diskcache (LLM response cache) · argon2-cffi + cryptography/Fernet (passwords, encryption at rest) · PyYAML (playbook,
 countries, routing) · the official MCP Python SDK (our MCP server) · pytest (274 offline tests) · Next.js 16 + React
-19 (UI) · Recharts (charts on /docs) · n8n (workflow automation) · Docker (one-container deploy).
+19 (UI) · Recharts (charts on /docs) · ONNX Runtime + lamejs (the Bangla voice, on our own web server) · n8n (workflow
+automation) · Docker (one-container deploy).
 
 ## Agent frameworks & orchestration (/7)
 
@@ -208,7 +210,8 @@ run in Node. Import the two workflows into a running n8n once before claiming th
 ## Local / on-device LLMs
 
 Leave blank (no local LLM runtime). Under "anything else" mention that the models which see the raw document run
-locally: EasyOCR for photos and multilingual-e5 for embeddings, both on CPU.
+locally: EasyOCR for photos and multilingual-e5 for embeddings, both on CPU. The Bangla voice runs on our own web server,
+so no text goes to a speech service.
 
 ## Agentic frameworks used
 

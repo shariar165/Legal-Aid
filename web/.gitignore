@@ -16,6 +16,9 @@
 # in-browser OCR files, copied from node_modules by scripts/copy-ocr.mjs (spec 28)
 /public/ocr/
 
+# made by `npm run voice`: a page to hear every recording
+/voice/listen.html
+
 # next.js
 /.next/
 /out/

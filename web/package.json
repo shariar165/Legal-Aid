@@ -9,10 +9,13 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --test \"scripts/check/*.test.mjs\""
+    "test": "node --experimental-strip-types --test \"scripts/check/*.test.mjs\"",
+    "voice": "node --experimental-strip-types --no-warnings scripts/voice/record.mjs"
   },
   "dependencies": {
+    "@breezystack/lamejs": "1.2.7",
     "next": "16.5.3",
+    "onnxruntime-node": "1.31.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "recharts": "3.11.3",

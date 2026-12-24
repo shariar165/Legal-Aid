@@ -9,7 +9,7 @@
 # ---------------------------------------------------------------- web build
 FROM node:22-slim AS web
 WORKDIR /web
-COPY web/package.json web/package-lock.json ./
+COPY web/package.json web/package-lock.json web/.npmrc ./
 RUN npm ci
 COPY web/ ./
 # relative API calls + the /api rewrite to the backend inside the container
@@ -40,6 +40,9 @@ COPY --chown=user backend/ backend/
 COPY --chown=user --from=web /web/.next web/.next
 COPY --chown=user --from=web /web/node_modules web/node_modules
 COPY --chown=user --from=web /web/package.json /web/next.config.ts web/
+COPY --chown=user --from=web /web/public web/public
+# the Bangla voice (spec 39)
+COPY --chown=user --from=web /web/voice web/voice
 COPY --chown=user docker/start.sh ./start.sh
 
 # Accounts and encrypted results live under /home/user/data (the LLM answer cache in backend/.cache). On a Space without

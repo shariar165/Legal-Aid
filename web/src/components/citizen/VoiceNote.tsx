@@ -1,21 +1,15 @@
-"use client";
-
 import { STRINGS, type Lang } from "@/lib/citizen/i18n";
+import type { useSpeech } from "@/lib/citizen/useSpeech";
 import styles from "./citizen.module.css";
 
-/** Desktop browsers other than Edge: Chrome and Firefox on a computer have no Bangla voice, Edge has natural ones. */
-function edgeWouldHelp(lang: Lang): boolean {
-  if (lang !== "bn" || typeof navigator === "undefined") return false;
-  const ua = navigator.userAgent;
-  return !/Android|iPhone|iPad|Mobile/i.test(ua) && !/\bEdg\//.test(ua);
-}
-
-/** The honest line shown when read-aloud has no voice for the language (spec 28). Only rendered after a click. */
-export function VoiceNote({ lang }: { lang: Lang }) {
+/** The line under the Listen button `id`: its voice is on the way, is made by a computer (spec 39), or can't be had (spec 28). */
+export function VoiceNote({ id, lang, speech }: { id: string; lang: Lang; speech: ReturnType<typeof useSpeech> }) {
+  const T = STRINGS.voice;
+  if (speech.playingId === id && !speech.waiting) return <p className={styles.voiceNote}>{T.synthetic[lang]}</p>;
+  if (speech.playingId !== id && speech.noVoice !== id) return null;
   return (
     <p className={styles.voiceNote} role="status">
-      {STRINGS.voice.none[lang]}
-      {edgeWouldHelp(lang) && ` ${STRINGS.voice.edge.bn}`}
+      {(speech.waiting ? T.waiting : T.none)[lang]}
     </p>
   );
 }

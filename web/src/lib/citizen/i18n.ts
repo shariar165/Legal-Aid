@@ -151,14 +151,14 @@ export const STRINGS = {
     home: { bn: "নতুন চুক্তি দেখান", en: "Check a contract" },
   },
 
-  // read-aloud on a device without a voice for the language (spec 28)
+  // under a Listen button: what is going on with the voice (specs 28 and 39)
   voice: {
     none: {
-      bn: "এই ডিভাইসের ব্রাউজারে বাংলা পড়ে শোনানোর কণ্ঠ নেই। লেখাটি পড়ে দেখুন, অথবা কাউকে পড়ে শোনাতে বলুন।",
+      bn: "এখন পড়ে শোনানো যাচ্ছে না। ইন্টারনেট দেখে আবার চাপুন, অথবা কাউকে পড়ে শোনাতে বলুন।",
       en: "This browser has no English voice to read this aloud. Please read the text instead.",
     },
-    // computers only: Chrome and Firefox there have no Bangla voice, Edge has natural bn-BD voices
-    edge: { bn: "কম্পিউটারে Microsoft Edge ব্রাউজারে খুললে বাংলায় পড়ে শোনানো যায়।" },
+    waiting: { bn: "কণ্ঠ তৈরি হচ্ছে, একটু অপেক্ষা করুন…", en: "Getting the voice ready…" },
+    synthetic: { bn: "কম্পিউটারে তৈরি কণ্ঠ", en: "Computer-made voice" },
   },
 
   result: {

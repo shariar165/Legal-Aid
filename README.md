@@ -193,6 +193,7 @@ backend/
 Dockerfile        one-container build (FastAPI + Next.js on port 7860) for Docker / Hugging Face Spaces; docker/start.sh
   tests/          offline pytest suite
 web/              Next.js app: citizen UI (/), Counsel workspace (/counsel), live docs + system status (/docs)
+  voice/          the Bangla voice: the model, how it was made, the sentences recorded with it
 automation/n8n/   self-hosted n8n workflows: law freshness watch, analysis digest
 docs/             AI_USAGE.md (how AI is used in the build) and specs/ (the approved plan behind each feature)
 AGENTS.md         rules and workflow for coding agents (CLAUDE.md points to it); .claude/skills/ holds project skills
@@ -226,6 +227,8 @@ Add `GROQ_API_KEY`, `OPENROUTER_API_KEY` and `AIN_DATA_KEY` (a Fernet key: `pyth
 the browser calls only its own origin. Set `AIN_INTERNAL_API` to the backend's public URL and Vercel rewrites
 `/api/*` there, which keeps the session cookie first-party. That variable is read at build time, so changing it needs
 a redeploy, and the backend's `AIN_CORS` must list the Vercel origin. Spec: `docs/specs/2026-11-18-21-vercel-deploy.md`.
+The Bangla voice speaks there too, in one function (`/speak`, 108 MB, up to 0.7 GB of memory while it speaks): it does not
+fit Railway's 0.5 GB. `web/.npmrc` keeps the install from also fetching libraries for graphics cards. Spec 39.
 
 **Railway (backend, lite)**: `cd backend && bash scripts/railway_up.sh --service backend` copies exactly what the
 server reads (code, corpus with its pinned BM25 statistics, demo files, the warmed LLM cache; never `.data`, `runs/` or
@@ -389,8 +392,8 @@ The tests cover:
    - The Bangla ticker names each agent as it works, and the take-home pay appears before the law checks end. The
      salary card says the photo is blurry (OCR confidence 77%): confirm RM 1,200.
    - The result opens by itself: RM 550 a month against the RM 1,700 minimum, the things to do now, and "চিঠি দেখুন ও
-     পাঠান" for the letter to the agency. "আরও ৫টি দেখুন" opens the rest of the dangers. It can be read aloud in Bangla
-     where the phone has a Bangla voice (otherwise it says so).
+     পাঠান" for the letter to the agency. "আরও ৫টি দেখুন" opens the rest of the dangers. "শুনুন" reads a card
+     or the letter aloud, in Bangla on any phone.
    - The trust line under the money ("২৮টি আইনি দাবি যাচাই করা · ১টি বাদ") opens Counsel's Checks with the same numbers.
    - The address bar shows `/r/<id>`: reload and the result comes back; on another phone the link says the result is not there.
 2. **Counsel, 90 s.** In `/counsel`, start *Malaysia · machine operator* as **Text** and watch the Case Room fill in:
@@ -488,10 +491,13 @@ The tests cover:
 - **A result link works only on the device that ran it.** `/r/<id>` belongs to that browser's session (guests are
   deleted after 7 days); anyone else gets "this result is no longer here" and, for a sample, a button to run it
   again. Results survive backend redeploys, because they live on the `/data` volume.
-- **Read-aloud needs a voice for the language on the device.** Chrome on Windows has no Bangla voice; the card then
-  says so instead of playing, and on a computer points to Microsoft Edge, whose natural bn-BD voices do read it (checked
-  on the live site). Long text is spoken in sentence chunks, so Chrome's ~15 s limit no longer cuts the letter off.
-  It was heard working in Edge on a computer and on an Android phone; an iPhone has not been tried yet.
+- **The Bangla voice is a computer's (spec 39).** It is one female voice, and it cannot spell: numbers, currencies, years
+  and section numbers are turned into Bangla words by our own rules, an acronym is read letter by letter, and a foreign name
+  only comes out roughly. Sentences that Jukti knows beforehand are recorded, checked by speech recognisers, and play at
+  once. The rest (a letter that a model wrote, a danger outside the playbook) is made when asked for, unchecked, and the
+  first words take a few seconds. That uses Vercel's free plan, whose 4 hours of computing a month are about 5 hours of such
+  speech, so it stops after 12,000 letters an hour. Then, and offline, the device's own voice reads on, or the screen says
+  that it can't. English is always read by the device's voice. An iPhone has not been tried yet.
 - **The hosted demo is slower and less precise than the local one.** It retrieves with BM25 only, and Groq's free
   tier queues calls (rate waits of over a minute), so even the 7-call control document can take several minutes. On
   2026-11-20 the clean control contract came back from the hosted demo with one danger (an Adversary interaction risk
