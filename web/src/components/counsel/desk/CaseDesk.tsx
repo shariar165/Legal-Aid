@@ -95,7 +95,7 @@ export function CaseDesk({ result, reload, onAsk, clause }: Props) {
   };
 
   return (
-    <div className={s.desk} lang={lang}>
+    <main className={s.desk} lang={lang}>
       <MoneyHero
         result={result}
         lang={lang}
@@ -184,6 +184,6 @@ export function CaseDesk({ result, reload, onAsk, clause }: Props) {
           verifying={verifying}
         />
       </div>
-    </div>
+    </main>
   );
 }
