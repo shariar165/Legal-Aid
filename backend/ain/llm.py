@@ -250,6 +250,7 @@ _pacers: dict[str, _Pacer] = {}
 _buckets: dict[tuple[str, str], _TokenBucket] = {}
 _out_avg: dict[tuple[str, str, str], float] = {}  # (provider, model, task kind) -> usual completion tokens (spec 34.2c)
 _cooling: dict[tuple[str, str], float] = {}  # (provider, model) -> when its cool-down ends (spec 34.2d)
+_cooling_why: dict[tuple[str, str], str] = {}  # "rate limited" or "too slow": what a fallback answer then says
 _proven: set[tuple[str, str]] = set()  # free models that answered since they last cooled: no longer one-at-a-time
 _probes: dict[tuple[str, str], asyncio.Lock] = {}
 _tripped: dict[str, float] = {}  # provider -> wall-clock time its daily quota resets
@@ -280,8 +281,9 @@ def _learn_output(prov: config.ProviderConfig, model: str, task: str, completion
         _out_avg[k] = completion if k not in _out_avg else 0.5 * _out_avg[k] + 0.5 * completion
 
 
-def mark_cooling(provider: str, model: str, seconds: float) -> None:
+def mark_cooling(provider: str, model: str, seconds: float, why: str = "rate limited") -> None:
     _cooling[(provider, model)] = time.time() + seconds
+    _cooling_why[(provider, model)] = why
     _proven.discard((provider, model))
 
 
@@ -293,10 +295,14 @@ def is_cooling(provider: str, model: str) -> bool:
     return until is not None
 
 
+def cooling_why(provider: str, model: str) -> str:
+    return _cooling_why.get((provider, model), "rate limited")
+
+
 def cooling() -> list[dict]:
-    """Models sitting out a cool-down after a 429, for /api/health."""
+    """Models sitting out a cool-down after a 429 or a slow answer, for /api/health."""
     now = time.time()
-    return [{"provider": p, "model": m, "seconds_left": round(until - now)} for (p, m), until in sorted(_cooling.items()) if until > now]
+    return [{"provider": p, "model": m, "seconds_left": round(until - now), "why": cooling_why(p, m)} for (p, m), until in sorted(_cooling.items()) if until > now]
 
 
 def _coolable(prov: config.ProviderConfig, model: str, last: bool) -> bool:
@@ -394,6 +400,7 @@ def reset_breakers() -> None:
     _buckets.clear()
     _out_avg.clear()
     _cooling.clear()
+    _cooling_why.clear()
     _proven.clear()
     _probes.clear()
 
@@ -704,8 +711,8 @@ class LLM:
         try:
             async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=15.0)) as client:
                 for attempt in range(attempts):
-                    if coolable and is_cooling(prov.name, model):  # it answered 429 while this call queued for it
-                        raise _RouteFailed(f"{where}: cooling down after a 429", "rate limited")
+                    if coolable and is_cooling(prov.name, model):  # it answered 429, or too slowly, while this call queued for it
+                        raise _RouteFailed(f"{where}: cooling down ({cooling_why(prov.name, model)})", cooling_why(prov.name, model))
                     delay = pacer.slot(prov.rpm)
                     if bucket and not honest:
                         delay = max(delay, bucket.reserve(need))  # the two clocks run together: the longer one decides
@@ -731,14 +738,21 @@ class LLM:
                             else:
                                 stack.callback(probe.release)
                                 if is_cooling(prov.name, model):
-                                    raise _RouteFailed(f"{where}: cooling down after a 429", "rate limited")
+                                    raise _RouteFailed(f"{where}: cooling down ({cooling_why(prov.name, model)})", cooling_why(prov.name, model))
                         if opts.slot_after_wait and not held:  # spec 34.2a: the slots are for sending, not for waiting
                             await stack.enter_async_context(self._sem)
                             await stack.enter_async_context(self._model_slot(route))
                         t.wait_s += time.monotonic() - queued
                         sent = time.monotonic()
                         try:
-                            r = await client.post(f"{prov.base_url}/chat/completions", json=body, headers=headers)
+                            # httpx limits each read, and a provider that keeps the line open resets it: this limits the whole answer
+                            async with asyncio.timeout(opts.slow_after_s or None if coolable else None):
+                                r = await client.post(f"{prov.base_url}/chat/completions", json=body, headers=headers)
+                        except TimeoutError:  # the next route answers now, and the next calls do not wait to find out again
+                            t.http_s += time.monotonic() - sent
+                            for m in (model, *route.fallbacks):
+                                mark_cooling(prov.name, m, opts.cooldown_s, "too slow")
+                            raise _RouteFailed(f"{where}: no answer in {opts.slow_after_s:g} s, skipped for {opts.cooldown_s:g} s", "too slow") from None
                         except httpx.TransportError as e:
                             last_err = e
                         t.http_s += time.monotonic() - sent
@@ -843,7 +857,7 @@ def _fallback_why(role: str, route: Route, used: str, failed: str | None) -> str
         return _pick_why.get(role)
     primary = all_routes(role)[0]
     if route.model != primary.model and is_cooling(primary.prov.name, primary.model):  # spec 34.2d: skipped, not asked
-        return "rate limited"
+        return cooling_why(primary.prov.name, primary.model)
     return None
 
 

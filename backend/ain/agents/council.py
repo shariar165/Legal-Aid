@@ -28,7 +28,8 @@ from __future__ import annotations
 
 import asyncio
 
-from ain import config
+from ain import config, countries
+from ain.agents import pay
 from ain.agents.bench import BY_ID, MIN_QUOTE_CHARS, PERSONAS, SEV, Persona, _fake_quote, cited_text, model_name, window
 from ain.agents.verifier import gate_currency, quote_score
 from ain.llm import LLM, LLMError, str_items
@@ -311,9 +312,15 @@ async def extra_sections(result: AnalysisResult, risk: Risk, allowed: list[str])
     return fresh[:EXTRA_SECTIONS]
 
 
+def _clauses(result: AnalysisResult) -> list[Clause]:
+    """The contract's clauses as the members read them (pay.plain), so a member's quote is checked against the same text."""
+    country = countries.by_name(result.facts.destination_country)
+    return [c.model_copy(update={"text": pay.plain(c.text, country)}) for c in result.document.clauses]
+
+
 def _clauses_shown(result: AnalysisResult, risk: Risk | None) -> list[Clause]:
     """The clauses at issue, and for a risk the few others closest to it, in document order of importance."""
-    clauses = result.document.clauses
+    clauses = _clauses(result)
     by_id = {c.id: c for c in clauses}
     ids = risk.clause_ids if risk else [i for r in result.risks if r.status != "dropped" for i in r.clause_ids]
     shown = [by_id[i] for i in dict.fromkeys(ids) if i in by_id]
@@ -436,7 +443,7 @@ async def ask(
         temperature=0.7,
         max_tokens=700,
     )
-    return _reply(p, llm, out, fallback, allowed, risk=risk, clauses={c.id: c for c in result.document.clauses})
+    return _reply(p, llm, out, fallback, allowed, risk=risk, clauses={c.id: c for c in _clauses(result)})
 
 
 async def chat(
@@ -559,7 +566,7 @@ async def rebut(
         max_tokens=600,
     )
     sections = {**_sections(result, allowed), **{s.citation_id: s for s in extras}}
-    clauses = {c.id: c for c in result.document.clauses}
+    clauses = {c.id: c for c in _clauses(result)}
     return _reply(p, llm, out, fallback, allowed, round_=2, risk=risk, first=mine, sections=sections, clauses=clauses, ledger_ids=set(ledger_allowed))
 
 

@@ -152,7 +152,7 @@ class OutboundCall(BaseModel):
     chars: int
     cached: bool = False
     fallback: bool = False  # answered by a backup provider or a fallback model, not the configured primary
-    fallback_reason: str | None = None  # why: "key rejected", "model gone", "rate limited", "daily quota used up"…
+    fallback_reason: str | None = None  # why: "key rejected", "model gone", "rate limited", "too slow", "daily quota used up"…
     recorded: bool = False  # replayed from a `replay_only` model the role no longer calls (spec 34.3b); never a fallback
     task: str = ""  # the prompt's task ("entailment", "adversary_ground"…), so a timing report can group calls
     # where the call's time went (spec 34.1); zeros for a cached or fake answer

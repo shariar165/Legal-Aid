@@ -8,6 +8,7 @@
 #   absent:  rule fires when NONE of these patterns appear anywhere in the document
 #   fact:    name of a deterministic check in agents/risk_analyst.py (uses extracted facts / wage calculator)
 # packs:     the rule runs only when the Jurisdiction Router selected at least one of these packs
+# unless:    rules that go first: a clause one of them has named is theirs, and this rule leaves it alone
 # anchors:   default legal propositions; anchors_by_pack overrides them per regime (Labour Act vs EPZ)
 
 - id: PB-PASSPORT
@@ -267,7 +268,18 @@
   packs: [bd_migration, bd_contract]
   title: {en: "Worker gives up the right to complain or sue", bn: "অভিযোগ বা মামলা করার অধিকার কেড়ে নেওয়া হয়েছে"}
   trigger:
-    regex: ['waive[sd]? (all )?(claims|rights)', 'shall not (file|bring|lodge|make) any (complaint|claim|case|suit)', 'not (be )?entitled to (claim|sue|complain)']
+    regex:
+      - 'waive[sd]? (all )?(claims|rights)'
+      - 'shall not (file|bring|lodge|make) any (complaint|claim|case|suit)'
+      - 'not (be )?entitled to (claim|sue|complain)'
+      # the same ban in other words: "shall not complain to BMET", "may not go to any court", "has no right to sue"
+      - '\b(shall|may|must|will|can|should) ?(not|never) (\w+ ){0,3}?(complain|sue|litigate)\b'
+      - '\b(shall|may|must|will|can|should) ?(not|never) (\w+ ){0,3}?(file|bring|lodge|make|submit|raise|register|start|pursue)\b[^.]{0,30}\b(complaints?|claims?|lawsuits?|suits?|legal action|(?<!in any )cases?)\b'
+      - '\b(shall|may|must|will|can|should) ?(not|never) (\w+ ){0,3}?(go to|approach|contact|appeal to|report to|seek|take|visit)\b[^.]{0,60}\b(courts?|tribunal|legal action|BMET|embassy|high commission|labou?r (office|department|court|ministry))\b'
+      - '\b(no right|not( be)? (allowed|permitted)|agrees? not|(waives?|gives? up) (the|his|her|any|all) rights?|prohibited|barred|forbidden) (to|from|of) [^.]{0,60}\b(complain\w*|su(e|ing)|legal action|courts?|tribunal|BMET|embassy|high commission)\b'
+      - '\bno (complaint|claim|case|suit|legal action)\b[^.]{0,40}\b(shall|may|can|will) be (made|filed|brought|lodged|raised|taken|started|accepted)\b'
+      - '(অভিযোগ|নালিশ|মামলা|আইনি ব্যবস্থা|আইনগত ব্যবস্থা)[^।]{0,60}((পার|কর|যা)(বে|বেন|িবে|িবেন|ইবে) ?না|নিষেধ|নিষিদ্ধ|অধিকার[^।]{0,20}(নেই|নাই|থাকবে না|থাকিবে না))'
+      - '(আদালত|দূতাবাস|বিএমইটি|BMET|হাইকমিশন|শ্রম অফিস)[^।]{0,40}(যেতে|যাইতে|যাওয়া|যোগাযোগ|শরণাপন্ন)[^।]{0,30}((পার|কর|যা)(বে|বেন|িবে|িবেন|ইবে) ?না|নিষেধ|নিষিদ্ধ)'
   question: Does the clause bar the worker from complaining to authorities or courts, or make claims lapse after a short time?
   clash: "Choice of foreign law cannot remove the statutory right of a Bangladeshi migrant worker to sue in Bangladesh, and an agreement restricting legal proceedings is void under the Contract Act."
   anchors:
@@ -388,7 +400,10 @@
   title: {en: "The worker is left with nowhere to bring a complaint or dispute", bn: "অভিযোগ বা বিরোধ নিয়ে যাওয়ার কোনো জায়গা কর্মীর থাকছে না"}
   trigger:
     # a ban on going to BMET, the mission or the courts in Bangladesh, and the clause that sends the contract to foreign law
-    regex: ['shall not (file|bring|lodge|make) any (complaint|claim|case|suit)[^.]{0,120}(BMET|Bangladesh|embassy|high commission|mission|court)', 'governed by the laws? of (?!(the People.s Republic of )?Bangladesh)']
+    regex:
+      - 'shall not (file|bring|lodge|make) any (complaint|claim|case|suit)[^.]{0,120}(BMET|Bangladesh|embassy|high commission|mission|court)'
+      - '\b(shall|may|must|will|can|should) ?(not|never) (\w+ ){0,3}?(complain|sue|go to|approach|contact|appeal|report|file|bring|lodge|submit|raise)\b[^.]{0,120}\b(BMET|Bangladesh|embassy|high commission|mission|courts?)\b'
+      - 'governed by the laws? of (?!(the People.s Republic of )?Bangladesh)'
   question: Taken together, do these clauses leave the worker nowhere to bring a complaint or dispute, because complaints in Bangladesh (BMET, the Bangladesh mission, the courts) are barred while the contract is governed by foreign law and names no court, tribunal or labour office the worker can go to instead?
   clash: "A Bangladeshi migrant worker keeps the statutory right to sue in Bangladesh and to the help of the Bangladesh mission abroad, whatever law the contract chooses."
   anchors:
@@ -411,6 +426,46 @@
   citizen_line: {en: "The contract tries to leave you with no place to complain. You can still go to BMET, the embassy or a court.", bn: "চুক্তিটি আপনার অভিযোগ করার সব পথ বন্ধ করতে চায়। তবুও আপনি BMET, দূতাবাস বা আদালতে যেতে পারবেন।"}
   action: {en: "Ask for a clause naming where you can complain, and keep the BMET and embassy contacts.", bn: "কোথায় অভিযোগ করবেন, তা চুক্তিতে লিখে নিন, আর BMET ও দূতাবাসের যোগাযোগ রাখুন।"}
   mitigation: "Nothing in this Contract limits the Worker's right to complain to BMET or the Bangladesh Mission, or to sue in Bangladesh under section 28 of the Overseas Employment and Migrants Act 2013; disputes may also be referred to the labour authority of the host country."
+
+- id: PB-EXIT-CHARGE
+  category: forced_labour
+  severity: high
+  packs: [bd_migration]
+  # Money for leaving is often the recruitment cost again, or stands in one clause with it. That clause is PB-RECRUIT-FEE's.
+  # So this rule is not in the Adversary's list of what the playbook covers either (adversary.run).
+  unless: [PB-RECRUIT-FEE]
+  title: {en: "The worker must pay money to leave the job early", bn: "মেয়াদ শেষের আগে চাকরি ছাড়লে কর্মীকে টাকা দিতে হবে"}
+  trigger:
+    # "([^.]|\.(?=\d))" stays in one sentence: the point in "RO 300.000" does not end it
+    regex:
+      # he leaves … he pays
+      - '\b(leaves|leaving|(to|you|they|workers) leave|resign\w*|quits?|abscond\w*|runs? away|((ends?|breaks?|cancels?)|terminat\w+( of)?)( the| this| his| her| your)? (contract|agreement|employment|job))\b([^.]|\.(?=\d)){0,200}\b(worker|employee|he|she|they|you) (\w+ ){0,6}?(pay|refund|repay|reimburse|compensate|forfeits?)\b'
+      # he pays … if he leaves
+      - '\b(worker|employee|he|she|they|you) (\w+ ){0,6}?(pay|refund|repay|reimburse|compensate|forfeits?)\b([^.]|\.(?=\d)){0,200}\b(if|when|should|in case|in the event|upon|for)\b([^.]|\.(?=\d)){0,60}\b(leaves|leaving|(you|they|workers) leave|resign\w*|quits?|abscond\w*|runs? away|(ends?|breaks?|cancels?|terminates?)( the| this| his| her| your)? (contract|agreement|employment|job)|early (exit|termination))\b'
+      # leaving … a penalty, and a penalty … for leaving
+      - '\b(leaves|leaving|resign\w*|quits?|abscond\w*|runs? away|breaks?( the| this| his| her| your)? contract)\b([^.]|\.(?=\d)){0,160}(?<!without )(?<!no )\b(penalt(y|ies)|fined?|liquidated damages|forfeit(s|ed)?)\b'
+      - '(?<!without )(?<!no )\b(penalt(y|ies)|fine|compensation|liquidated damages)\b([^.]|\.(?=\d)){0,60}\b(for|on|upon|in case of) (early )?(leaving|resign\w*|absconding|exit)\b'
+      - '((চাকরি|চাকুরি|কাজ|কর্মস্থল|কোম্পানি) ?(ছাড়|ছেড়ে|ত্যাগ)|পদত্যাগ|চলে গেলে|পালি(য়ে|য়া))[^।]{0,160}(ক্ষতিপূরণ|জরিমানা|অর্থদণ্ড|পরিশোধ|ফেরত দি|দিতে হবে|দিতে বাধ্য|কেটে|কাটা)'
+  question: Does the clause make the worker pay money (a penalty, compensation, repaid costs or forfeited wages) because the worker leaves or resigns before the contract ends? Pay in place of a notice period does not count.
+  anchors:
+    - citation_id: BD-CONTRACT-1872-s74
+      proposition: Under Contract Act 1872 s.74, where a contract names a sum or penalty for breach, the injured party is entitled only to reasonable compensation not exceeding the amount so named.
+      quote: reasonable compensation not exceeding the amount so named
+    - citation_id: ILO-C029-a2
+      proposition: ILO Convention 29 Art. 2 defines forced or compulsory labour as all work or service exacted from a person under the menace of any penalty and for which the person has not offered himself voluntarily.
+      quote: all work or service which is exacted from any person under the menace of any penalty and for which the said person has not offered himself voluntarily
+  pack_anchors:
+    std_recruitment:
+      - citation_id: STD-ILO-FAIR-2019-p12
+        proposition: Under the ILO General Principles for Fair Recruitment (2019), principle 12, workers should be free to terminate their employment and, in the case of migrant workers, to return to their country. This is a voluntary standard, not law.
+        quote: Workers should be free to terminate their employment and, in the case of migrant workers, to return to their country.
+      - citation_id: STD-RBA-2024-A1
+        proposition: Under the RBA Code of Conduct 8.0 §A.1, an industry code that binds RBA members and their suppliers, workers shall be free to leave work at any time or terminate their employment without penalty if reasonable notice is given.
+        quote: workers shall be free to leave work at any time or terminate their employment without penalty if reasonable notice is given
+  why_non_obvious: It reads as ordinary compensation, but the sum is fixed in advance and does not depend on what the employer really lost. A worker who cannot pay it is tied to the job, however bad it is.
+  citizen_line: {bn: "মেয়াদ শেষের আগে চাকরি ছাড়লে চুক্তি অনুযায়ী আপনাকে টাকা দিতে হবে। বাংলাদেশের চুক্তি আইনে কেবল যুক্তিসঙ্গত ক্ষতিপূরণ নেওয়া যায়, লেখা আছে বলেই পুরো টাকা নয়।", en: "If you leave before the contract ends, this contract makes you pay money. Bangladesh's Contract Act allows only reasonable compensation, not automatically the full sum."}
+  action: {bn: "সই করার আগে এই শর্তটি বাদ দিতে বলুন, অথবা নোটিশ দিয়ে টাকা ছাড়াই চাকরি ছাড়ার সুযোগ লিখে নিন।", en: "Before signing, ask for this charge to be removed, or for the right to leave with notice and without paying."}
+  mitigation: "The Worker may end this Contract by giving the notice stated in it or required by the law of the host country. No penalty, compensation or repayment of costs is due from the Worker for doing so."
 
 - id: PB-END-OF-SERVICE
   category: wage

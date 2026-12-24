@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 
-from ain import countries
+from ain import countries, naming
 from ain.agents.pay import currency as _cur
 from ain.models import (
     SEVERITY_ORDER,
@@ -82,6 +82,7 @@ LAW_TITLE = {
     "PB-HOURS": L10n(en="Limit on working hours", bn="কাজের সময়ের আইনি সীমা"),
     "PB-RETURN-COST": L10n(en="The trip home", bn="দেশে ফেরার খরচ"),
     "PB-RETURN-TICKET": L10n(en="The trip home", bn="দেশে ফেরার খরচ"),
+    "PB-EXIT-CHARGE": L10n(en="Money for leaving early", bn="আগে চাকরি ছাড়ার টাকা"),
     "PB-CLAIM-WAIVER": L10n(en="The right to complain or sue", bn="অভিযোগ ও মামলার অধিকার"),
     "PB-NO-FORUM": L10n(en="A place to bring complaints", bn="অভিযোগ জানানোর জায়গা"),
 }
@@ -114,7 +115,7 @@ GAP_LABEL = L10n(
 
 
 def _money(amount: float, currency: str) -> str:
-    return f"{currency} {amount:,.0f}"
+    return f"{currency} {naming.amount(amount)}"
 
 
 def _bn(n: float | int) -> str:

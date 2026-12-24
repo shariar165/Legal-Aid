@@ -164,3 +164,35 @@ def test_the_demo_documents_read_as_before(docs):
 
 def test_a_clause_full_of_figures_stays_quick():
     assert len(pay.money_in("RM 1," * 5000)) == pay.MAX_AMOUNTS
+
+
+@pytest.mark.parametrize(
+    ("clause", "want"),
+    [
+        ("2. The Employer shall deduct from the Worker's salary RM 300 per month for accommodation.", [("accommodation", 300, None)]),
+        ("2. The Employer shall deduct from wages the sum of RM 300 each month for food.", [("food", 300, None)]),
+        ("2. A sum of RM 300 will be deducted from the salary every month.", [("deduction", 300, None)]),
+        ("2. Every month the Employer shall deduct from the Worker's salary RM 300 for accommodation and RM 100 for food.", [("accommodation", 300, None), ("food", 100, None)]),
+        ("2. Each month the following are deducted: (i) accommodation RM 300; (ii) food RM 100.", [("accommodation", 300, None), ("food", 100, None)]),
+        ("2. The Employer shall deduct from the monthly wages: hostel RM 200 per month; food RM 150 per month.", [("hostel", 200, None), ("food", 150, None)]),
+        ("2. Every month the Employer shall deduct RM 200 from the salary for twelve (12) months, to recover the visa and medical expenses of RM 2,400.",
+         [("visa and medical expenses", 200, 12)]),
+        ("2. Deductions\nHostel: RM 200 per month\nFood: RM 150 per month\nTotal deductions: RM 350 per month", [("Hostel", 200, None), ("Food", 150, None)]),
+        ("২. প্রতি মাসে কর্মীর বেতন থেকে থাকার খরচ বাবদ RM 300 কর্তন করা হবে।", [("থাকার খরচ", 300, None)]),
+        ("২. বেতন থেকে প্রতি মাসে খাবার বাবদ ২০০ রিঙ্গিত ও বাসা বাবদ ১৫০ রিঙ্গিত কর্তন করা হবে।", [("খাবার", 200, None), ("বাসা", 150, None)]),
+        # nothing is cut by the month here
+        ("2. The Employer shall deduct RM 3,000 from the first salary for the visa.", []),
+        ("2. Wages are paid by the 7th of each month and RM 500 may be deducted for damage.", []),
+        ("2. The wages are paid every month and the Employer may deduct RM 500 for damage.", []),
+        ("2. After deductions the Worker is left with RM 1,300 per month.", []),
+    ],
+)
+def test_a_cut_is_monthly_when_the_contract_says_it_of_the_cutting(clause, want):
+    facts, _ = read(contract("MY", "1. Basic salary RM 1,700 per month.", clause))
+    assert [(d.label, d.amount, d.months) for d in facts.deductions] == want and facts.salary_amount == 1700
+
+
+def test_the_whole_debt_is_not_a_months_cut():
+    """"RM 100 every month for the levy of RM 1,200" used to take RM 1,300 a month from the pay."""
+    facts, wage = read(contract("MY", "1. Basic salary RM 1,700 per month.", "2. The Employer shall deduct RM 100 every month for the levy of RM 1,200."))
+    assert [(d.label, d.amount) for d in facts.deductions] == [("levy", 100)] and wage.net == 1600
