@@ -628,7 +628,8 @@ async def run(
     start: int,
     emit,
 ) -> tuple[list[Risk], list[Claim], list[dict]]:
-    rules = [r for r in risk_analyst.load_rules() if r.active(route.pack_ids)]
+    # a rule that stands aside for another (`unless`) does not cover its subject everywhere, so it is not announced as covered
+    rules = [r for r in risk_analyst.load_rules() if r.active(route.pack_ids) and not r.unless]
     raw = await _hypothesise(llm, clauses, facts, route, known, rules, redact, full_text, emit)
 
     # keep only what is genuinely off-playbook, most serious first

@@ -424,6 +424,9 @@ The tests cover:
   labelled simulation: the old wording is rebuilt by script from bdlaws' own amendment notes, and no sample cites s.46.
 - **Rehearsal Council (মহড়া) is shelved.** A practice run of the talk with a recruiting agent (dalal) before paying, coached by the council. It ran in fake mode only, was never merged, and is kept at tag `archive/rehearsal`. It is not in this build.
 - **Narrow by design.** The playbook covers employment, migration and factory supply contracts. A commercial NDA, MSA or lease gets only the general Contract Act, FX and data checks, and is labelled as outside Jukti's focus. The Adversary still runs on it, but over a corpus built for labour law.
+- **Money for leaving early is not always its own finding.** When it shares a clause with recruitment costs (as in the
+  Malaysian sample), only the recruitment-cost finding names that clause. And monthly cuts are read by patterns: a cut
+  given as a percentage, or as a total in instalments, is left out of the take-home pay.
 - **"Non-obvious" is a rule, not a judgement.** The memo marks a risk non-obvious when no playbook rule caught it: the
   Adversary found it, the wage arithmetic did, or the employer's own policy contradicts the contract. Many playbook risks
   are hard to spot too; each card's "Why it is easy to miss" says why.
@@ -443,7 +446,9 @@ The tests cover:
   - **Why not Groq's gpt-oss-120b any more:** it carries the Adversary, the Chief Justice and the memo. Sunny's backup
     used to land there too, because Gemma answers 429 to nearly every call; since spec 34.3 it is gpt-oss-20b, and
     Regal's backup is gpt-oss-120b, so the two never fall back onto one model.
-  - **How long one takes:** a new upload takes about 3–6 minutes, most of it queued behind those per-model limits.
+  - **How long one takes:** the harness says about 3–6 minutes, most of it queued behind those per-model limits. The one
+    timed live upload (2026-12-24) took 30, nearly all of it waiting for Flint. Since spec 38 a free model that is silent
+    for 90 seconds is left for its backup; no live run has timed that yet.
     A free model that answers 429 is skipped for 10 minutes (spec 34.2) instead of being asked three times on every
     call; `/api/health` lists it under `cooling`.
   - **Samples are free:** their cached replays cost nothing.

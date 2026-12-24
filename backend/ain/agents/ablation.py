@@ -24,6 +24,8 @@ from rapidfuzz import fuzz
 
 from corpus.scrape_bdlaws import ACTS_FILE, norm_section_no
 
+from ain import countries
+from ain.agents import pay
 from ain.agents.verifier import gate_currency, gate_entailment
 from ain.llm import LLM, LLMError, MalformedAnswer, dict_items
 from ain.models import AblationResult, AnalysisResult, Claim
@@ -134,7 +136,7 @@ async def run(llm: LLM, corpus: Corpus, result: AnalysisResult) -> AblationResul
         data = await llm.json(
             role="plain",
             system=PLAIN_SYSTEM,
-            user=result.document.text[:14000],  # already redacted
+            user=pay.plain(result.document.text, countries.by_name(result.facts.destination_country))[:14000],  # already redacted
             task="ablation_plain",
             agent="Ablation · plain LLM",
             fake=lambda: {"risks": FAKE_PLAIN["migrant" if migrant else "commercial"]},

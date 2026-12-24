@@ -60,6 +60,7 @@ scheduler:
   rpm_per_model: [groq]   # (b) providers whose requests-per-minute limit is per model (Groq's is; OpenRouter's is per account)
   true_up_tokens: true    # (c) reserve prompt + the task's usual output once; settle on the provider's own usage
   cooldown_s: 600         # (d) a free OpenRouter model that answers 429 is skipped this long, if the call has another route; 0 = off
+  slow_after_s: 90        # (e) the same model, still silent after this long: the next route answers, and it cools like (d); needs (d); 0 = off
 
 bench:
   # The Virtual Bench sits on the entailment gate and severity adjudication for these severities only.

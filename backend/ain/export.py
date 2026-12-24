@@ -14,7 +14,7 @@ from docx.oxml.ns import qn
 from docx.shared import Pt, RGBColor
 
 from ain.models import AnalysisResult
-from ain.naming import for_reading, label
+from ain.naming import amount, for_reading, label
 
 MARK = {"verified": "✔ verified", "partial": "⚠ partial", "dropped": "✘ dropped"}
 SEV_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3}
@@ -180,9 +180,9 @@ def memo_docx(r: AnalysisResult) -> bytes:
         w = r.wage
         d.add_heading("Wage calculation", level=1)
         d.add_paragraph(
-            f"Promised {w.currency} {w.promised:,.0f}; deductions {w.currency} {w.monthly_deductions:,.0f} per month ({w.pct_deducted}%); "
-            f"take-home {w.currency} {w.net:,.0f}."
-            + (f" Legal minimum {w.currency} {w.minimum_wage:,.0f}." if w.minimum_wage else "")
+            f"Promised {w.currency} {amount(w.promised)}; deductions {w.currency} {amount(w.monthly_deductions)} per month ({w.pct_deducted}%); "
+            f"take-home {w.currency} {amount(w.net)}."
+            + (f" Legal minimum {w.currency} {amount(w.minimum_wage)}." if w.minimum_wage else "")
             + (" Salary confirmed by the user." if w.confirmed_by_user else "")
         )
 

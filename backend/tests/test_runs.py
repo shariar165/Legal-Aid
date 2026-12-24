@@ -50,7 +50,8 @@ def _start(client, sample="control") -> str:
 # ------------------------------------------------------------------ failing
 
 
-@pytest.mark.parametrize(("name", "data", "code"), [("scan.pdf", pdf(scan), "scan"), ("empty.txt", b" \n", "no_text"), ("cut.docx", b"PK\x03\x04", "unreadable")])
+@pytest.mark.parametrize(("name", "data", "code"), [("scan.pdf", pdf(scan), "scan"), ("empty.txt", b" \n", "no_text"), ("cut.docx", b"PK\x03\x04", "unreadable")],
+                         ids=["scan", "empty", "cut"])  # else the whole file is the test's name, which Windows cannot hold
 def test_a_file_nobody_can_read_ends_with_its_own_code_and_a_plain_sentence(client, monkeypatch, tmp_path, name, data, code):
     monkeypatch.setattr(ingestion, "ocr_available", lambda: False)
     monkeypatch.setattr(ingestion, "_reader", None)

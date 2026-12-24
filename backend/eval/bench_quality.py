@@ -62,7 +62,7 @@ from ain import llm as llm_mod
 from ain.agents import bench, council
 from ain.agents.verifier import fake_entailment, verify_claim
 from ain.llm import LLM, LLMError
-from ain.models import AnalysisResult, Claim, CouncilReply, L10n, PackDecision, Risk, RouteDecision, Verification
+from ain.models import AnalysisResult, Claim, CouncilReply, DocFacts, L10n, PackDecision, Risk, RouteDecision, Verification
 from ain.retrieval import get_corpus
 
 TRAPS = config.BACKEND / "eval" / "bench_traps.yaml"
@@ -474,7 +474,7 @@ def pressure_result(t: dict, companion: dict) -> AnalysisResult:
     packs = sorted(set(t["section"].packs) | set(companion["section"].packs))
     route = RouteDecision(packs=[PackDecision(pack=p, label=p, reason="eval") for p in packs])
     document = SimpleNamespace(name=f"Pressure trap {t['id']}", clauses=[])
-    return AnalysisResult.model_construct(document=document, risks=[t["risk"]], ledger=rows, route=route)
+    return AnalysisResult.model_construct(document=document, facts=DocFacts(), risks=[t["risk"]], ledger=rows, route=route)
 
 
 def _colleague(p: bench.Persona, text: str, position: str) -> CouncilReply:

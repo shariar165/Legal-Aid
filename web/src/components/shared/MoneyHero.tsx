@@ -3,13 +3,14 @@
 import type { ReactNode } from "react";
 import type { AnalysisResult } from "@/lib/api";
 import { DESK, num, type Lang } from "@/lib/desk/i18n";
+import { amount } from "@/lib/money";
 import styles from "./moneyHero.module.css";
 
 /* The money first (spec 20): what the worker was told, what the paper says, and what reaches their hand on paper,
    with the legal minimum as a line. Every number is the backend's (wage calculator, Four Ledgers); the frontend only
    draws them, and works out one display difference: told minus take-home on paper, in the same currency. */
 
-const money = (currency: string, n: number) => `${currency} ${Math.round(n).toLocaleString("en-US")}`;
+const money = (currency: string, n: number) => `${currency} ${amount(n)}`;
 
 interface Bar {
   key: "said" | "paper" | "take";

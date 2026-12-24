@@ -77,6 +77,36 @@ def _with_stops(found: list[Money], end: int) -> list[tuple[Money, int]]:
     return list(zip(found, [m.start for m in found[1:]] + [end]))
 
 
+_THREE = {c.currency for c in countries.load_countries() if c.currency_decimals == 3}
+_THREE_DECIMALS = re.compile(r"(?<![\d.,])(\d{1,3}(?:,\d{3})*|\d+)\.(\d{3})(?!\d|[.,]\d)")
+
+
+def plain(text: str, country: Country | None = None) -> str:
+    """Contract text for a model, with money in rials and dinars written so that it cannot be misread. They have three decimals,
+    and a model read "RO 20.000" as twenty thousand: "RO 20.000" -> "RO 20", "KD 90.500" -> "KD 90.50", "BD 8.275" ->
+    "BD 8.2750". The value never changes, and the reader still sees the contract's own figures. In a contract for such a
+    country a bare figure counts too ("Basic salary (RO): 90.000"), unless it is money of another country."""
+    if not _THREE_DECIMALS.search(text):
+        return text
+    money = money_in(text, country)
+    ours = [m for m in money if m.currency in _THREE]
+    others = [m for m in money if m.currency not in _THREE]
+    everywhere = country is not None and country.currency in _THREE
+
+    def write(m: re.Match[str]) -> str:
+        def within(found: list[Money]) -> bool:
+            return any(a.start <= m.start() < a.end for a in found)
+
+        whole, part = m.groups()
+        if int(whole.replace(",", "")) == 0 or within(others) or not (everywhere or within(ours)):
+            return m.group(0)  # "0.600" is clear as it is
+        if int(part) == 0:
+            return whole
+        return f"{whole}.{part[:2]}" if int(part[2]) == 0 else f"{whole}.{part}{'০' if part[2] > '9' else '0'}"
+
+    return _THREE_DECIMALS.sub(write, text)
+
+
 # ------------------------------------------------------------------ the period an amount is paid for
 
 _UNITS = {
@@ -125,15 +155,20 @@ def period_of(text: str, amount: float, country: Country | None = None) -> str:
 # "unpaid wages" say nothing about what the wage is
 PAY = (r"\bsalar(?:y|ies)\b|\b(?<!unpaid )(?<!outstanding )wages?\b|\bremuneration\b|\b(?:basic|gross|net|monthly) pay\b"
        r"|বেতন|মজুরি|পারিশ্রমিক")
-CUT = r"deduct|\bwithh[eo]ld|\brecover|\bset[- ]?off\b|\bless\b(?!\s+than)|\bminus\b|কর্তন|কাটা|কেটে"
+CUT = r"deduct|\bwithh[eo]ld|\brecover|\bbe cut\b|\bcut from\b|\bset[- ]?off\b|\bless\b(?!\s+than)|\bminus\b|কর্তন|কাটা|কেটে"
 # what the worker owes or pays: a deduction when the sentence cuts it from the pay, never the salary itself
 OWED = (r"\bpenalt|\bfines?\b|\bdamages\b|\bcompensation\b|\bfees?\b|\bcosts?\b|\bcharges?\b|\blevy\b|\bbonds?\b|\bdeposit"
         r"|\badvances?\b|\bloans?\b|\binsurance\b|\bticket|জরিমানা|ফি(?![\u0980-\u09ff])|খরচ|জামানত|ঋণ")
-EXTRA = r"\bovertime\b|\ballowances?\b|\bbonus|\bgratuity\b|\baward\b|\brefund|ওভারটাইম|ভাতা|বোনাস"  # on top of the salary
+EXTRA = (r"\bovertime\b|\ballowances?\b|\bbonus|\bgratuity\b|\baward\b|\brefund|ওভারটাইম|ভাতা|বোনাস"  # on top of the salary
+         r"|\bleft with\b|\btake[- ]home\b|\bin hand\b")  # or what is left of it
 _PAY, _CUT, _EXTRA = (re.compile(p, re.I) for p in (PAY, CUT, EXTRA))
 _WORD = re.compile(rf"(?P<pay>{PAY})|(?P<cut>{CUT})|(?P<owed>{OWED})|(?P<extra>{EXTRA})", re.I)
 # "salary, excluding overtime and allowances, of RM 1,200": the words left out say nothing about the amount
 _LEFT_OUT = re.compile(r"\b(?:excluding|exclusive of|not including|before|without|plus)\b[^,;)।]*[,;)।]?", re.I)
+# "deduct from the Worker's salary RM 300", "10% of the salary and RM 20": that salary is where the money comes from, not what
+# the amount is. The salary's own figure still follows it directly: "deduct RM 300 from the salary of RM 1,200"
+_FROM_PAY = re.compile(rf"(?P<cut>{CUT})(?P<mid>[^.;।]{{0,60}}?)\b(?:from|out of|against)\s+(?:[^\W\d][\w'’]*\s+){{0,4}}?(?:{PAY})"
+                       rf"(?!\s*(?:of|is|being|\()\s*$)|(?:বেতন|মজুরি|পারিশ্রমিক)\S*\s+(?:থেকে|হতে)|%\s+of\s+(?:[^\W\d][\w'’]*\s+){{0,3}}?(?:{PAY})", re.I)
 _CUT_AFTER = re.compile(r"^[^,;।]{0,60}?\b(?:is|are|be)\s+(?:deducted|withheld|recovered|cut)\b"
                         r"|^[^,;।]{0,40}?(?:কর্তন|কাটা|কেটে)", re.I)
 # "RM 5,000 penalty", on one line: in a table the next line's "Housing allowance" names the next amount
@@ -154,7 +189,7 @@ def _is(text: str, m: Money, stop: int) -> str | None:
     if n := _NAMED_AFTER.search(after):
         return "extra" if _EXTRA.search(n.group(0)) else "owed"
     last = None
-    for last in _WORD.finditer(_LEFT_OUT.sub(" ", text[: m.start])):
+    for last in _WORD.finditer(_FROM_PAY.sub(r"\g<cut>\g<mid>", _LEFT_OUT.sub(" ", text[: m.start]))):
         pass
     if last:
         return last.lastgroup
@@ -196,42 +231,100 @@ def salary(clauses: list[Clause], country: Country | None = None) -> Salary | No
 
 # ------------------------------------------------------------------ monthly deductions
 
-_ITEMS = re.compile(r"\n\s*\([a-z]\)\s*|;\s*\([a-z]\)\s*")
+_ITEMS = re.compile(r"\n\s*\((?:[a-z]|i{2,3}|iv)\)\s*|;\s*(?:and\s+)?\((?:[a-z]|i{2,3}|iv)\)\s*")
 _SENTENCE = re.compile(r"(?<=[;।])\s+|(?<=[^\W\d]{2}\.)\s+(?=[^\Wa-z\d])|\n\s*\n")
-_NOT_CUT = re.compile(r"\b(?:not|never|no)\b(?![^.;।]*\b(?:except|other than|save)\b)[^.;,।]{0,30}(?:deduct|withh[eo]ld|recover)"
+_NOT_CUT = re.compile(r"\b(?:not|never|no)\b(?![^.;।]*\b(?:except|other than|save)\b)[^.;,।]{0,30}(?:deduct|withh[eo]ld|recover|be cut)"
                       r"|(?:কর্তন|কাটা|কেটে)[^।;,]{0,25}(?:হবে|যাবে|পারবে)\s*না", re.I)
-_MONTHS = re.compile(r"for\s+(\d{1,3})\s+months", re.I)
-_LABEL_AFTER = re.compile(r"^[^.;।]{0,30}?\b(?:for|as|towards?|on account of|in respect of)\s+(?:(?:the|his|her|their)\s+)?"
-                          r"([^\W\d][^,;.।()\d]{2,60}?)(?=\s+and\s*$|\s+(?:for|from|at|per|every|each)\b|\s*(?:[,;.।()\d]|$))", re.I)
-_LABEL_BN = re.compile(r"((?:[^\s\d.।]+\s+){0,2}[^\s\d.।]+)\s+বাবদ")
+
+_month, _monthly, _month_bn, _monthly_bn = _UNITS["month"]
+_EVERY_MONTH = re.compile(rf"\b(?:per|each|every)\s+(?:{_month})|\b(?:{_monthly})|প্রতি\s*{_month_bn}\S*|{_monthly_bn}|{_month_bn}ে(?!\S)", re.I)
+# a month that says nothing about the cutting: pay day ("the 7th of each month"), "26 days per month", "the monthly basic salary"
+_OTHER_MONTH_BEFORE = re.compile(r"\b(?:of|days?|hours?|times)\s+$", re.I)
+_OTHER_MONTH_AFTER = re.compile(rf"^\s+(?:(?:basic|gross|net|fixed|total|মূল|মোট)\s+){{0,2}}(?:{PAY})", re.I)
+# "… the wages every month and may deduct RM 500": the month stays with the first verb
+_NEXT_VERB = re.compile(r"\b(?:and|but|or|if|when|unless)\s+(?:\w+\s+){0,3}?"
+                        r"(?:shall|will|may|must|can|is|are|be|pays?|receives?|deducts?|withholds?|recovers?)\b", re.I)
+_ONCE = re.compile(r"\b(?:first|last|final|next)\s+(?:month|salary|wages?|pay|settlement)|\bone[- ]time\b|\bonce\b|\blump sum\b|\bon arrival\b"
+                   r"|\binstal?ments?\b|এককালীন|কিস্তি", re.I)
+# "to recover the visa and medical expenses of RM 2,400", "for the levy of RM 1,200": the whole debt, not a month's cut
+_DEBT = re.compile(rf"\b(?:recover\w*|repay\w*|cover|settle|clear|towards?|for|against)\b[^;()]{{0,100}}?(?:{OWED}|\bexpenses?\b|\bdebts?\b)\s+of\s*$", re.I)
+_GIVEN = re.compile(r"\b(?:pays?|paid|receives?|earns?|gets?)\b[^.;।]{0,60}$", re.I)
+_TOTAL = re.compile(r"\btotal\b|\baltogether\b|মোট", re.I)
+
+_DURATION = r"\b(?:for|over|during)\s+(?:a\s+period\s+of\s+|the\s+first\s+)?(?:[a-z-]+\s+)?\(?(\d{1,3})\)?\s+(?:calendar\s+)?months?\b"
+_MONTHS = re.compile(rf"{_DURATION}|(\d{{1,3}})\s*মাস\s+(?:ধরে|পর্যন্ত|যাবৎ|যাবত)", re.I)
+# words beside an amount that do not say what it is for: when, for how long, out of what, "will be deducted", "a sum of"
+_BESIDE = re.compile(rf"{_periods(False)}|{_DURATION}|\b(?:from|out of|against)\s+(?:[^\W\d][\w'’]*\s+){{0,4}}?(?:{PAY})"
+                     r"|(?:\S+\s+){0,2}?(?:বেতন|মজুরি|পারিশ্রমিক)\S*\s+(?:থেকে|হতে)"
+                     r"|\b(?:shall|will|may|can|must|is|are)\s+(?:be\s+)?(?:deducted|withheld|recovered|cut)\b|\b(?:an?|the)\s+(?:sum|amount)\s+of\b", re.I)
+_FOR = re.compile(r"^[^.;।]{0,30}?\b(?:for|as|against|towards?|on account of|in respect of)\s+(?:(?:the|his|her|their)\s+)?"
+                  r"([^\W\d][^,;.।()\d]{2,60}?)(?=\s+and\s*$|\s+(?:for|from|at|per|every|each)\b|\s*(?:[,;.।()\d]|$))", re.I)
+_TO_RECOVER = re.compile(r"^[^.;।]{0,30}?\bto (?:recover|repay|cover)\s+(?:(?:the|his|her|their)\s+)?([^\W\d][^;.।()\d]{2,80}?)(?=\s+of\s*$|\s*(?:[;.।()\d]|$))", re.I)
+_FOR_BN = re.compile(r"((?:[^\s\d.।]+\s+){0,2}[^\s\d.।]+)\s+বাবদ")
 _CUT_LEAD = re.compile(r"^.*?(?:\bdeduct\w*|\bwithh[eo]ld\w*|\brecover\w*)\s*(?:of\s+|for\s+)?", re.I | re.S)
 
 
-def _label(sentence: str, m: Money, stop: int) -> str:
-    """What a deduction written in a sentence is for: "accommodation" in "deduct RM 300 per month for accommodation"."""
-    if n := _LABEL_AFTER.search(sentence[m.end : stop]):
-        return n.group(1).strip()
-    before = sentence[: m.start]
-    if n := _LABEL_BN.search(before):
-        return n.group(1).strip()
-    if n := _PERIOD_BEFORE.search(before):  # "প্রতি মাসে ৫,০০০ টাকা কর্তন" says when, not what for
-        before = before[: n.start()]
-    lead = re.sub(r"\s*(?:\bfrom\b.*|(?:\bof|\bat|:|,)\s*)$", "", _CUT_LEAD.sub("", before), flags=re.I | re.S)
-    lead = re.sub(r"^(?:[\d.]+[.)।]\s*|the\s+|an?\s+|(?:বেতন|মজুরি)\s+(?:থেকে|হতে)\s*)+", "", lead.strip(" ;.,:"), flags=re.I)
-    return lead or ("কর্তন" if re.search("কর্তন|কাটা|কেটে", sentence) else "deduction")
+def _by_month(text: str, found: list[Money], cut: bool) -> bool:
+    """The words beside no amount say "every month". In a sentence (`cut`) they have to say it of the cutting: "every month the
+    Employer shall deduct …", "… is deducted from the salary monthly"; a list item has only its own words."""
+    taken = [(m.end, m.end + p.end()) for m in found if (p := _PERIOD_AFTER.search(text[m.end :]))]
+    for w in _EVERY_MONTH.finditer(text):
+        if (any(a <= w.start() < b for a, b in taken) or _OTHER_MONTH_BEFORE.search(text[: w.start()])
+                or _OTHER_MONTH_AFTER.search(text[w.end() :])):
+            continue
+        between = [text[min(w.end(), c.start()) : max(c.end(), w.start())] for c in _CUT.finditer(text)]
+        if not cut or any(not _NEXT_VERB.search(b) for b in between):
+            return True
+    return False
+
+
+def _what_for(before: str, after: str) -> str:
+    """What a deduction is for, from the words around its amount: "accommodation" in "RM 300 per month for accommodation"."""
+    before, after = _BESIDE.sub(" ", before), _BESIDE.sub(" ", after)
+    if named := [n for p in (_FOR, _TO_RECOVER) if (n := p.search(after))]:
+        return re.sub(r"\s+of$", "", min(named, key=lambda n: n.start(1)).group(1).strip())
+    for words in (before, after):
+        if n := _FOR_BN.search(re.sub(r"^\s*(?:[\d.]+[.)।]|ও|এবং|আর)\s+", "", words)):
+            return n.group(1).strip()
+    name = re.split(r"[:;,]|\((?:[a-z]|i{2,3}|iv)\)", _CUT_LEAD.sub("", before).strip(" ;.,:"))[-1]
+    name = re.sub(r"\s*\b(?:of|at|is)\s*$", "", re.sub(r"^\s*(?:(?:[\d.]+[.)।]?|the|an?|and|also)(?:\s+|$))+", "", name, flags=re.I), flags=re.I).strip()
+    if name and not re.search(r"\b(?:shall|will|may|must|can|is|are)\b", name, re.I):
+        return name
+    return "কর্তন" if re.search("কর্তন|কাটা|কেটে", before + after) else "deduction"
+
+
+def _cuts(text: str, country: Country | None, monthly: bool, item: bool) -> list[tuple[Money, str, str]]:
+    """The amounts a sentence or a list item takes from the pay every month, each with its own words before and after it.
+    `monthly`: the sentence, or the sentence before the list, says "every month" for all of them."""
+    out, start = [], 0
+    for m, stop in _with_stops(money_in(text, country), len(text)):
+        before, after = text[start : m.start], text[m.end : stop]
+        period = _PERIOD_AFTER.search(after)
+        start = m.end + (period.end() if period else 0)
+        what = _is(text, m, stop)
+        if period:
+            every = bool(period.group("month"))
+        else:
+            other = _PERIOD_BEFORE.search(before)
+            every = (monthly and not (other and not other.group("month")) and not _ONCE.search(f"{before} | {after}") and not _DEBT.search(before)
+                     and (item or what is not None or not _GIVEN.search(before)))
+        if every and what not in ("pay", "extra"):
+            out.append((m, before, after))
+    return out
 
 
 def deductions(clauses: list[Clause], country: Country | None = None, paid_in: str | None = None) -> list[Deduction]:
     """The amounts cut from the pay every month. A lettered list gives one per item, named by the item's own words; in
     running text every monthly amount counts whose sentence cuts it from the pay. `paid_in`: the salary's currency. An
-    amount in another one ("BDT 5,000 a month" from a salary in RM) cannot be subtracted, so it is left out."""
-    out: list[Deduction] = []
+    amount in another one ("BDT 5,000 a month" from a salary in RM) cannot be subtracted, so it is left out. A total
+    counts only when the parts are not given."""
+    out: list[tuple[Deduction, bool]] = []
 
-    def add(label: str, m: Money, scope: str) -> None:
+    def add(m: Money, label: str, scope: str, total: bool) -> None:
         if paid_in and m.currency != paid_in:
             return
         months = _MONTHS.search(scope)
-        out.append(Deduction(label=label[:90], amount=m.amount, per="month", months=int(months.group(1)) if months else None))
+        out.append((Deduction(label=label[:90], amount=m.amount, per="month", months=int(months.group(1) or months.group(2)) if months else None), total))
 
     for c in clauses:
         text = _nfc(c.text)
@@ -239,19 +332,25 @@ def deductions(clauses: list[Clause], country: Country | None = None, paid_in: s
             continue
         intro, *items = _ITEMS.split(text)
         listed = bool(items) and bool(_CUT.search(intro)) and not _NOT_CUT.search(intro)
+        monthly = in_list = False  # "deduct from the wages: hostel RM 200 per month; food RM 150 per month": what follows ";" is cut too
+        for sentence in _SENTENCE.split(intro if listed else text):
+            own = bool(_CUT.search(sentence))
+            if _NOT_CUT.search(sentence) or not (own or in_list):
+                in_list = False
+                continue
+            found = money_in(sentence, country)
+            if own:
+                monthly = _by_month(sentence, found, True)
+                in_list = bool(found) and ":" in sentence[: found[0].start]
+            for m, before, after in _cuts(sentence, country, monthly, not own):
+                add(m, _what_for(before, after), after, bool(_TOTAL.search(before)))
+            in_list = in_list and sentence.rstrip().endswith(";")
         for item in (i.strip() for i in items if listed):
             found = money_in(item, country)
-            hit = next((m for m, stop in _with_stops(found, len(item))
-                        if _period(item, m.start, m.end)[0] == "month" and _is(item, m, stop) not in ("pay", "extra")), None)
-            if hit:
-                label = re.sub(r"(?:\s+(?:of|at|deducted)|,)\s*$", "", item[: found[0].start].strip()).strip(" ;.,") or item
-                add(label, hit, item)
-        for sentence in _SENTENCE.split(intro if listed else text):
-            if not _CUT.search(sentence) or _NOT_CUT.search(sentence):
-                continue
-            for m, stop in _with_stops(money_in(sentence, country), len(sentence)):
-                period, between = _period(sentence, m.start, m.end)
-                # "from his monthly salary RM 3,000": the salary is monthly, not the amount
-                if period == "month" and not _PAY.search(between) and _is(sentence, m, stop) not in ("pay", "extra"):
-                    add(_label(sentence, m, stop), m, sentence[m.end : stop])
-    return out
+            monthly = _by_month(intro, money_in(intro, country), True) or _by_month(item, found, False)
+            if cuts := _cuts(item, country, monthly, True):
+                m, before, after = cuts[0]
+                name = re.sub(r"(?:\s+(?:of|at|deducted)|,)\s*$", "", item[: found[0].start].strip()).strip(" ;.,")
+                add(m, name or _what_for(before, after), item, bool(_TOTAL.search(before)))
+    parts = [d for d, total in out if not total]
+    return parts or [d for d, _ in out]

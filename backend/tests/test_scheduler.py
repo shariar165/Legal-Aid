@@ -1,7 +1,8 @@
 """Spec 34.2: the scheduler stops wasting the free tier. Cache-neutral; each fix has a switch in config.yaml `scheduler:`.
 
 (a) no concurrency slot is held while a call waits for a rate limit; (b) Groq's requests-per-minute pacer is per model;
-(c) honest token accounting; (d) a free OpenRouter model that answers 429 fails fast and cools down.
+(c) honest token accounting; (d) a free OpenRouter model that answers 429 fails fast and cools down; (e, spec 38) so does
+one that is still silent after `slow_after_s`.
 
 No network: a MockTransport plays the provider. Tests that need calls to overlap run on the timing harness's virtual
 loop, where a 60 s wait takes no time but still lets the other calls run."""
@@ -291,3 +292,53 @@ def test_d_off_keeps_the_backoff(clock, monkeypatch):
     asyncio.run(call(llm, role="bench_a", task="bench_opinion"))
     asyncio.run(call(llm, role="bench_a", user="again", task="bench_opinion"))
     assert sum(h == "openrouter.ai" for h, _ in seen) == 6
+
+
+# ------------------------------------------------------------------ (e) a free model that is too slow
+
+
+FLINT = config.role("bench_b").model
+
+
+def slow_world(monkeypatch, seconds):
+    async def handler(req, body):
+        await asyncio.sleep(seconds if req.url.host == "openrouter.ai" else 1)
+        return answer(body["model"])
+
+    return serve(monkeypatch, handler)
+
+
+def regal(monkeypatch, n=3):
+    async def main():
+        llm, loop = LLM(mode="live"), asyncio.get_running_loop()
+        await asyncio.gather(*(call(llm, role="bench_b", user=f"q{i}", task="bench_opinion") for i in range(n)))
+        await call(llm, role="bench_b", user="later", task="bench_opinion")
+        return llm, loop.time()
+
+    return virtual(monkeypatch, main)
+
+
+def test_e_a_slow_free_model_is_left_for_the_backup_and_says_so(keys, monkeypatch):
+    """On the live site Flint took 3 to 6 minutes for one answer, and the queue behind it up to 17."""
+    monkeypatch.setattr(config, "scheduler", only(cooldown_s=600, slow_after_s=90))
+    seen = slow_world(monkeypatch, 400)
+    llm, took = regal(monkeypatch)
+    assert sum(h == "openrouter.ai" for h, _ in seen) == 1 and took < 120
+    assert len(llm.calls) == 4 and all(c.provider == "groq" and c.fallback and c.fallback_reason == "too slow" for c in llm.calls)
+    assert {c["why"] for c in api.health()["cooling"]} <= {"too slow"}
+
+
+@pytest.mark.parametrize(("limit", "seconds"), [(90, 60), (0, 400)])
+def test_e_leaves_an_answer_in_time_alone_and_can_be_switched_off(keys, monkeypatch, limit, seconds):
+    monkeypatch.setattr(config, "scheduler", only(cooldown_s=600, slow_after_s=limit))
+    slow_world(monkeypatch, seconds)
+    llm, _ = regal(monkeypatch)
+    assert all(c.model == FLINT and not c.fallback for c in llm.calls)
+
+
+def test_e_the_last_route_may_take_its_time(keys, monkeypatch):
+    monkeypatch.setattr(config, "scheduler", only(cooldown_s=600, slow_after_s=90))
+    monkeypatch.delenv("GROQ_API_KEY")
+    slow_world(monkeypatch, 400)
+    llm, _ = regal(monkeypatch, n=1)
+    assert all(c.model == FLINT for c in llm.calls)

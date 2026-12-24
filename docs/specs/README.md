@@ -42,4 +42,5 @@ the current state.
 | 35 | 2026-12-12 | [Case Room: the running screen (spec 34 step 34.7)](2026-12-12-35-case-room.md) |
 | 36 | 2026-12-24 | [Frontend audit, and everything it found](2026-12-24-36-frontend-audit-fixes.md) |
 | 37 | 2026-12-24 | [Backend audit, and everything it found](2026-12-24-37-backend-audit-fixes.md) |
+| 38 | 2026-12-24 | [What a new contract showed on the live site](2026-12-24-38-live-contract-fixes.md) |
 | 39 | 2026-12-24 | [A Bangla voice of our own](2026-12-24-39-bangla-voice.md) |

@@ -26,7 +26,7 @@ from ain.models import (
     Verification,
     WageCalc,
 )
-from ain.naming import EN_TO_BN_DIGITS, label
+from ain.naming import EN_TO_BN_DIGITS, amount, label
 
 log = logging.getLogger(__name__)
 
@@ -88,7 +88,7 @@ async def draft(
         props = "\n".join(f"   - <{v.claim.citation_id}> {v.claim.proposition}" for v in _good(ledger, r.id))
         blocks.append(f"{r.id} [{r.severity}] {r.title.en}\n FINDING: {r.finding}\n WHY NON-OBVIOUS: {r.why_non_obvious}\n VERIFIED LAW:\n{props}\n SUGGESTED CLAUSE: {r.mitigation_clause}")
     if wage:
-        blocks.append(f"WAGE: promised {wage.currency} {wage.promised:,.0f}; deductions {wage.monthly_deductions:,.0f}/month ({wage.pct_deducted}%); in hand {wage.net:,.0f}.")
+        blocks.append(f"WAGE: promised {wage.currency} {amount(wage.promised)}; deductions {amount(wage.monthly_deductions)}/month ({wage.pct_deducted}%); in hand {amount(wage.net)}.")
 
     letter_bn, letter_en = _template_letter(live, ledger, migrant)
 
@@ -230,17 +230,17 @@ def citizen_view(route: RouteDecision, risks: list[Risk], ledger: list[Verificat
         )
     if wage:
         pay_lines = [  # money in Latin digits, as on the contract (spec 20)
-            L10n(bn=f"কথা দেওয়া বেতন: {wage.currency} {wage.promised:,.0f}", en=f"Promised salary: {wage.currency} {wage.promised:,.0f}"),
-            L10n(bn=f"প্রতি মাসে কাটা হবে: {wage.currency} {wage.monthly_deductions:,.0f} ({_bn(round(wage.pct_deducted))}%)", en=f"Cut every month: {wage.currency} {wage.monthly_deductions:,.0f} ({wage.pct_deducted:.0f}%)"),
+            L10n(bn=f"কথা দেওয়া বেতন: {wage.currency} {amount(wage.promised)}", en=f"Promised salary: {wage.currency} {amount(wage.promised)}"),
+            L10n(bn=f"প্রতি মাসে কাটা হবে: {wage.currency} {amount(wage.monthly_deductions)} ({_bn(round(wage.pct_deducted))}%)", en=f"Cut every month: {wage.currency} {amount(wage.monthly_deductions)} ({wage.pct_deducted:.0f}%)"),
         ]
         if wage.minimum_wage:
-            pay_lines.append(L10n(bn=f"আইনে ন্যূনতম বেতন: {wage.currency} {wage.minimum_wage:,.0f}", en=f"Legal minimum wage: {wage.currency} {wage.minimum_wage:,.0f}"))
+            pay_lines.append(L10n(bn=f"আইনে ন্যূনতম বেতন: {wage.currency} {amount(wage.minimum_wage)}", en=f"Legal minimum wage: {wage.currency} {amount(wage.minimum_wage)}"))
         pay_ids = [r.id for r in live if r.rule_id in ("PB-MIN-WAGE", "PB-DEDUCTION-CAP")]
         cards.append(
             CitizenCard(
                 kind="pay",
                 title=L10n(bn="আপনার হাতে আসল বেতন", en="Your real pay"),
-                big=L10n(bn=f"{wage.currency} {wage.net:,.0f} / মাস", en=f"{wage.currency} {wage.net:,.0f} / month"),
+                big=L10n(bn=f"{wage.currency} {amount(wage.net)} / মাস", en=f"{wage.currency} {amount(wage.net)} / month"),
                 lines=pay_lines,
                 citations=cites(pay_ids),
             )
