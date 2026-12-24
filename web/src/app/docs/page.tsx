@@ -116,7 +116,14 @@ export default function DocsPage() {
               <span className={s.tag}>Flint v1.1</span>
               <span className={s.tag}>multilingual-e5-small</span>
               <span className={s.tag}>EasyOCR</span>
-              <p>Groq runs the main pipeline; two judges sit on OpenRouter&apos;s free models and one on Groq, and no two judges share a model. Every role has a backup on the other provider.</p>
+              <span className={s.tag}>Bangla VITS voice</span>
+              <p>
+                Groq runs the main pipeline; two judges sit on OpenRouter&apos;s free models and one on Groq, and no two judges share a model. Every role has a backup on the other provider. The Bangla voice is an{" "}
+                <a href="https://huggingface.co/EMTIAZZ/bangladeshi-bangla-tts-vits" target="_blank" rel="noreferrer">
+                  open model by Emtiaz Uddin Ahmed
+                </a>
+                , run on our own web server.
+              </p>
             </div>
             <div className={s.card}>
               <h3>Prompting</h3>

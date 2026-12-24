@@ -8,7 +8,7 @@ The Next.js 16 front end of Jukti, formerly Ain Copilot (App Router, Cache Compo
 | `/counsel`, `/counsel/[jobId]` | lawyers, NGO caseworkers, compliance teams | Counsel workspace: Report (IRAC memo, DOCX), Contract, Council (chat with the three LLM judges, deliberation, Chief Justice ruling) and Verification (ledger, agent trace, plain-chatbot comparison, privacy receipt). Needs an account. |
 | `/login`, `/signup` | | account pages; a guest's analyses move into the account on sign-in |
 
-Code map: `src/components/citizen/*` and `src/components/counsel/*` hold the two UIs. `src/lib/api.ts` is the typed client for the FastAPI backend (`backend/ain/api.py`). `src/lib/useAnalysis.ts` follows a job over server-sent events, and `src/lib/useSession.ts` handles the session.
+Code map: `src/components/citizen/*` and `src/components/counsel/*` hold the two UIs. `src/lib/api.ts` is the typed client for the FastAPI backend (`backend/ain/api.py`). `src/lib/useAnalysis.ts` follows a job over server-sent events, and `src/lib/useSession.ts` handles the session. `src/lib/voice/*` and `src/app/speak/` are the Bangla voice (`voice/README.md`).
 
 ## Run
 
@@ -26,7 +26,7 @@ npm run build && npm start   # production build; lighter on memory than dev
 | Variable | When | Meaning |
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | build time | Where the browser calls the backend. Default `http://localhost:8000`. Set it to `""` for same-origin calls through the proxy below. |
-| `AIN_INTERNAL_API` | build time | When set (the Docker image uses `http://127.0.0.1:8000`), `next.config.ts` rewrites `/api/*` to the backend and turns gzip off, so server-sent events stream. The browser then sees one origin, so the HttpOnly session cookie stays first-party. |
+| `AIN_INTERNAL_API` | build time | When set (the Docker image uses `http://127.0.0.1:8000`), `next.config.ts` rewrites `/api/*` to the backend and turns gzip off, so server-sent events stream. The browser then sees one origin, so the HttpOnly session cookie stays first-party. `/speak` asks the same backend whose result it may read aloud. |
 | `NEXT_PUBLIC_HELPDESK_PHONE` | build time | Optional number for the citizen "call for help" button. |
 
 On Vercel (`ain-copilot` project, CLI deploys from this folder) the build env is `NEXT_PUBLIC_API_URL=""`, plus
