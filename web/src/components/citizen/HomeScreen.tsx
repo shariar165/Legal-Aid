@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/useLoad";
 import { useSession } from "@/lib/useSession";
-import { formatNumber, SPEECH_LANG, STRINGS, type L10n, type Lang } from "@/lib/citizen/i18n";
+import { formatNumber, STRINGS, type L10n, type Lang } from "@/lib/citizen/i18n";
 import type { useSpeech } from "@/lib/citizen/useSpeech";
 import { Icon } from "@/components/shared/Icons";
 import { ServerNote } from "./ServerNote";
@@ -194,7 +194,7 @@ export function HomeScreen({ lang, onLangChange, onFile, onSample, onAllSamples,
           type="button"
           className={styles.listenRow}
           aria-pressed={howToPlaying}
-          onClick={() => speech.toggle(HOW_TO_ID, T.howToScript[lang], SPEECH_LANG[lang])}
+          onClick={() => speech.toggle(HOW_TO_ID, [T.howToScript[lang]], lang)}
         >
           <span className={styles.listenIcon} aria-hidden="true">
             <Icon name={howToPlaying ? "pause" : "play"} size={22} strokeWidth={2.5} />
@@ -202,9 +202,7 @@ export function HomeScreen({ lang, onLangChange, onFile, onSample, onAllSamples,
           <span>{howToPlaying ? `${T.howToStop[lang]} · ${T.howTo[lang]}` : T.howTo[lang]}</span>
           {howToPlaying && <span className={styles.listenProgress} style={{ width: `${speech.pct}%` }} />}
         </button>
-        {speech.noVoice === HOW_TO_ID && (
-          <VoiceNote lang={lang} />
-        )}
+        <VoiceNote id={HOW_TO_ID} lang={lang} speech={speech} />
 
         {!samples && <ServerNote state={server} onRetry={retry} lang={lang} />}
         {shown.length > 0 && (

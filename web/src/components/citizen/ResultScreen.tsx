@@ -5,9 +5,10 @@ import { useLawChanges } from "@/lib/useLawChanges";
 import Link from "next/link";
 import { Fragment, useState, type ReactNode } from "react";
 import type { AnalysisResult, CardKind, CitizenCard } from "@/lib/api";
-import { bannerTitle, countryCheckLine, formatNumber, SPEECH_LANG, STRINGS, type Lang } from "@/lib/citizen/i18n";
+import { bannerTitle, countryCheckLine, formatNumber, STRINGS, type Lang } from "@/lib/citizen/i18n";
 import type { useSpeech } from "@/lib/citizen/useSpeech";
 import { copyText } from "@/lib/copyText";
+import { cardLines } from "@/lib/voice/script";
 import { Icon } from "@/components/shared/Icons";
 import { HeroChip, MoneyHero } from "@/components/shared/MoneyHero";
 import { PromiseStep } from "./PromiseStep";
@@ -101,9 +102,6 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
     const playing = speech.playingId === card.kind;
     const isOpen = !!open[card.kind];
     const detailsId = `cits-${card.kind}`;
-    const spoken = [card.title[lang], card.big?.[lang], ...card.lines.map((l) => l[lang])]
-      .filter(Boolean)
-      .join("। ");
     return (
       <section id={`sec-${card.kind}`} className={styles.card} data-kind={card.kind} aria-labelledby={`title-${card.kind}`}>
         <div className={styles.cardHead}>
@@ -115,7 +113,7 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
             className={styles.playBtn}
             aria-label={`${playing ? T.stop[lang] : T.listen[lang]}: ${card.title[lang]}`}
             aria-pressed={playing}
-            onClick={() => speech.toggle(card.kind, spoken, SPEECH_LANG[lang])}
+            onClick={() => speech.toggle(card.kind, cardLines(card, lang), lang, { job: result.job_id })}
           >
             <Icon name={playing ? "pause" : "play"} size={18} strokeWidth={2.5} /> {playing ? T.stop[lang] : T.listen[lang]}
           </button>
@@ -125,9 +123,7 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
             <div className={styles.playFill} style={{ width: `${speech.pct}%` }} />
           </div>
         )}
-        {speech.noVoice === card.kind && (
-          <VoiceNote lang={lang} />
-        )}
+        <VoiceNote id={card.kind} lang={lang} speech={speech} />
 
         <div className={styles.cardBody}>
           {card.big && <span className={styles.big}>{card.big[lang]}</span>}
@@ -366,14 +362,12 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
                 className={styles.playBtn}
                 aria-label={`${letterPlaying ? T.stop[lang] : T.listen[lang]}: ${T.letterTitle[lang]}`}
                 aria-pressed={letterPlaying}
-                onClick={() => speech.toggle(LETTER_ID, letter, SPEECH_LANG[lang])}
+                onClick={() => speech.toggle(LETTER_ID, [letter], lang, { job: result.job_id, quickStart: true })}
               >
                 <Icon name={letterPlaying ? "pause" : "play"} size={18} strokeWidth={2.5} /> {letterPlaying ? T.stop[lang] : T.listen[lang]}
               </button>
             </div>
-            {speech.noVoice === LETTER_ID && (
-              <VoiceNote lang={lang} />
-            )}
+            <VoiceNote id={LETTER_ID} lang={lang} speech={speech} />
             <div className={styles.cardBody}>
               <p className={styles.letterSub}>{T.letterSub[lang]}</p>
               {/* it scrolls on a small screen, so a keyboard must be able to reach it */}
