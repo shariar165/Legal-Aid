@@ -6,9 +6,9 @@ import type { EvalRow, Metrics } from "@/lib/api";
 import s from "./docs.module.css";
 
 /* Colours come from the page's CSS tokens (light/dark), read at runtime because SVG presentation
-   attributes can't resolve var(). Palette: dataviz reference slots 1-2 (blue, orange). */
+   attributes can't resolve var(). Forest and gold, as the rest of the site (spec 36). */
 type Viz = { surface: string; grid: string; axis: string; c1: string; c2: string };
-const FALLBACK: Viz = { surface: "#fcfaf5", grid: "#e6decd", axis: "#5a6357", c1: "#2a78d6", c2: "#eb6834" };
+const FALLBACK: Viz = { surface: "#fcfaf5", grid: "#e6decd", axis: "#5a6357", c1: "#1f6b41", c2: "#bd7f0c" };
 
 function useViz(ref: React.RefObject<HTMLElement | null>): Viz {
   const [viz, setViz] = useState(FALLBACK);
@@ -38,6 +38,7 @@ const PACK_LABELS: Record<string, string> = {
   std_recruitment: "Fair-recruitment standards",
   ilo: "ILO conventions",
   ilo_supervisory: "ILO CEACR comments",
+  sa_domestic: "SA domestic workers",
 };
 
 const DOC_LABELS: Record<string, string> = {

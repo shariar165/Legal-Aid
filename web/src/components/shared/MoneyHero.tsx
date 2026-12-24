@@ -19,6 +19,8 @@ interface Bar {
   /** % of the scale, or null when the amount is in another currency and is not drawn to scale */
   width: number | null;
   delta: string | null;
+  /** take-home pay the law would not allow: below the minimum wage, or cut beyond the deduction cap */
+  short?: boolean;
 }
 
 interface Props {
@@ -86,6 +88,8 @@ export function MoneyHero({ result, lang, layout, corner, chips, children, headi
       bars.push({ key: "said", title: T.said[lang], sub: T.saidSub[lang], value: money(said.currency, said.amount), width: saidComparable ? pct(said.amount) : null, delta: null });
     }
     const gap = four?.promise_gap;
+    // the backend's two findings, never worked out here: the legal minimum is about the wage before deductions
+    const short = w.below_minimum ? T.underMinimum[lang] : w.over_cap ? T.overCap[lang] : null;
     bars.push({
       key: "paper",
       title: T.paper[lang],
@@ -97,10 +101,11 @@ export function MoneyHero({ result, lang, layout, corner, chips, children, headi
     bars.push({
       key: "take",
       title: T.takeHome[lang],
-      sub: T.takeHomeSub[lang],
+      sub: [T.takeHomeSub[lang], short].filter(Boolean).join(" · "),
       value: money(w.currency, w.net),
       width: pct(w.net),
       delta: w.monthly_deductions > 0 ? `− ${money(w.currency, w.monthly_deductions)}` : null,
+      short: short !== null,
     });
     if (w.minimum_wage != null) minAt = pct(w.minimum_wage);
   }
@@ -132,7 +137,7 @@ export function MoneyHero({ result, lang, layout, corner, chips, children, headi
                   <span>{b.sub}</span>
                 </span>
                 <span className={styles.barTrack} style={{ ["--w" as string]: `${b.width ?? 100}%` }}>
-                  <span className={styles.bar} data-k={b.key} data-free={b.width === null}>
+                  <span className={styles.bar} data-k={b.key} data-free={b.width === null} data-short={b.short}>
                     {b.value}
                   </span>
                   {b.delta && <span className={styles.delta}>{b.delta}</span>}

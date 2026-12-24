@@ -10,6 +10,7 @@ import { AccountMenu, useMe } from "./Account";
 import { ERRORS, errorDetail } from "@/lib/errors";
 import { CouncilFaces, CouncilPanel, type CouncilNav, type CouncilTarget } from "./Council";
 import { isNonObvious, money, SEVERITY_LABEL, SEVERITY_RANK } from "./format";
+import { memoCitations, memoCitationsLine } from "@/lib/labels";
 import { MemoTable } from "./MemoTable";
 import { Icon, type IconName } from "@/components/shared/Icons";
 import { AblationPanel, LedgerPanel, PrivacyPanel, TracePanel } from "./Panels";
@@ -23,8 +24,25 @@ import { ThemeToggle } from "@/components/shared/ThemeToggle";
 
 const noSubscribe = () => () => {};
 
-/* Case Desk is the default; the Contract tab folded into its left pane (spec 20). */
+/* Case Desk is the default; the Contract tab folded into its left pane (spec 20). The open tab lives in the address
+   (#memo, #council, #checks), so a refresh or a link comes back to it (spec 36). */
 type View = "desk" | "memo" | "council" | "checks";
+const VIEWS: View[] = ["desk", "memo", "council", "checks"];
+const VIEW_EVENT = "jukti-view";
+const readView = (): View => VIEWS.find((v) => location.hash === `#${v}`) ?? "desk";
+
+function subscribeView(onChange: () => void) {
+  const events = [VIEW_EVENT, "hashchange", "popstate"];
+  for (const e of events) window.addEventListener(e, onChange);
+  return () => {
+    for (const e of events) window.removeEventListener(e, onChange);
+  };
+}
+
+function showView(v: View, search = location.search) {
+  window.history.replaceState(null, "", `${location.pathname}${search}${v === "desk" ? "" : `#${v}`}`);
+  window.dispatchEvent(new Event(VIEW_EVENT));
+}
 
 const SEVERITIES: Severity[] = ["critical", "high", "medium", "low"];
 
@@ -44,10 +62,7 @@ export function CounselApp({ jobId }: { jobId: string }) {
   const me = useMe();
   const { result, status, events, error } = analysis;
   const law = useLawChanges(result ? result.job_id : null);
-  // `#checks` opens Checks first: Citizen's trust line links there (spec 29 step 6.3)
-  const hashView = useSyncExternalStore(noSubscribe, () => (location.hash === "#checks" ? "checks" : null), () => null);
-  const [chosenView, setView] = useState<View | null>(null);
-  const view: View = chosenView ?? hashView ?? "desk";
+  const view = useSyncExternalStore(subscribeView, readView, () => "desk" as View);
   // spec 29 step 8.2: ?tour=1 walks a judge through the proof
   const tourOn = useSyncExternalStore(noSubscribe, () => new URLSearchParams(location.search).get("tour") === "1", () => false);
   const [tourClosed, setTourClosed] = useState(false);
@@ -58,7 +73,7 @@ export function CounselApp({ jobId }: { jobId: string }) {
   const [focusRisk, setFocusRisk] = useState<string | null>(null);
 
   const go = useCallback((v: View, anchor?: string) => {
-    setView(v);
+    showView(v);
     requestAnimationFrame(() => {
       const el = anchor ? document.getElementById(anchor) : null;
       if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -82,6 +97,12 @@ export function CounselApp({ jobId }: { jobId: string }) {
   };
 
   const live = useMemo(() => (result ? liveRisks(result) : []), [result]);
+
+  /** the memo, whichever tab is open: once it is on the page and laid out */
+  const printMemo = () => {
+    if (view !== "memo") go("memo");
+    requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
+  };
 
   return (
     <div className={styles.page}>
@@ -117,7 +138,7 @@ export function CounselApp({ jobId }: { jobId: string }) {
                   <Icon name="plus" size={16} />
                   <span className={`${styles.hideSm} ${styles.newLabel}`}>New analysis</span>
                 </Link>
-                <button type="button" className={styles.iconBtn} onClick={() => window.print()} aria-label="Print memo" title="Print memo">
+                <button type="button" className={styles.iconBtn} onClick={printMemo} aria-label="Print memo" title="Print memo">
                   <Icon name="printer" size={18} />
                 </button>
                 {/* named at every width: a phone hides the text and shows only the icon */}
@@ -192,10 +213,18 @@ export function CounselApp({ jobId }: { jobId: string }) {
                 );
               })()
             )}
-            <Link href="/counsel" className={styles.primaryBtn}>
-              <Icon name="arrowLeft" size={16} />
-              Start a new analysis
-            </Link>
+            <div className={styles.stateActions}>
+              {analysis.errorCode === "offline" && (
+                <button type="button" className={styles.primaryBtn} onClick={() => analysis.resume(jobId)}>
+                  <Icon name="repeat" size={16} />
+                  Try again
+                </button>
+              )}
+              <Link href="/counsel" className={analysis.errorCode === "offline" ? styles.secondaryBtn : styles.primaryBtn}>
+                <Icon name="arrowLeft" size={16} />
+                Start a new analysis
+              </Link>
+            </div>
           </div>
         </main>
       )}
@@ -209,6 +238,13 @@ export function CounselApp({ jobId }: { jobId: string }) {
             await law.refresh();
           }}
         />
+      )}
+
+      {status !== "error" && !result && analysis.trouble && (
+        <p className={styles.troubleNote} role="status">
+          <Icon name="activity" size={16} />
+          {events.length ? "The connection dropped. Reconnecting; the analysis itself goes on." : "Waiting for the server. If it was asleep, this can take up to a minute."}
+        </p>
       )}
 
       {status !== "error" && !result && (
@@ -253,7 +289,10 @@ export function CounselApp({ jobId }: { jobId: string }) {
       {result && tourOn && !tourClosed && (
         <Tour
           result={result}
-          onClose={() => setTourClosed(true)}
+          onClose={() => {
+            setTourClosed(true);
+            showView(view, ""); // without ?tour=1 a refresh does not start the walk again
+          }}
           onView={(v) => {
             if (v === "checks-ledger" || v === "checks-ablation") setCheckTab(v === "checks-ledger" ? "ledger" : "ablation");
             go(v === "checks-ledger" || v === "checks-ablation" ? "checks" : v);
@@ -430,8 +469,8 @@ function Report({ result, live, focusRisk, onAsk, onCouncil, onChecks, onCompare
           </h1>
           {result.ablation && (
             <button type="button" className={styles.linkBtn} onClick={onCompare}>
-              Plain chatbot: {result.ablation.supported} of {result.ablation.checkable} checkable citations right · Jukti memo: cites only
-              claims that passed the 4 gates
+              Plain chatbot: {result.ablation.supported} of {result.ablation.checkable} checkable citations right · Jukti memo:{" "}
+              {memoCitationsLine(memoCitations(result))}
             </button>
           )}
           {counts.length > 0 && (

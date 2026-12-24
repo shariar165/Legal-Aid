@@ -243,6 +243,32 @@
   transition: width 0.2s linear;
 }
 
+/* the server is waking up, or can't be reached (spec 36) */
+.serverNote {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.serverNote p {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-size: var(--fs-16);
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.serverNote svg {
+  flex: none;
+  margin-top: 3px;
+}
+
 .homeFoot {
   margin: auto 0 0;
   font-size: var(--fs-14);
@@ -252,6 +278,10 @@
 }
 
 /* ---------- Analyzing ---------- */
+
+.resultHead + .analyzingBody {
+  padding-top: 4px;
+}
 
 .analyzingBody {
   flex: 1;
@@ -269,6 +299,7 @@
 }
 
 .subtle {
+  margin: 0;
   font-size: var(--fs-16);
   color: var(--ink-2);
 }
@@ -487,20 +518,31 @@
   text-align: center;
 }
 
-.btnDark {
+/* the screen's main button: the same forest as every other solid button (spec 36) */
+.btnMain {
   min-height: 56px;
   border-radius: var(--r-lg);
   border: none;
-  background: var(--ink);
+  background: var(--accent);
   color: var(--card);
   font-size: var(--fs-16);
   font-weight: 600;
   cursor: pointer;
 }
 
-.btnDark:disabled {
+.btnMain:hover:not(:disabled),
+.btnSolid:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.btnMain:disabled,
+.btnOutline:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+.btnSolid:disabled {
+  cursor: default;
 }
 
 /* ---------- Result ---------- */
@@ -655,6 +697,12 @@
   gap: 10px;
   font-size: var(--fs-20);
   line-height: 1.55;
+}
+
+@media screen {
+  .line[data-folded] {
+    display: none;
+  }
 }
 
 .lineMark {
@@ -1533,7 +1581,11 @@ a.citName {
   .twoUp,
   .detailsBtn,
   .memoLink,
-  .helpBar {
+  .helpBar,
+  .sectionBar,
+  .moreLines,
+  .btnMain,
+  .btnOutline {
     display: none !important;
   }
 
@@ -1658,7 +1710,7 @@ a.citName {
   cursor: pointer;
 }
 
-.moreBtn {
+.moreLines {
   align-self: flex-start;
   min-height: 44px;
   margin-top: 4px;
@@ -1683,8 +1735,22 @@ a.citName {
   min-height: 44px;
   display: flex;
   align-items: center;
+  gap: 6px;
   font-weight: 600;
+  list-style: none;
   cursor: pointer;
+}
+
+.payWorkings > summary::-webkit-details-marker {
+  display: none;
+}
+
+.payWorkings > summary svg {
+  transition: transform 0.2s;
+}
+
+.payWorkings[open] > summary svg {
+  transform: rotate(180deg);
 }
 
 .payWorkings ul {
@@ -1715,6 +1781,11 @@ a.citName {
   padding-left: 24px;
   font-size: var(--fs-16);
   line-height: 1.45;
+}
+
+/* ১. ২. ৩. like the danger list */
+.nowList:lang(bn) {
+  list-style-type: bengali;
 }
 
 .nowList li + li {

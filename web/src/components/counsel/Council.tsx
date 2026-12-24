@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   api,
+  serverAway,
   type AnalysisResult,
   type BenchOpinion,
   type BenchResult,
@@ -19,7 +20,12 @@ import {
   type Section,
   type Severity,
 } from "@/lib/api";
-import { citeLabel, SEVERITY_LABEL, SEVERITY_RANK } from "./format";
+import type { Lang } from "@/lib/citizen/i18n";
+import { copyText } from "@/lib/copyText";
+import { readChat, saveChat } from "@/lib/councilChats";
+import { ERRORS } from "@/lib/errors";
+import { benchAgrees, benchWords, disputes } from "@/lib/labels";
+import { citeLabel, SEVERITY_LABEL } from "./format";
 import { Icon } from "@/components/shared/Icons";
 import { PixelSticker } from "./PixelSticker";
 import styles from "./counsel.module.css";
@@ -110,39 +116,15 @@ function dissents(o: BenchOpinion, b: BenchResult) {
   return o.verdict !== b.majority_verdict || o.severity !== b.majority_severity;
 }
 
-const VERDICT: Record<BenchOpinion["verdict"], string> = { supports: "Supports", neutral: "Neutral", contradicts: "Contradicts" };
-
-/* One ruling in words, built from the opinions (spec 34.5), with the verdict and the severity kept apart:
-   "Supports 3–0 · High (votes: Medium, High, Critical)", "Split 1–1–1 · not supported". The tally counts verdicts
-   only, so judges who all support but rate severity differently never read as a lost "1–2". UI only: bench.vote and
-   the prompts are unchanged. `votes` is null when every judge rated the same severity. */
-export function benchWords(b: BenchResult): { verdict: string; severity: string | null; votes: string | null } {
-  const answered = b.opinions;
-  const missing = b.no_opinion?.length ? ` (${b.no_opinion.length} no opinion)` : "";
-  if (b.quorum === false || b.agreement === "no_quorum" || answered.length < 2) {
-    return { verdict: "No quorum · single-judge check", severity: null, votes: null };
-  }
-  const tally = new Map<BenchOpinion["verdict"], number>();
-  for (const o of answered) tally.set(o.verdict, (tally.get(o.verdict) ?? 0) + 1);
-  const [top, n] = [...tally].sort((x, y) => y[1] - x[1])[0];
-  if (n < 2) return { verdict: `Split ${answered.map(() => "1").join("–")}${missing}`, severity: "not supported", votes: null };
-  const sevs = answered.map((o) => o.severity).sort((x, y) => SEVERITY_RANK[y] - SEVERITY_RANK[x]);
-  return {
-    verdict: `${VERDICT[top]} ${n}–${answered.length - n}${missing}`,
-    severity: SEVERITY_LABEL[b.majority_severity],
-    votes: new Set(sevs).size > 1 ? sevs.map((s) => SEVERITY_LABEL[s]).join(", ") : null,
-  };
-}
-
-/* The ruling as plain text with an icon (vote table and risk card): the verdict and severity, then the severity
-   votes, muted, when they differ. */
-export function BenchVerdict({ bench }: { bench: BenchResult }) {
-  const w = benchWords(bench);
+/* The ruling as plain text (vote table, risk card, evidence file): the verdict and severity, then the severity votes,
+   muted, when they differ (`votes={false}`: the caller already draws them). */
+export function BenchVerdict({ bench, lang = "en", votes = true }: { bench: BenchResult; lang?: Lang; votes?: boolean }) {
+  const w = benchWords(bench, lang);
   return (
     <span className={styles.benchWords}>
       <b>{w.verdict}</b>
       {w.severity && <> · {w.severity}</>}
-      {w.votes && <span className={styles.benchVotes}> (votes: {w.votes})</span>}
+      {votes && w.votes && <span className={styles.benchVotes}> (votes: {w.votes})</span>}
     </span>
   );
 }
@@ -231,22 +213,34 @@ function historyOf(exchanges: Exchange[]): ChatTurn[] {
 }
 
 function errorText(e: unknown) {
-  const err = (e as Error).message.replace(/^\d+: /, "");
-  return err === "Failed to fetch" ? "The analysis server is not reachable." : err;
+  return serverAway(e) ? `${ERRORS.offline.title.en}. ${ERRORS.offline.body.en}` : (e as Error).message.replace(/^\d+: /, "");
 }
+
+/** The chat this tab already had about this analysis (spec 36): a refresh keeps it. A question that was still waiting
+ *  for its answer is gone, and a deliberation that was cut short can be asked for again. */
+const savedChat = (jobId: string): Exchange[] =>
+  readChat<Exchange>(jobId)
+    .filter((x) => x.status !== "asking")
+    .map((x) => (x.status === "deliberating" ? { ...x, status: "answered" } : x));
+
+/** how many disputes show before "Show all" */
+const DISPUTES_SHOWN = 3;
 
 /* ------------------------------------------------------------------ Panel */
 
 export function CouncilPanel({ result, nav }: { result: AnalysisResult; nav: CouncilNav }) {
   const [members, setMembers] = useState<CouncilMember[]>(PERSONA_IDS.map((p) => FALLBACK[p]));
-  const [exchanges, setExchanges] = useState<Exchange[]>([]);
+  const [exchanges, setExchanges] = useState<Exchange[]>(() => savedChat(result.job_id));
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
-  const [language, setLanguage] = useState<CouncilLanguage>("en");
+  const [language, setLanguage] = useState<CouncilLanguage>(() => exchanges.at(-1)?.language ?? "en");
+  const [allDisputes, setAllDisputes] = useState(false);
   const phone = useIsPhone();
   const logRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
-  const nextId = useRef(0);
+  const nextId = useRef(exchanges.reduce((n, x) => Math.max(n, x.id + 1), 0));
+
+  useEffect(() => saveChat(result.job_id, exchanges), [result.job_id, exchanges]);
 
   useEffect(() => {
     let alive = true;
@@ -283,10 +277,11 @@ export function CouncilPanel({ result, nav }: { result: AnalysisResult; nav: Cou
     if (draft && box.scrollHeight) box.style.height = `${box.scrollHeight}px`;
   }, [draft]);
 
-  // spec 29 step 5.3: disagreement first. A risk is contested when a human review is flagged or no majority held.
-  const contested = (r: Risk) => !!r.bench && (r.bench.human_review || r.bench.agreement === "split");
+  // spec 29 step 5.3: disagreement first. Only risks that are still in the memo: the others can't be asked about.
+  const disputed = disputes(result.risks);
+  const onlySeverity = disputed.every((d) => d.about === "severity");
+  const contested = (r: Risk) => disputed.some((d) => d.risk.id === r.id);
   const benched = result.risks.filter((r) => r.bench).sort((a, b) => Number(contested(b)) - Number(contested(a)));
-  const disputed = benched.filter(contested);
   const live = result.risks.filter((r) => r.status !== "dropped");
   const sections = useMemo(() => {
     const m = new Map<string, Section>();
@@ -346,7 +341,8 @@ export function CouncilPanel({ result, nav }: { result: AnalysisResult; nav: Cou
   };
 
   const reviewed = benched.length;
-  const unanimous = benched.filter((r) => !r.bench!.opinions.some((o) => dissents(o, r.bench!))).length;
+  const agreed = benched.filter((r) => benchAgrees(r.bench!).law).length;
+  const agreedFully = benched.filter((r) => benchAgrees(r.bench!).law && benchAgrees(r.bench!).severity).length;
   const flagged = benched.filter((r) => r.bench!.human_review).length;
 
   return (
@@ -364,19 +360,25 @@ export function CouncilPanel({ result, nav }: { result: AnalysisResult; nav: Cou
         <section className={styles.disputeStrip} aria-labelledby="dispute-title">
           <h2 id="dispute-title" className={styles.disputeTitle}>
             <Icon name="alert" size={16} />
-            Where they disagree <span className={styles.count}>{disputed.length}</span>
+            {onlySeverity ? "Where they rate it differently" : "Where they disagree"} <span className={styles.count}>{disputed.length}</span>
           </h2>
+          {onlySeverity && <p className={styles.disputeLead}>All of them agree on what the law says; they differ on how serious it is. Each is flagged for a lawyer.</p>}
           <ul>
-            {disputed.map((r) => (
+            {disputed.slice(0, allDisputes ? undefined : DISPUTES_SHOWN).map(({ risk: r, how }) => (
               <li key={r.id}>
                 <button type="button" aria-pressed={nav.riskId === r.id} onClick={() => nav.setRiskId(r.id)}>
                   <span className={styles.sevDot} data-sev={r.severity} />
                   {r.title.en}
-                  <span className={styles.disputeWhy}>{r.bench!.agreement === "split" ? "no majority" : "flagged for a lawyer"}</span>
+                  <span className={styles.disputeWhy}>{how}</span>
                 </button>
               </li>
             ))}
           </ul>
+          {disputed.length > DISPUTES_SHOWN && (
+            <button type="button" className={styles.disputeMore} aria-expanded={allDisputes} onClick={() => setAllDisputes((v) => !v)}>
+              {allDisputes ? "Show fewer" : `Show ${disputed.length - DISPUTES_SHOWN} more`}
+            </button>
+          )}
         </section>
       )}
 
@@ -433,7 +435,7 @@ export function CouncilPanel({ result, nav }: { result: AnalysisResult; nav: Cou
             </select>
           </label>
 
-          <div className={`${styles.topic} ${styles.langBox}`}>
+          <div className={styles.topic}>
             <span className={`${styles.railLabel} ${styles.labelSm}`} id="council-lang">
               Answer language
             </span>
@@ -457,8 +459,12 @@ export function CouncilPanel({ result, nav }: { result: AnalysisResult; nav: Cou
                   <dd>{reviewed}</dd>
                 </div>
                 <div>
-                  <dt>Unanimous</dt>
-                  <dd>{unanimous}</dd>
+                  <dt>Agreed on the law</dt>
+                  <dd>{agreed}</dd>
+                </div>
+                <div>
+                  <dt>Agreed on the severity too</dt>
+                  <dd>{agreedFully}</dd>
                 </div>
                 <div data-tone={flagged ? "warn" : undefined}>
                   <dt>Flagged for human review</dt>
@@ -568,7 +574,7 @@ export function CouncilPanel({ result, nav }: { result: AnalysisResult; nav: Cou
               How the council voted on each serious risk
             </h2>
             <span className={styles.sectionMeta}>
-              {unanimous} of {reviewed} unanimous{flagged ? ` · ${flagged} flagged for human review` : ""}
+              {agreed} of {reviewed} agreed on the law{flagged ? ` · ${flagged} flagged for human review` : ""}
             </span>
           </div>
           <div className={styles.voteTable}>
@@ -591,7 +597,10 @@ export function CouncilPanel({ result, nav }: { result: AnalysisResult; nav: Cou
                   <summary>
                     <span className={styles.voteTitle}>
                       <Icon name="chevronRight" size={16} className={styles.voteChevron} />
-                      {r.title.en}
+                      <span>
+                        {r.title.en}
+                        {r.status === "dropped" && <span className={styles.voteLeftOut}> · left out of the memo</span>}
+                      </span>
                     </span>
                     {PERSONA_IDS.map((p) => {
                       const o = b.opinions.find((x) => x.persona === p);
@@ -677,9 +686,11 @@ export function CouncilPanel({ result, nav }: { result: AnalysisResult; nav: Cou
                         </div>
                       </div>
                     ))}
-                    <button type="button" className={styles.linkBtn} onClick={() => nav.open("all", r.id)}>
-                      Discuss this risk with the council <Icon name="arrowRight" size={14} />
-                    </button>
+                    {r.status !== "dropped" && (
+                      <button type="button" className={styles.linkBtn} onClick={() => nav.open("all", r.id)}>
+                        Discuss this risk with the council <Icon name="arrowRight" size={14} />
+                      </button>
+                    )}
                   </div>
                 </details>
               );
@@ -975,13 +986,9 @@ function RulingCard({ ruling, sections, lang }: { ruling: CouncilRuling; section
       ...ruling.disagreements.map((d) => `In dispute: ${d.point}`),
       `Next step: ${ruling.next_step}`,
     ];
-    try {
-      await navigator.clipboard.writeText(lines.join("\n"));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
-    } catch {
-      /* clipboard blocked; nothing to do */
-    }
+    if (!(await copyText(lines.join("\n")))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
   };
   return (
     <section className={styles.ruling} data-agreement={ruling.agreement} aria-label="The Chief Justice's ruling">

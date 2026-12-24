@@ -5,6 +5,8 @@ const securityHeaders = [
   // job ids live in /counsel/<id> URLs; don't hand them to other sites via Referer
   { key: "Referrer-Policy", value: "same-origin" },
   { key: "X-Frame-Options", value: "DENY" },
+  // the parts of a content policy that need no nonce on Next's own inline scripts (spec 36)
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },
   // the photo flow uses <input capture>, which needs no camera permission
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
 ];
@@ -16,6 +18,7 @@ const internalApi = process.env.AIN_INTERNAL_API;
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  poweredByHeader: false,
   // demos are often run with `npm run dev`; keep the floating dev badge off the screen
   devIndicators: false,
   partialPrefetching: true,

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { api, type Ablation, type AnalysisResult, type TraceEvent, type Verdict, type Verification } from "@/lib/api";
 import { citeLabel, GATE_ICON, GATE_STATUS_LABEL, GATES, ORIGIN_LABEL, OUTCOME, VERDICT_ICON, VERDICT_LABEL, WRONG_WHY } from "./format";
+import { memoCitations } from "@/lib/labels";
 import { Icon } from "@/components/shared/Icons";
 import { RatifyBadge } from "@/components/shared/RatifyBadge";
 import styles from "./counsel.module.css";
@@ -176,7 +177,8 @@ export function TracePanel({ events, cards = true }: { events: TraceEvent[]; car
       <label className={styles.toggle}>
         <input type="checkbox" checked={showCalls} onChange={(e) => setShowCalls(e.target.checked)} /> Include the {calls.length} individual model calls
       </label>
-      <ol className={styles.trace}>
+      {/* these two boxes scroll inside the page, so a keyboard must be able to reach them (spec 36) */}
+      <ol className={styles.trace} tabIndex={0} aria-label="Agent log">
         {shown.map((e, i) => (
           <li key={i} className={styles.traceRow} data-type={e.type}>
             <span className={styles.traceT}>{e.t.toFixed(2)}s</span>
@@ -223,7 +225,8 @@ export function AblationPanel({ result }: { result: AnalysisResult }) {
       </div>
     );
   }
-  const ainPct = data.ain_citations ? Math.round((100 * data.ain_verified) / data.ain_citations) : 0;
+  const memo = memoCitations(result);
+  const left = data.ain_citations - data.ain_verified;
   // only law Jukti can check counts; a comparison stored before spec 29 step 2.2 has no counts, so they come from its rows
   const tally = (tone: "ok" | "bad" | "none") => data.rows.filter((r) => OUTCOME[r.outcome].tone === tone).length;
   const checkable = tally("ok") + tally("bad");
@@ -244,9 +247,13 @@ export function AblationPanel({ result }: { result: AnalysisResult }) {
         </div>
         <div className={styles.vsCol} data-side="ain">
           <span className={styles.vsLabel}>Jukti · memo</span>
-          <span className={styles.vsBig}>100%</span>
+          {/* counted from the ledger, never typed in: a warning (the quote differs a little, an older translation) is named */}
+          <span className={styles.vsBig}>{memo.pct === null ? "–" : `${memo.pct}%`}</span>
           <span className={styles.vsSub}>
-            of memo citations passed all gates ({data.ain_verified} of {data.ain_citations} proposed claims kept, {ainPct}%)
+            {memo.cited === 0
+              ? "the memo cites no law: it found no risk that stands"
+              : `of the memo's ${memo.cited} ${memo.cited === 1 ? "citation holds" : "citations hold"} up: ${memo.passed} passed every check${memo.warned ? `, ${memo.warned} passed with a warning` : ""}`}
+            {data.ain_citations > 0 && (left ? `; ${left} of ${data.ain_citations} proposed claims left out` : `; none of ${data.ain_citations} proposed claims had to be left out`)}
           </span>
         </div>
       </div>
@@ -362,7 +369,9 @@ export function PrivacyPanel({ result }: { result: AnalysisResult }) {
         </tbody>
       </table>
       <h4 className={styles.subhead}>Exactly what the models saw</h4>
-      <pre className={styles.redacted}>{p.redacted_text}</pre>
+      <pre className={styles.redacted} tabIndex={0} aria-label="The contract as the models saw it">
+        {p.redacted_text}
+      </pre>
     </div>
   );
 }

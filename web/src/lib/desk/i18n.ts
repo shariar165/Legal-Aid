@@ -1,10 +1,11 @@
 /* Case Desk strings, Bangla first (spec 20). Same pattern as lib/citizen/i18n.ts. Legal quotes are never translated:
    they stay in their source language. Ledger cells, mismatch sentences and labels come bilingual from the backend. */
 
-import type { Party, Severity } from "../api";
+import type { Party } from "../api";
 import { formatNumber, type L10n, type Lang } from "../citizen/i18n";
 
 export type { L10n, Lang } from "../citizen/i18n";
+export { SEVERITY_NAME } from "../labels";
 
 /** Counts in the reader's digits (৭ / 7); money stays as written on the contract (RM 1,200). */
 export const num = (n: number, lang: Lang) => formatNumber(n, lang);
@@ -17,13 +18,6 @@ export const TERM_NAME: Record<string, L10n> = {
   ticket: { bn: "যাওয়ার টিকিট", en: "Ticket out" },
   passport: { bn: "পাসপোর্ট", en: "Passport" },
   contract_months: { bn: "চুক্তির মেয়াদ", en: "Contract term" },
-};
-
-export const SEVERITY_NAME: Record<Severity, L10n> = {
-  critical: { bn: "সংকটজনক", en: "Critical" },
-  high: { bn: "উচ্চ", en: "High" },
-  medium: { bn: "মাঝারি", en: "Medium" },
-  low: { bn: "নিম্ন", en: "Low" },
 };
 
 export const PARTY_NAME: Record<Party, L10n> = {
@@ -55,6 +49,8 @@ export const DESK = {
     takeHome: { bn: "হাতে", en: "Take-home" },
     takeHomeSub: { bn: "কাগজ অনুযায়ী, বেতন-স্লিপ নয়", en: "on paper, not a payslip" },
     minimum: { bn: "আইন · ন্যূনতম", en: "Law · minimum" },
+    underMinimum: { bn: "আইনের ন্যূনতমের নিচে", en: "below the legal minimum" },
+    overCap: { bn: "আইনের সীমার বেশি কাটা", en: "more is cut than the law allows" },
     otherCurrency: { bn: "অন্য মুদ্রায়, মাপে আঁকা নয়", en: "another currency, not drawn to scale" },
     stepsLead: { bn: "হাতে আসে", en: "Take-home" },
     stepFrom: (a: number, b: number | null, lang: Lang) =>
@@ -108,7 +104,6 @@ export const DESK = {
     notOnPaper: { bn: "কাগজে নেই", en: "Not on paper" },
     noPayslip: { bn: "বেতন-স্লিপ যোগ হয়নি", en: "No payslip yet" },
     noPayslips: { bn: "বেতন-স্লিপ: এখনো যোগ হয়নি", en: "Payslips: not added yet" },
-    clause: (n: number, lang: Lang) => (lang === "bn" ? `ধারা ${num(n, "bn")}` : `Clause ${n}`),
     violation: { bn: "লঙ্ঘন", en: "Violation" },
     belowIlo: { bn: "আইএলও মানদণ্ডের নিচে", en: "Below ILO standard" },
     verified: { bn: "ধারা যাচাইকৃত", en: "Section verified" }, // the gates verify the cited section, not that anyone broke it
@@ -134,7 +129,7 @@ export const DESK = {
     nonObvious: { bn: "সহজে চোখে পড়ে না", en: "Non-obvious" },
     worker: { bn: "কর্মীকে বলা হয়েছিল", en: "The worker was told" },
     saidOn: (d: string, lang: Lang) => (lang === "bn" ? `তারিখ ${d}` : `on ${d}`),
-    contract: (c: string, lang: Lang) => (lang === "bn" ? `চুক্তি বলছে · ${c}` : `The contract says · ${c}`),
+    contract: { bn: "চুক্তি বলছে", en: "The contract says" },
     law: { bn: "আইন বলছে · হুবহু উদ্ধৃতি", en: "The law says · verbatim" },
     lawPending: { bn: "যে আইনে যাচাই হবে · হুবহু উদ্ধৃতি", en: "The law it will be checked against · verbatim" },
     noQuote: { bn: "এই দাবির কোনো উদ্ধৃতি নেই।", en: "This claim has no quote." },
@@ -151,18 +146,11 @@ export const DESK = {
       fail: { bn: "ব্যর্থ", en: "failed" },
       skip: { bn: "চলেনি", en: "not run" },
     } as Record<string, L10n>,
-    bench: { bn: "বেঞ্চ", en: "Bench" },
     council: { bn: "কাউন্সিলের ভোট", en: "Council vote" },
     noBench: {
       bn: "ভার্চুয়াল বেঞ্চ শুধু সংকটজনক ও উচ্চ ঝুঁকিতে বসে; এই ঝুঁকি একজন বিচারক যাচাই করেছে।",
       en: "The Virtual Bench sits on critical and high risks only; one judge checked this one.",
     },
-    agreement: {
-      unanimous: { bn: "সর্বসম্মত", en: "Unanimous" },
-      majority: { bn: "সংখ্যাগরিষ্ঠ", en: "Majority" },
-      split: { bn: "বিভক্ত", en: "Split" },
-      no_quorum: { bn: "কোরাম হয়নি", en: "No quorum" },
-    } as Record<string, L10n>,
     evidence: { bn: "প্রমাণ", en: "Evidence" },
     item: {
       clause: { bn: "চুক্তির ধারা", en: "Contract clause" },
@@ -210,6 +198,8 @@ export const DESK = {
       en: "Amounts in two currencies are compared only through this rate; Jukti has no rate of its own.",
     },
     rateOne: { bn: "১", en: "1" },
+    hoursRange: { bn: "দিনে কাজের ঘণ্টা ১ থেকে ২৪-এর মধ্যে লিখুন।", en: "Hours a day must be between 1 and 24." },
+    monthsRange: { bn: "১ থেকে ২৪০ মাসের মধ্যে লিখুন।", en: "Enter 1 to 240 months." },
     save: { bn: "সংরক্ষণ করুন", en: "Save" },
     saving: { bn: "সংরক্ষণ হচ্ছে…", en: "Saving…" },
     cancel: { bn: "বাতিল", en: "Cancel" },

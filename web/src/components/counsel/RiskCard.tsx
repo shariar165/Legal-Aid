@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { AnalysisResult, Clause, MemoIssue, Risk, Verification } from "@/lib/api";
 import { BenchVerdict, CouncilFaces, MemberVotes } from "./Council";
 import { citeLabel, isNonObvious, SEVERITY_LABEL } from "./format";
+import { copyText } from "@/lib/copyText";
 import { Icon } from "@/components/shared/Icons";
 import { RatifyBadge } from "@/components/shared/RatifyBadge";
 import styles from "./counsel.module.css";
@@ -192,8 +193,8 @@ export function RiskCard({ risk, index, issue, rows, clauses, ratification, acti
                     className={styles.quietBtn}
                     data-size="sm"
                     onClick={() => {
-                      void navigator.clipboard?.writeText(risk.mitigation_clause).then(() => {
-                        setCopied(true);
+                      void copyText(risk.mitigation_clause).then((ok) => {
+                        setCopied(ok);
                         setTimeout(() => setCopied(false), 2000);
                       });
                     }}

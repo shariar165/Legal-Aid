@@ -28,12 +28,13 @@ TEXT = [(f, b) for f in ("ink", "ink-2", "muted") for b in ("bg", "card", "subtl
     ("link", "bg"), ("link", "card"), ("on-accent", "accent"), ("on-accent", "accent-hover"), ("card", "accent"),
     ("accent", "card"), ("accent", "bg"), ("accent", "accent-tint"), ("on-deep", "deep"), ("on-deep-muted", "deep"),
     ("sand-ink", "sand"), ("gold-ink", "gold"), ("highlight-ink", "highlight"), ("lg-paid-ink", "lg-paid-tint"),
-    ("muted", "accent-tint"), ("ok", "card"), ("warn", "card"), ("bad", "card")]
+    ("muted", "accent-tint"), ("ok", "card"), ("warn", "card"), ("bad", "card"),
+    ("card", "sev-critical"), ("lg-short-ink", "lg-short-bar")]
 for k in ("ok", "warn", "bad"): TEXT.append((f"{k}-ink", f"{k}-tint"))
 for k in ("critical", "high", "medium", "low"): TEXT.append((f"sev-{k}-ink", f"sev-{k}-tint"))
 for k in ("happy", "proud", "gloomy"): TEXT += [(f"p-{k}-ink", f"p-{k}-tint"), (f"p-{k}", "card")]
 # --line-strong is left out on purpose: spec 26 keeps those hairlines decorative (~1.75:1), never the only cue.
-UI = [(f"sev-{k}", "card") for k in ("critical", "high", "medium", "low")] + [("focus", "bg"), ("sand", "deep"), ("gold", "deep")]
+UI = [(f"sev-{k}", "card") for k in ("critical", "high", "medium", "low")] + [("focus", "bg"), ("sand", "deep"), ("gold", "deep"), ("lg-short-bar", "deep")]
 bad = 0
 for name, t in (("light", L), ("dark", D)):
     for pairs, need in ((TEXT, 4.5), (UI, 3.0)):

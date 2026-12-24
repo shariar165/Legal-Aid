@@ -7,6 +7,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import type { AnalysisResult, CardKind, CitizenCard } from "@/lib/api";
 import { bannerTitle, countryCheckLine, formatNumber, SPEECH_LANG, STRINGS, type Lang } from "@/lib/citizen/i18n";
 import type { useSpeech } from "@/lib/citizen/useSpeech";
+import { copyText } from "@/lib/copyText";
 import { Icon } from "@/components/shared/Icons";
 import { HeroChip, MoneyHero } from "@/components/shared/MoneyHero";
 import { PromiseStep } from "./PromiseStep";
@@ -39,7 +40,7 @@ interface Props {
 export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
   const [open, setOpen] = useState<Partial<Record<CardKind, boolean>>>({});
   const [helpOpen, setHelpOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   const heading = useScreenFocus<HTMLHeadingElement>();
   const { citizen, destination } = result;
   const letter = citizen.letter[lang];
@@ -68,7 +69,8 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
 
   const [showAll, setShowAll] = useState<Partial<Record<CardKind, boolean>>>({});
   const payCard = citizen.cards.find((c) => c.kind === "pay");
-  const todoCard = citizen.cards.find((c) => c.kind === "todo");
+  // a contract with no danger has nothing to do now: no heading over an empty list (spec 36)
+  const todoCard = citizen.cards.find((c) => c.kind === "todo" && c.lines.length > 0);
   // the pay card folds into the hero, and what to do moves to the top (spec 29 step 6.1)
   const rest = citizen.cards.filter((c) => c.kind !== "todo" && (c.kind !== "pay" || !result.wage));
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -82,13 +84,13 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
   /** one card; `max` shows that many lines and opens the rest with a button (spec 29 step 6.1) */
   const renderCard = (card: CitizenCard, opts: { title?: string; max?: number; extra?: ReactNode } = {}) => {
     const all = card.lines;
-    const more = opts.max !== undefined && !showAll[card.kind] ? all.length - opts.max : 0;
-    const lines = more > 0 ? all.slice(0, opts.max) : all;
+    // paper shows every line; the screen folds the ones past `max`
+    const folded = (i: number) => opts.max !== undefined && !showAll[card.kind] && i >= opts.max;
     const title = opts.title ?? card.title[lang];
     const extra = (
       <>
         {opts.max !== undefined && all.length > opts.max && (
-          <button type="button" className={styles.moreBtn} aria-expanded={!!showAll[card.kind]} onClick={() => setShowAll((p) => ({ ...p, [card.kind]: !p[card.kind] }))}>
+          <button type="button" className={styles.moreLines} aria-expanded={!!showAll[card.kind]} onClick={() => setShowAll((p) => ({ ...p, [card.kind]: !p[card.kind] }))}>
             {showAll[card.kind] ? T.fewerDangers[lang] : T.moreDangers[lang].replace("{n}", formatNumber(all.length - opts.max, lang))}
           </button>
         )}
@@ -129,10 +131,10 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
         <div className={styles.cardBody}>
           {card.big && <span className={styles.big}>{card.big[lang]}</span>}
           <ul className={styles.lines}>
-            {lines.map((line, i) => (
-              <li key={i} className={styles.line}>
+            {all.map((line, i) => (
+              <li key={i} className={styles.line} data-folded={folded(i) || undefined}>
                 <span className={styles.lineMark} aria-hidden="true">
-                  {lines.length > 1 ? `${formatNumber(i + 1, lang)}.` : <span className={styles.lineDot} />}
+                  {all.length > 1 ? `${formatNumber(i + 1, lang)}.` : <span className={styles.lineDot} />}
                 </span>
                 <span>{line[lang]}</span>
               </li>
@@ -178,13 +180,9 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
   };
 
   const copyLetter = async () => {
-    try {
-      await navigator.clipboard.writeText(letter);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      /* clipboard blocked: nothing to do */
-    }
+    const ok = await copyText(letter);
+    setCopied(ok ? "yes" : "no");
+    if (ok) setTimeout(() => setCopied(null), 2500);
   };
 
   const shareLetter = async () => {
@@ -229,10 +227,12 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
             }
           >
             {citizen.dangerCount > 0 && <p className={styles.heroNote}>{T.bannerBody[lang]}</p>}
-            <Link href={`/counsel/${result.job_id}#checks`} className={styles.trustLine}>
-              <Icon name="shieldCheck" size={18} strokeWidth={2.25} />
-              {T.trust[lang].replace("{n}", formatNumber(result.stats.claims, lang)).replace("{d}", formatNumber(result.stats.dropped, lang))}
-            </Link>
+            {result.stats.claims > 0 && (
+              <Link href={`/counsel/${result.job_id}#checks`} className={styles.trustLine}>
+                <Icon name="shieldCheck" size={18} strokeWidth={2.25} />
+                {T.trust[lang].replace("{n}", formatNumber(result.stats.claims, lang)).replace("{d}", formatNumber(result.stats.dropped, lang))}
+              </Link>
+            )}
             {lawChanged && (
               <p className={styles.lawChanged} role="status">
                 <Icon name="bell" size={18} strokeWidth={2.25} />
@@ -250,7 +250,10 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
             )}
             {payCard && result.wage && (
               <details className={styles.payWorkings}>
-                <summary>{T.payWorkings[lang]}</summary>
+                <summary>
+                  {T.payWorkings[lang]}
+                  <Icon name="chevronDown" size={18} strokeWidth={2.25} />
+                </summary>
                 <ul>
                   {payCard.lines.map((l, i) => (
                     <li key={i}>{l[lang]}</li>
@@ -258,7 +261,7 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
                   {/* spec 33 step 3.3: the end-of-service award the contract takes away, with its arithmetic */}
                   {eosLines.map((l) => (
                     <li key={`eos-${l.risk_id}`}>
-                      {l.label[lang]} = {l.currency} {formatNumber(l.amount, lang)}
+                      {l.label[lang]} = {l.currency} {l.amount.toLocaleString("en-US")}
                     </li>
                   ))}
                 </ul>
@@ -267,19 +270,19 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
           </MoneyHero>
         </div>
 
-        {/* first screen (spec 29 step 6.1): the hero, then the top three actions and the letter button */}
+        {/* first screen (spec 29 step 6.1): the hero, then the actions (four at most, from the backend) and the letter button */}
         {todoCard && (
           <section id="sec-todo" className={styles.nowBlock} aria-labelledby="now-title">
             <h2 id="now-title" className={styles.nowTitle}>
               {T.nowTitle[lang]}
             </h2>
             <ol className={styles.nowList}>
-              {todoCard.lines.slice(0, 3).map((l, i) => (
+              {todoCard.lines.map((l, i) => (
                 <li key={i}>{l[lang]}</li>
               ))}
             </ol>
             {citizen.dangerCount > 0 && (
-              <button type="button" className={styles.btnDark} onClick={() => jump("sec-letter")}>
+              <button type="button" className={styles.btnMain} onClick={() => jump("sec-letter")}>
                 <span className={styles.withIcon}>
                   <Icon name="send" size={20} strokeWidth={2.25} />
                   {T.sendLetter[lang]}
@@ -296,7 +299,6 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
             </button>
           ))}
         </nav>
-
 
         {destination && (
           <section className={styles.countryCard} data-supported={destination.supported} aria-label={T.workIn[lang]}>
@@ -373,7 +375,7 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
               </pre>
               <div className={styles.twoUp}>
                 <button type="button" className={styles.btnSolid} onClick={copyLetter}>
-                  {copied ? (
+                  {copied === "yes" ? (
                     <span className={styles.withIcon}>
                       <Icon name="check" size={18} strokeWidth={2.5} />
                       {T.copied[lang]}
@@ -386,6 +388,12 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
                   {T.share[lang]}
                 </button>
               </div>
+              {copied === "no" && (
+                <p className={styles.formError} role="alert">
+                  <Icon name="alert" size={18} strokeWidth={2.25} />
+                  {T.copyFailed[lang]}
+                </p>
+              )}
             </div>
           </section>
         )}

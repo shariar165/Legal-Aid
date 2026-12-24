@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { api, type AnalysisResult, type Party, type Promises } from "@/lib/api";
 import { DESK, PARTY_NAME, type Lang } from "@/lib/desk/i18n";
+import { amountChars, parseAmount } from "@/lib/labels";
 import { Icon } from "@/components/shared/Icons";
 import s from "./desk.module.css";
 
@@ -10,8 +11,6 @@ import s from "./desk.module.css";
    backend redacts the note, recomputes the Four Ledgers and holds any new promise-gap risk as "not verified yet". */
 
 type Tri = "yes" | "no" | "";
-
-const numOrNull = (v: string) => (v.trim() === "" || Number.isNaN(Number(v)) ? null : Number(v));
 
 interface Props {
   result: AnalysisResult;
@@ -44,19 +43,33 @@ export function PromiseForm({ result, lang, onClose, onSaved }: Props) {
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
 
+  /** a box for a number: a text input, since type="number" drops Bangla digits (spec 36) */
+  const amount = (k: "salary" | "paid" | "hours" | "months" | "rateValue", mode: "decimal" | "numeric" = "decimal") => ({
+    type: "text",
+    inputMode: mode,
+    autoComplete: "off",
+    maxLength: 14,
+    value: f[k],
+    onChange: (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: amountChars(e.target.value) })),
+  });
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const rate = numOrNull(f.rateValue);
+    const rate = parseAmount(f.rateValue);
+    const hours = parseAmount(f.hours);
+    const months = parseAmount(f.months);
+    if (f.hours && !(hours && hours <= 24)) return setError(T.hoursRange[lang]);
+    if (f.months && !(months && Number.isInteger(months) && months <= 240)) return setError(T.monthsRange[lang]);
     const body: Promises = {
-      salary_amount: numOrNull(f.salary),
+      salary_amount: parseAmount(f.salary),
       salary_currency: f.salary ? f.salaryCur.trim() || null : null,
       no_deductions: f.noDed === "" ? null : f.noDed === "yes",
-      recruitment_cost_paid: numOrNull(f.paid),
+      recruitment_cost_paid: parseAmount(f.paid),
       recruitment_cost_currency: f.paid ? f.paidCur.trim() || null : null,
-      hours_per_day: numOrNull(f.hours),
+      hours_per_day: hours,
       ticket_paid_by: f.ticket || null,
       passport_kept_by: f.passport || null,
-      contract_months: numOrNull(f.months),
+      contract_months: months,
       said_on: f.saidOn || null,
       note: f.note,
       exchange_rate: rate && f.ratePer.trim() && f.rateCur.trim() ? { per: f.ratePer.trim(), value: rate, currency: f.rateCur.trim() } : null,
@@ -98,7 +111,7 @@ export function PromiseForm({ result, lang, onClose, onSaved }: Props) {
         <div className={s.field}>
           <label htmlFor="pf-salary">{T.salary[lang]}</label>
           <div className={s.amount}>
-            <input id="pf-salary" type="number" inputMode="decimal" min={0} value={f.salary} onChange={set("salary")} />
+            <input id="pf-salary" {...amount("salary")} />
             <input aria-label={T.currency[lang]} value={f.salaryCur} onChange={set("salaryCur")} maxLength={8} className={s.cur} />
           </div>
         </div>
@@ -116,19 +129,19 @@ export function PromiseForm({ result, lang, onClose, onSaved }: Props) {
         <div className={s.field}>
           <label htmlFor="pf-paid">{T.recruitment[lang]}</label>
           <div className={s.amount}>
-            <input id="pf-paid" type="number" inputMode="decimal" min={0} value={f.paid} onChange={set("paid")} />
+            <input id="pf-paid" {...amount("paid")} />
             <input aria-label={T.currency[lang]} value={f.paidCur} onChange={set("paidCur")} maxLength={8} className={s.cur} placeholder="BDT" />
           </div>
         </div>
         <div className={s.field}>
           <label htmlFor="pf-hours">{T.hours[lang]}</label>
-          <input id="pf-hours" type="number" inputMode="numeric" min={1} max={24} value={f.hours} onChange={set("hours")} />
+          <input id="pf-hours" {...amount("hours")} />
         </div>
         {parties("ticket", T.ticket[lang])}
         {parties("passport", T.passport[lang])}
         <div className={s.field}>
           <label htmlFor="pf-months">{T.months[lang]}</label>
-          <input id="pf-months" type="number" inputMode="numeric" min={1} max={240} value={f.months} onChange={set("months")} />
+          <input id="pf-months" {...amount("months", "numeric")} />
         </div>
         <div className={s.field}>
           <label htmlFor="pf-on">{T.saidOn[lang]}</label>
@@ -140,7 +153,7 @@ export function PromiseForm({ result, lang, onClose, onSaved }: Props) {
             <span>{T.rateOne[lang]}</span>
             <input aria-label={lang === "bn" ? "যে মুদ্রার ১ একক" : "Currency of one unit"} value={f.ratePer} onChange={set("ratePer")} maxLength={8} className={s.cur} />
             <span aria-hidden="true">=</span>
-            <input aria-label={lang === "bn" ? "হার" : "Rate"} type="number" inputMode="decimal" min={0} step="any" value={f.rateValue} onChange={set("rateValue")} />
+            <input aria-label={lang === "bn" ? "হার" : "Rate"} {...amount("rateValue")} />
             <input aria-label={lang === "bn" ? "যে মুদ্রায় হার" : "Currency of the rate"} value={f.rateCur} onChange={set("rateCur")} maxLength={8} className={s.cur} placeholder="BDT" />
           </div>
           <p className={s.hint}>{T.rateHint[lang]}</p>

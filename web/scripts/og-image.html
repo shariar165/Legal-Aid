@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- The picture a shared link shows (spec 36): src/app/opengraph-image.png, 1200 × 630. To make it again after a change:
+     chrome --headless --hide-scrollbars --window-size=1200,630 --virtual-time-budget=5000 --screenshot=src/app/opengraph-image.png scripts/og-image.html -->
+<html lang="bn">
+  <head>
+    <meta charset="utf-8" />
+    <title>Jukti share image</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&family=Inter:wght@500;600&display=block" />
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+      body {
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 1fr 330px;
+        align-items: center;
+        gap: 40px;
+        padding: 0 84px 0 72px;
+        background: #1f3d2b;
+        color: #f2ebdd;
+        font-family: "Hind Siliguri", sans-serif;
+      }
+      .brand { display: flex; align-items: center; gap: 20px; font-size: 40px; font-weight: 700; }
+      .brand img { width: 84px; height: 84px; border: 2px solid #3a5644; border-radius: 20px; }
+      h1 { margin: 40px 0 20px; font-size: 80px; line-height: 1.22; font-weight: 700; }
+      p { font-size: 35px; line-height: 1.45; font-weight: 500; color: #e8dcc4; }
+      p.en { margin-top: 24px; font-family: Inter, sans-serif; font-size: 23px; white-space: nowrap; color: #c3c7b4; }
+      .sheet { position: relative; height: 430px; padding: 44px 36px; border-radius: 14px; background: #fffdf8; transform: rotate(4deg); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); }
+      .sheet i { display: block; height: 14px; margin-bottom: 22px; border-radius: 7px; background: #e3d9c4; }
+      .sheet i.head { width: 60%; height: 20px; background: #cdbfa6; }
+      .sheet i.risk { height: 40px; margin: -10px -12px 14px; border-radius: 8px; background: #ffe98a; }
+      .flag { position: absolute; right: -30px; top: 150px; display: grid; place-items: center; width: 84px; height: 84px; border: 6px solid #1f3d2b; border-radius: 50%; background: #b42318; }
+    </style>
+  </head>
+  <body>
+    <div>
+      <div class="brand"><img src="../src/app/icon.svg" alt="" />যুক্তি · Jukti</div>
+      <h1>আপনার চুক্তিপত্র<br />কি নিরাপদ?</h1>
+      <p>ছবি তুলুন, সহজ ভাষায় জানুন কোথায় বিপদ আছে।</p>
+      <p class="en" lang="en">Contract check for migrant workers. Every citation verified.</p>
+    </div>
+    <div class="sheet" aria-hidden="true">
+      <i class="head"></i><i></i><i style="width: 82%"></i><i style="margin-top: 34px"></i><i class="risk"></i><i style="width: 70%"></i><i style="margin-top: 34px"></i><i style="width: 90%"></i><i style="width: 46%"></i>
+      <span class="flag"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"><path d="M12 4v10M12 19.5v.5" /></svg></span>
+    </div>
+  </body>
+</html>

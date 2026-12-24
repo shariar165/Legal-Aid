@@ -2,7 +2,7 @@
    from the job's error event (the backend's `code`), from the browser OCR (OcrError) or "offline". The screens show
    the message and the next action for the code; the raw text stays behind a "Details" disclosure. */
 
-import { ApiError } from "./api";
+import { ApiError, OfflineError } from "./api";
 import { OcrError } from "./citizen/browserOcr";
 import type { L10n } from "./citizen/i18n";
 
@@ -35,8 +35,7 @@ export function asErrorCode(code: string | null | undefined): ErrorCode | null {
 export function errorCodeOf(e: unknown): ErrorCode {
   if (e instanceof OcrError) return e.code;
   if (e instanceof ApiError) return e.code;
-  const msg = e instanceof Error ? e.message : String(e);
-  return msg.includes("Failed to fetch") || msg === "offline" ? "offline" : "failed";
+  return e instanceof OfflineError ? "offline" : "failed";
 }
 
 /** Raw text worth showing under "Details": not when it is only the code itself. */

@@ -5,6 +5,9 @@
 
 import { useState } from "react";
 import type { AnalysisResult } from "@/lib/api";
+import { disputes } from "@/lib/labels";
+import { GATES } from "./format";
+import { citeShort } from "./desk/util";
 import { Icon } from "@/components/shared/Icons";
 import styles from "./tour.module.css";
 
@@ -28,23 +31,25 @@ const STOPS: Stop[] = [
     title: "A citation that was dropped",
     text: (r) => {
       const d = r.ledger.find((v) => v.verdict === "dropped");
-      return d
-        ? `Every legal claim passes four checks before it can reach the memo. ${d.claim.citation_id} failed (${d.gates.find((g) => g.status === "fail")?.gate ?? "a check"}), so it was left out. Open the group marked "dropped" to see why.`
-        : "Every legal claim passes four checks before it can reach the memo; a claim that fails one is left out and shown here.";
+      if (!d) return "Every legal claim goes through four checks before it can reach the memo; a claim that fails one is left out and shown here.";
+      const failed = GATES.find((g) => d.gates.some((x) => x.gate === g.id && x.status === "fail"));
+      return `Every legal claim goes through four checks before it can reach the memo. ${citeShort(r, d.claim.citation_id, "en")} failed ${failed ? `the check “${failed.short}”` : "one"}, so it was left out. Open the group marked “dropped” to see why.`;
     },
   },
   {
     view: "council",
-    title: "Where the council disagrees",
-    text: () =>
-      "Three AI reviewers from different model families vote on every serious risk. Disagreement comes first: a split vote or a flag for a human lawyer is shown above the chat, never smoothed over.",
+    title: "How the council voted",
+    text: (r) => {
+      const n = disputes(r.risks).length;
+      return `Three AI reviewers from different model families vote on every serious risk. ${n ? `Where they differ comes first: ${n} ${n === 1 ? "risk is" : "risks are"} listed above the chat, each with a flag for a human lawyer.` : "Any difference between them would be listed above the chat, with a flag for a human lawyer."}`;
+    },
   },
   {
     view: "checks-ablation",
     title: "Against a plain chatbot",
     text: (r) =>
       r.ablation
-        ? `The same question, asked of one plain prompt with no retrieval and no checks: ${r.ablation.supported} of its ${r.ablation.checkable} checkable citations hold up. Jukti's memo cites only claims that passed the gates.`
+        ? `The same question, asked of one plain prompt with no retrieval and no checks: ${r.ablation.supported} of its ${r.ablation.checkable} checkable citations hold up. Every citation in Jukti's memo went through the same checks, and one that fails is left out.`
         : "Run the same question through one plain prompt with no retrieval, and its citations through the same checks.",
   },
 ];

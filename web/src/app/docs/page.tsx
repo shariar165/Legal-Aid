@@ -106,15 +106,14 @@ export default function DocsPage() {
 
         <section id="ai" className={s.section}>
           <h2>AI stack</h2>
-          <p className={s.sub}>Free-tier models from five model families, chosen per role. Different families check each other.</p>
+          <p className={s.sub}>Free-tier models from four model families, chosen per role. Different families check each other.</p>
           <div className={s.grid3}>
             <div className={s.card}>
               <h3>Models</h3>
               <span className={s.tag}>GPT-OSS 120B / 20B</span>
               <span className={s.tag}>Qwen 3.8 27B</span>
-              <span className={s.tag}>Gemma 4 31B</span>
-              <span className={s.tag}>ERNIE 5.5 Flash</span>
-              <span className={s.tag}>Flint v1.0</span>
+              <span className={s.tag}>Gemma 4 31B / 26B</span>
+              <span className={s.tag}>Flint v1.1</span>
               <span className={s.tag}>multilingual-e5-small</span>
               <span className={s.tag}>EasyOCR</span>
               <p>Groq runs the main pipeline; two judges sit on OpenRouter&apos;s free models and one on Groq, and no two judges share a model. Every role has a backup on the other provider.</p>
@@ -296,7 +295,7 @@ Authorization: Bearer $AIN_MCP_TOKEN`}</pre>
               <li>No court judgments yet: statutes, regulations, voluntary standards and three ILO CEACR observations.</li>
               <li>Free-tier limits make long documents slow (minutes), not broken.</li>
               <li>The gold set covers our own seeded demo documents: a regression check, not a benchmark.</li>
-              <li>Eight destination countries; Qatar&apos;s and Kuwait&apos;s minimum wages have no official English text in the corpus yet.</li>
+              <li>Nine destination countries; Qatar&apos;s and Kuwait&apos;s minimum wages have no official English text in the corpus yet.</li>
             </ul>
           </div>
         </section>

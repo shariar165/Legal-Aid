@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type AnalysisResult, type TraceEvent } from "./api";
+import { api, sendAwake, serverAway, type AnalysisResult, type TraceEvent } from "./api";
 import { asErrorCode, errorCodeOf, type ErrorCode } from "./errors";
-import { isImage, OcrError, readPhoto } from "./citizen/browserOcr";
+import { isImage, readPhoto } from "./citizen/browserOcr";
 
 export type StepId = "read" | "redact" | "match" | "verify";
 export const STEP_ORDER: StepId[] = ["read", "redact", "match", "verify"];
@@ -33,6 +33,8 @@ export interface AnalysisState {
   deviceOcr: number | null;
   /** when the latest event arrived (ms, this device's clock): the Case Room's elapsed time runs on from it (spec 34.7) */
   lastAt: number | null;
+  /** nobody answers right now, still trying: the server is waking up, or a running job's connection dropped (spec 36) */
+  trouble: "waking" | "reconnecting" | null;
 }
 
 const INITIAL: AnalysisState = {
@@ -48,11 +50,39 @@ const INITIAL: AnalysisState = {
   lastAt: null,
   errorCode: null,
   deviceOcr: null,
+  trouble: null,
 };
 
-/** Whether the server reads new photos itself; asked once per page load. A failed check assumes it does. */
+/** Whether the server reads new photos itself; asked until it answers once. No answer is an error, never a guess:
+ *  a photo must not be sent to a server that was only asleep (spec 28: it stays on the device). */
 let serverOcr: Promise<boolean> | null = null;
-const serverReadsPhotos = () => (serverOcr ??= api.health().then((h) => h.ocr !== false, () => true));
+function serverReadsPhotos() {
+  if (!serverOcr) {
+    serverOcr = api.health().then((h) => h.ocr !== false);
+    serverOcr.catch(() => (serverOcr = null));
+  }
+  return serverOcr;
+}
+
+/** Upload a document, with the employer's own policy if one was added. On a server without OCR a photo is read here
+ *  and only its text is sent (spec 28): the contract as lines with their confidence, a policy as a text file. */
+export async function submitFile(file: File, destination: string | null | undefined, policy: File | null | undefined, onOcr: (progress: number | null) => void) {
+  if (![file, policy].some((f) => f && isImage(f)) || (await serverReadsPhotos())) return api.analyzeFile(file, destination, policy);
+  const read = async (photo: File) => {
+    onOcr(0);
+    const lines = await readPhoto(photo, onOcr);
+    onOcr(null);
+    return lines;
+  };
+  const lines = isImage(file) ? await read(file) : null;
+  const paper =
+    policy && isImage(policy) ? new File([(await read(policy)).map((l) => l.text).join("\n")], `${policy.name}.txt`, { type: "text/plain" }) : policy;
+  return lines ? api.analyzeOcrLines(lines, file.name, destination, paper) : api.analyzeFile(file, destination, paper);
+}
+
+/** a job that nobody answers for is asked about again this often, for about this many tries (half a minute) */
+const RETRY_MS = 2000;
+const TRIES = 15;
 
 /**
  * Runs one analysis job: starts it, follows the agent trace over SSE, surfaces the
@@ -62,37 +92,80 @@ const serverReadsPhotos = () => (serverOcr ??= api.health().then((h) => h.ocr !=
 export function useAnalysis(existingJobId?: string) {
   const [state, setState] = useState<AnalysisState>(INITIAL);
   const source = useRef<EventSource | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // bumped whenever another job takes the screen or the page is left, so an answer that arrives late is dropped
+  const turn = useRef(0);
 
   const close = () => {
+    turn.current++;
+    clearTimeout(timer.current);
     source.current?.close();
     source.current = null;
   };
 
-  const loadResult = useCallback(async (jobId: string) => {
-    try {
-      const result = await api.result(jobId);
-      setState((s) => ({ ...s, status: "done", result, stepsDone: STEP_ORDER }));
-    } catch (e) {
-      setState((s) => ({ ...s, status: "error", error: (e as Error).message, errorCode: errorCodeOf(e) }));
-    }
-  }, []);
+  /** Take over a job: `check` asks how it stands first, `follow` goes straight to its stream. */
+  const attach = useCallback((jobId: string, first: "check" | "follow" = "check") => {
+    close();
+    const mine = turn.current;
+    const live = () => turn.current === mine;
+    const fail = (error: string, errorCode: ErrorCode) =>
+      setState((s) =>
+        errorCode === "offline" && s.result
+          ? { ...s, status: "done", trouble: null } // a result already on screen stays; only its refresh failed
+          : { ...s, status: "error", trouble: null, result: null, error, errorCode },
+      );
 
-  const follow = useCallback(
-    (jobId: string) => {
-      close();
+    /** `load`, asked again while nobody answers; anything else that goes wrong ends on the error screen */
+    function persist<T>(load: () => Promise<T>, done: (value: T) => void, tries = TRIES) {
+      load().then(
+        (value) => live() && done(value),
+        (e) => {
+          if (!live()) return;
+          if (!serverAway(e)) return fail((e as Error).message, errorCodeOf(e));
+          if (!tries) return fail("offline", "offline");
+          setState((s) => ({ ...s, trouble: "reconnecting" }));
+          timer.current = setTimeout(() => persist(load, done, tries - 1), RETRY_MS);
+        },
+      );
+    }
+
+    const loadResult = () =>
+      persist(
+        () => api.result(jobId),
+        (result) => setState((s) => ({ ...s, status: "done", trouble: null, result, stepsDone: STEP_ORDER })),
+      );
+
+    const check = () =>
+      persist(
+        () => api.status(jobId),
+        (st) => {
+          if (st.status === "error") return fail(st.error ?? "Analysis failed", asErrorCode(st.error_code) ?? "failed");
+          setState((s) => ({ ...s, jobId, status: st.status === "done" ? "running" : (st.status as JobStatus), error: null, errorCode: null }));
+          if (st.status === "done") loadResult();
+          else follow();
+        },
+      );
+
+    function follow() {
       const es = new EventSource(api.eventsUrl(jobId), { withCredentials: true });
       source.current = es;
+      let fresh = true; // the server replays the trace from its start on every connection
       es.addEventListener("trace", (msg) => {
         const ev = JSON.parse((msg as MessageEvent).data) as TraceEvent;
+        const restart = fresh;
+        fresh = false;
         const at = Date.now();
         setState((s) => {
-          const next = { ...s, events: [...s.events, ev], lastAt: at };
+          const next = { ...s, trouble: null, events: restart ? [ev] : [...s.events, ev], lastAt: at };
           if (ev.type === "step") next.stepsDone = Array.from(new Set([...s.stepsDone, ev.data.step as StepId]));
           if (ev.type === "ocr_check") {
             next.ocrCheck = ev.data as unknown as OcrCheck;
             next.status = "waiting";
           }
-          if (ev.type === "agent_start" && s.status === "waiting" && ev.agent === "Wage Calculator") next.status = "running";
+          if (ev.type === "agent_start" && s.status === "waiting" && ev.agent === "Wage Calculator") {
+            next.status = "running";
+            if (!s.confirmed) next.ocrCheck = null; // it went on without an answer from this screen: too late to ask
+          }
           if (ev.type === "error") {
             next.status = "error";
             next.error = ev.message;
@@ -102,55 +175,51 @@ export function useAnalysis(existingJobId?: string) {
         });
       });
       es.addEventListener("end", (msg) => {
-        close();
+        es.close();
+        source.current = null;
         const end = JSON.parse((msg as MessageEvent).data) as { status: string; error: string | null; code?: string | null };
-        if (end.status === "done") void loadResult(jobId);
-        else setState((s) => ({ ...s, status: "error", error: end.error ?? "Analysis failed", errorCode: asErrorCode(end.code) ?? "failed" }));
+        if (end.status === "done") loadResult();
+        else fail(end.error ?? "Analysis failed", asErrorCode(end.code) ?? "failed");
       });
       es.onerror = () => {
-        // The stream closes normally after "end"; otherwise fall back to checking the job.
-        if (!source.current) return;
-        close();
-        api
-          .status(jobId)
-          .then((st) => {
-            if (st.status === "done") void loadResult(jobId);
-            else if (st.status === "error")
-              setState((s) => ({ ...s, status: "error", error: st.error ?? "Analysis failed", errorCode: asErrorCode(st.error_code) ?? "failed" }));
-            else setTimeout(() => follow(jobId), 1500);
-          })
-          .catch(() => setState((s) => ({ ...s, status: "error", error: "offline", errorCode: "offline" })));
+        // The stream closes normally after "end"; otherwise ask how the job stands, and follow it again if it runs on.
+        if (source.current !== es) return;
+        es.close();
+        source.current = null;
+        setState((s) => ({ ...s, trouble: "reconnecting" }));
+        timer.current = setTimeout(check, 500);
       };
-    },
-    [loadResult],
-  );
+    }
+
+    if (first === "follow") follow();
+    else check();
+  }, []);
 
   const start = useCallback(
     async (input: { file: File; destination?: string | null; policy?: File | null } | { sampleId: string }) => {
       close();
+      const mine = turn.current;
       setState({ ...INITIAL, status: "starting", name: "file" in input ? input.file.name : input.sampleId });
       try {
-        let job;
-        if ("file" in input && isImage(input.file) && !(await serverReadsPhotos())) {
-          // this server has no OCR: read the photo here and send only its lines (spec 28)
-          setState((s) => ({ ...s, deviceOcr: 0 }));
-          const lines = await readPhoto(input.file, (p) => setState((s) => ({ ...s, deviceOcr: p })));
-          setState((s) => ({ ...s, deviceOcr: null }));
-          job = await api.analyzeOcrLines(lines, input.file.name, input.destination, input.policy);
-        } else {
-          job = "file" in input ? await api.analyzeFile(input.file, input.destination, input.policy) : await api.analyzeSample(input.sampleId);
-        }
-        setState((s) => ({ ...s, jobId: job.job_id, name: job.name, status: "running" }));
-        follow(job.job_id);
+        const job = await sendAwake(
+          () =>
+            "file" in input
+              ? submitFile(input.file, input.destination, input.policy, (deviceOcr) => turn.current === mine && setState((s) => ({ ...s, deviceOcr })))
+              : api.analyzeSample(input.sampleId),
+          () => turn.current === mine && setState((s) => ({ ...s, trouble: "waking" })),
+        );
+        if (turn.current !== mine) return null; // left, or another run began
+        setState((s) => ({ ...s, jobId: job.job_id, name: job.name, status: "running", trouble: null }));
+        attach(job.job_id, "follow");
         return job.job_id;
       } catch (e) {
-        const msg = e instanceof OcrError ? e.code : (e as Error).message;
+        if (turn.current !== mine) return null;
         const errorCode = errorCodeOf(e);
-        setState((s) => ({ ...s, status: "error", deviceOcr: null, error: errorCode === "offline" ? "offline" : msg, errorCode }));
+        setState((s) => ({ ...s, status: "error", deviceOcr: null, trouble: null, error: (e as Error).message, errorCode }));
         return null;
       }
     },
-    [follow],
+    [attach],
   );
 
   const confirm = useCallback(
@@ -174,25 +243,20 @@ export function useAnalysis(existingJobId?: string) {
     setState(INITIAL);
   }, []);
 
+  /** Go back to a job: after "the server can't be reached", or when its address is opened again. */
+  const resume = useCallback(
+    (jobId: string) => {
+      setState((s) => ({ ...(s.jobId === jobId ? s : INITIAL), jobId, status: "running", error: null, errorCode: null }));
+      attach(jobId);
+    },
+    [attach],
+  );
+
   useEffect(() => {
-    if (!existingJobId) return;
-    let cancelled = false;
-    api
-      .status(existingJobId)
-      .then((st) => {
-        if (cancelled) return;
-        setState((s) => ({ ...s, jobId: existingJobId, status: st.status === "done" ? "running" : (st.status as JobStatus) }));
-        if (st.status === "done") void loadResult(existingJobId);
-        else follow(existingJobId);
-      })
-      .catch((e) => !cancelled && setState((s) => ({ ...s, status: "error", error: (e as Error).message, errorCode: errorCodeOf(e) })));
-    return () => {
-      cancelled = true;
-      close();
-    };
-  }, [existingJobId, follow, loadResult]);
+    if (existingJobId) attach(existingJobId);
+  }, [existingJobId, attach]);
 
   useEffect(() => close, []);
 
-  return { ...state, start, confirm, reset, reload };
+  return { ...state, start, confirm, reset, reload, resume };
 }

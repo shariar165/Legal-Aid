@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, type AnalysisResult, type Party, type Promises } from "@/lib/api";
 import { STRINGS, type Lang } from "@/lib/citizen/i18n";
 import { TERM_NAME } from "@/lib/desk/i18n";
+import { amountChars, parseAmount } from "@/lib/labels";
 import { Icon } from "@/components/shared/Icons";
 import styles from "./citizen.module.css";
 
@@ -58,7 +59,7 @@ export function PromiseStep({ lang, result, reload }: Props) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const amount = f.salary.trim() === "" || Number.isNaN(Number(f.salary)) ? null : Number(f.salary);
+    const amount = parseAmount(f.salary);
     const body: Promises = {
       ...(saved ?? {}),
       salary_amount: amount,
@@ -115,12 +116,13 @@ export function PromiseStep({ lang, result, reload }: Props) {
                 ref={first}
                 id="ps-salary"
                 className={styles.bigInput}
-                type="number"
+                type="text"
                 inputMode="decimal"
-                min={0}
+                maxLength={12}
+                autoComplete="off"
                 aria-label={`${T.salary[lang]} ${T.amount[lang]}`}
                 value={f.salary}
-                onChange={(e) => setF((x) => ({ ...x, salary: e.target.value }))}
+                onChange={(e) => setF((x) => ({ ...x, salary: amountChars(e.target.value) }))}
               />
               <input
                 className={styles.curInput}

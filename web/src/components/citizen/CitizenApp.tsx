@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { STRINGS, type L10n, type Lang } from "@/lib/citizen/i18n";
 import { CITIZEN_LANG_KEY, usePref } from "@/lib/prefs";
 import { useSpeech } from "@/lib/citizen/useSpeech";
@@ -16,12 +16,23 @@ const LANGS = ["bn", "en"] as const;
 
 type Screen = "home" | "samples" | "analyzing" | "result";
 
-/* Each run gets its own URL, /r/<id> (?s=<sample> for a sample, so it can be run again). replaceState keeps this
-   page mounted: Next syncs its router with the native history API (spec 28). */
-const showUrl = (path: string) => window.history.replaceState(null, "", path);
+/* Every screen is a step in the browser's history, so the phone's Back button goes one screen back instead of leaving
+   the site (spec 36): / is home, /#samples the samples, /#run a run that has no id yet, and /r/<id> a run and its result
+   (?s=<sample> for a sample, so it can be run again). pushState and replaceState keep this page mounted: Next syncs its
+   router with the native history API (spec 28). */
+const SAMPLES_PATH = "/#samples";
 const resultPath = (id: string, sampleId?: string) => `/r/${id}${sampleId ? `?s=${encodeURIComponent(sampleId)}` : ""}`;
+const runInAddress = () => window.location.pathname.match(/^\/r\/([^/]+)/)?.[1] ?? null;
 
-/** `jobId`: opened from a /r/<id> link, so attach to that job instead of starting at home. */
+/** how many of the history's entries this visit added: the app's own back button steps back through them only */
+const depth = () => Number((window.history.state as { jukti?: number } | null)?.jukti ?? 0);
+
+function visit(path: string, how: "push" | "replace") {
+  if (how === "push") window.history.pushState({ jukti: depth() + 1 }, "", path);
+  else window.history.replaceState({ jukti: depth() }, "", path);
+}
+
+/** `jobId`: opened from a /r/<id> link, so take that job up instead of starting at home. */
 export function CitizenApp({ jobId }: { jobId?: string }) {
   // Bangla on a first visit; a choice of English is remembered on this device (spec 29 step 1.2)
   const [lang, setLang] = usePref<Lang>(CITIZEN_LANG_KEY, LANGS, "bn");
@@ -31,7 +42,7 @@ export function CitizenApp({ jobId }: { jobId?: string }) {
   const [fromSamples, setFromSamples] = useState(false);
   const speech = useSpeech();
   const { stop } = speech;
-  const analysis = useAnalysis(jobId);
+  const analysis = useAnalysis();
   // a finished result opened from its link shows at once; a run started here opens it after "Opening the result…"
   const openedFromLink = useRef(Boolean(jobId));
 
@@ -48,26 +59,65 @@ export function CitizenApp({ jobId }: { jobId?: string }) {
 
   const go = (next: Screen) => {
     stop();
-    if (next !== "home") setFromSamples(false);
+    setFromSamples(next === "home" && screen === "samples");
     setScreen(next);
   };
+
+  /** Show what the address names: on the first load, after Back or Forward, and when this page is shown again. */
+  const sync = useEffectEvent(() => {
+    const id = runInAddress();
+    if (id) {
+      if (id === analysis.jobId && analysis.result) return screen === "result" ? undefined : go("result");
+      openedFromLink.current = true;
+      analysis.resume(id);
+      go("analyzing");
+    } else {
+      const next = window.location.hash === "#samples" ? "samples" : "home";
+      if (next === screen) return;
+      analysis.reset();
+      go(next);
+    }
+  });
+  useEffect(() => {
+    let live = true;
+    const onPop = () => {
+      if (live) sync();
+    };
+    queueMicrotask(onPop); // the address of this showing, once the page is up
+    window.addEventListener("popstate", onPop);
+    return () => {
+      live = false;
+      window.removeEventListener("popstate", onPop);
+    };
+  }, []);
 
   const changeLang = (next: Lang) => {
     stop();
     setLang(next);
   };
 
+  const last = useRef<Parameters<typeof analysis.start>[0] | null>(null);
   const run = (input: Parameters<typeof analysis.start>[0]) => {
+    last.current = input;
     openedFromLink.current = false;
     if ("file" in input) setSampleTitle(null);
+    // a run started from another run's error screen takes that run's place in the history
+    visit("/#run", screen === "analyzing" ? "replace" : "push");
     go("analyzing");
-    void analysis.start(input).then((id) => id && showUrl(resultPath(id, "sampleId" in input ? input.sampleId : undefined)));
+    void analysis.start(input).then((id) => id && visit(resultPath(id, "sampleId" in input ? input.sampleId : undefined), "replace"));
   };
 
-  const home = () => {
+  /** leave this run for another screen, in its place in the history */
+  const leaveTo = (next: "home" | "samples") => {
     analysis.reset();
-    showUrl("/");
-    go("home");
+    visit(next === "home" ? "/" : SAMPLES_PATH, "replace");
+    go(next);
+  };
+
+  /** the app's own back button: the screen before this one, or home when the visit began here (a result's link) */
+  const back = () => {
+    if (depth() > 0) window.history.back();
+    else leaveTo("home");
   };
 
   const runSample = (sampleId: string, title: L10n | null) => {
@@ -82,12 +132,12 @@ export function CitizenApp({ jobId }: { jobId?: string }) {
     tried.current = true;
     const id = new URLSearchParams(window.location.search).get("try");
     if (!id) return;
+    visit("/", "replace"); // Back from the run shows home, and a refresh does not start it again
     api
       .samples()
       .then((list) => {
         const s = list.find((x) => x.id === id && x.surfaces.includes("citizen"));
         if (s) runSample(s.id, s.title);
-        else showUrl("/");
       })
       .catch(() => {});
     // runs once, on the first load of the page
@@ -95,7 +145,7 @@ export function CitizenApp({ jobId }: { jobId?: string }) {
   }, []);
 
   // the link's job is not this device's, was purged after 7 days, or is gone: say so, offer to run it again
-  const gone = Boolean(jobId) && analysis.status === "error" && /^404\b/.test(analysis.error ?? "") && screen === "analyzing";
+  const gone = analysis.status === "error" && analysis.errorCode === "not_found" && screen === "analyzing";
   if (gone) {
     const sample = new URLSearchParams(window.location.search).get("s");
     return (
@@ -107,15 +157,14 @@ export function CitizenApp({ jobId }: { jobId?: string }) {
               <p className={styles.subtle}>{STRINGS.gone.body[lang]}</p>
             </div>
             <div className={styles.nextArea}>
-              {sample ? (
-                <button type="button" className={styles.btnDark} onClick={() => run({ sampleId: sample })}>
+              {sample && (
+                <button type="button" className={styles.btnMain} onClick={() => run({ sampleId: sample })}>
                   {STRINGS.gone.rerun[lang]}
                 </button>
-              ) : (
-                <button type="button" className={styles.btnDark} onClick={home}>
-                  {STRINGS.gone.home[lang]}
-                </button>
               )}
+              <button type="button" className={sample ? styles.btnOutline : styles.btnMain} onClick={() => leaveTo("home")}>
+                {STRINGS.gone.home[lang]}
+              </button>
             </div>
           </div>
         </div>
@@ -135,20 +184,15 @@ export function CitizenApp({ jobId }: { jobId?: string }) {
             run({ file, destination, policy });
           }}
           onSample={runSample}
-          onAllSamples={() => go("samples")}
+          onAllSamples={() => {
+            visit(SAMPLES_PATH, "push");
+            go("samples");
+          }}
           focusAll={fromSamples}
         />
       )}
       {screen === "samples" && (
-        <SamplesScreen
-          lang={lang}
-          onLangChange={changeLang}
-          onSample={runSample}
-          onBack={() => {
-            go("home");
-            setFromSamples(true);
-          }}
-        />
+        <SamplesScreen lang={lang} onLangChange={changeLang} onSample={runSample} onBack={back} />
       )}
       {screen === "analyzing" && (
         <AnalyzingScreen
@@ -156,17 +200,14 @@ export function CitizenApp({ jobId }: { jobId?: string }) {
           analysis={analysis}
           sampleTitle={sampleTitle}
           onResult={() => go("result")}
-          onRetry={home}
+          onBack={back}
+          onAgain={() => (last.current ? run(last.current) : back())}
           onPhoto={(file) => run({ file })}
-          onSample={() => {
-            analysis.reset();
-            showUrl("/");
-            go("samples");
-          }}
+          onSample={() => leaveTo("samples")}
         />
       )}
       {screen === "result" && analysis.result && (
-        <ResultScreen lang={lang} result={analysis.result} speech={speech} reload={analysis.reload} onBack={home} />
+        <ResultScreen lang={lang} result={analysis.result} speech={speech} reload={analysis.reload} onBack={back} />
       )}
     </main>
   );

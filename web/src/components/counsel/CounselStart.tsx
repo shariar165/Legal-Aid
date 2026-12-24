@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { api, type Destination, type Health, type Sample, type SampleComparison } from "@/lib/api";
+import { useRef, useState } from "react";
+import { api, sendAwake, type Destination, type Sample, type SampleComparison } from "@/lib/api";
+import { submitFile } from "@/lib/useAnalysis";
+import { useLoad } from "@/lib/useLoad";
+import { useOnLeave } from "@/lib/useOnLeave";
 import { AccountMenu } from "./Account";
 import { ERRORS, errorCodeOf, errorDetail } from "@/lib/errors";
 import { grouped, scenarios, type Scenario } from "@/lib/samples";
@@ -28,64 +31,63 @@ const TOUR_SAMPLE = "migrant_text";
 
 export function CounselStart() {
   const router = useRouter();
-  const [health, setHealth] = useState<Health | null>(null);
-  const [samples, setSamples] = useState<Sample[]>([]);
-  const [countries, setCountries] = useState<Destination[]>([]);
   const [country, setCountry] = useState("");
   const [policy, setPolicy] = useState<File | null>(null);
   const policyInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<{ text: string; detail: string | null } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  /** 0..1 while a photo is read on this device (spec 28) */
+  const [ocr, setOcr] = useState<number | null>(null);
+  const [waking, setWaking] = useState(false);
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    Promise.all([api.health(), api.samples()])
-      .then(([h, s]) => {
-        setHealth(h);
-        setSamples(s);
-        const q = new URLSearchParams(location.search);
-        // spec 29 step 8.2: /counsel?tour=1 runs the Malaysia sample and walks a judge through it
-        if (q.get("tour") === "1" && s.some((x) => x.id === TOUR_SAMPLE)) {
-          setBusy(TOUR_SAMPLE);
-          api
-            .analyzeSample(TOUR_SAMPLE)
-            .then((job) => router.push(`/counsel/${job.job_id}?tour=1`))
-            .catch(() => setBusy(null)); // the start page stays, with its samples
-        } else if (q.get("try") && s.some((x) => x.id === q.get("try") && x.surfaces.includes("counsel"))) {
-          // spec 33 step 0.3: /counsel?try=<id> starts a sample from a link; an unknown id leaves the start page
-          const id = q.get("try")!;
-          setBusy(id);
-          api
-            .analyzeSample(id)
-            .then((job) => router.push(`/counsel/${job.job_id}`))
-            .catch(() => setBusy(null));
-        }
-      })
-      .catch(() => setError({ text: "The analysis server is not reachable at the configured address. Start the backend and reload.", detail: null }));
-    api
-      .countries()
-      .then(setCountries)
-      .catch(() => {}); // without the list the document alone decides the country
-  }, [router]);
+  // "New analysis" and Back show this page again: it must not still be starting the last one
+  useOnLeave(() => {
+    setBusy(null);
+    setOcr(null);
+    setWaking(false);
+    setError(null);
+    setCountry("");
+    setPolicy(null);
+  });
 
-  const go = async (run: () => Promise<{ job_id: string }>, key: string) => {
+  const go = async (run: () => Promise<{ job_id: string }>, key: string, open = (job: string) => router.push(`/counsel/${job}`)) => {
     setBusy(key);
     setError(null);
     try {
-      const job = await run();
-      router.push(`/counsel/${job.job_id}`);
+      open((await sendAwake(run, () => setWaking(true))).job_id);
     } catch (e) {
       // the message says what to do (spec 29 step 1.4); the server's own words go under Details
       const code = errorCodeOf(e);
       const copy = ERRORS[code];
       setError({ text: `${copy.title.en}. ${copy.body.en}`, detail: errorDetail((e as Error).message, code) });
       setBusy(null);
+      setOcr(null);
+    } finally {
+      setWaking(false);
     }
   };
 
+  const server = useLoad(
+    () => Promise.all([api.health(), api.samples()]).then(([health, samples]) => ({ health, samples })),
+    ({ samples }) => {
+      const q = new URLSearchParams(location.search);
+      // spec 29 step 8.2: /counsel?tour=1 runs the Malaysia sample and walks a judge through it
+      const tour = q.get("tour") === "1";
+      // spec 33 step 0.3: /counsel?try=<id> starts a sample from a link; an unknown id leaves the start page
+      const id = tour ? TOUR_SAMPLE : q.get("try");
+      if (!busy && samples.some((x) => x.id === id && x.surfaces.includes("counsel")))
+        // the link gives its place in the history to the result, so Back leaves instead of starting another run
+        void go(() => api.analyzeSample(id!), id!, (job) => router.replace(`/counsel/${job}${tour ? "?tour=1" : ""}`));
+    },
+  );
+  const health = server.data?.health;
+  const samples = server.data?.samples ?? [];
+  const countries = useLoad(api.countries).data ?? []; // without the list the document alone decides the country
+
   const upload = (f: File | undefined) => {
-    if (f && !busy) void go(() => api.analyzeFile(f, country || null, policy), "upload");
+    if (f && !busy) void go(() => submitFile(f, country || null, policy, setOcr), "upload");
   };
 
   return (
@@ -136,6 +138,25 @@ export function CounselStart() {
         </div>
 
         <div className={styles.startMain}>
+          {(waking || (!server.data && server.state === "waking")) && (
+            <p className={styles.notice} role="status">
+              <Icon name="activity" size={16} />
+              <span>The server was asleep and is waking up. This can take up to a minute; the page goes on by itself.</span>
+            </p>
+          )}
+          {!server.data && server.state === "down" && (
+            <div className={styles.errorBox} role="alert">
+              <Icon name="alert" size={16} />
+              <div>
+                <p>
+                  {ERRORS.offline.title.en}. {ERRORS.offline.body.en}
+                </p>
+                <button type="button" className={styles.linkBtn} onClick={server.retry}>
+                  Try again
+                </button>
+              </div>
+            </div>
+          )}
           {error && (
             <div className={styles.errorBox} role="alert">
               <Icon name="alert" size={16} />
@@ -171,7 +192,7 @@ export function CounselStart() {
             <span className={styles.dropIcon}>
               <Icon name="upload" size={26} />
             </span>
-            <span className={styles.dropTitle}>{busy === "upload" ? "Uploading…" : dragging ? "Drop to upload" : "Drop a contract here, or browse"}</span>
+            <span className={styles.dropTitle}>{busy === "upload" ? (ocr === null ? "Uploading…" : `Reading the photo on this device… ${Math.round(ocr * 100)}%`) : dragging ? "Drop to upload" : "Drop a contract here, or browse"}</span>
             <span className={styles.dropSub}>PDF, Word, plain text or a phone photo · names and ID numbers are hidden before any AI sees it</span>
             <span className={styles.secondaryBtn} aria-hidden="true">
               <Icon name="file" size={15} />
@@ -367,18 +388,19 @@ function SampleRow({ sc, countries, busy, run }: { sc: Scenario; countries: Dest
 
 /* spec 29 step 5.4: the strongest proof up front, summed over the samples' warmed comparisons; hidden until one exists */
 function ProofLine({ samples }: { samples: Sample[] }) {
-  const done = samples.map((s) => s.comparison).filter((c): c is SampleComparison => !!c);
+  const shown = samples.filter((s) => s.surfaces.includes("counsel"));
+  const done = shown.map((s) => s.comparison).filter((c): c is SampleComparison => !!c);
   if (!done.length) return null;
   const sum = (k: keyof SampleComparison) => done.reduce((n, c) => n + c[k], 0);
   return (
     <p className={styles.proofLine}>
       <Icon name="scale" size={16} />
       <span>
-        On {done.length === samples.length ? "these samples" : `${done.length} of these samples`}, a plain chatbot got{" "}
+        On {done.length === shown.length ? "these samples" : `${done.length} of these samples`}, a plain chatbot got{" "}
         <b>
           {sum("supported")} of {sum("checkable")}
         </b>{" "}
-        checkable citations right. Jukti verified {sum("ain_verified")} of {sum("ain_citations")} legal claims, and its memo cites only those.
+        checkable citations right. Jukti kept {sum("ain_verified")} of its {sum("ain_citations")} legal claims after four checks each, and its memo cites only those.
       </span>
     </p>
   );

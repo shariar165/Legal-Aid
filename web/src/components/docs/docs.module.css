@@ -24,12 +24,12 @@
   --d-warn: #a15c07;
   --d-warn-tint: #fbf1dc;
 
-  /* chart roles (dataviz reference palette, slots 1-2, light) */
+  /* chart roles: forest and gold, apart for red-green colour-blind readers too (spec 36) */
   --viz-surface: #fcfaf5;
   --viz-grid: #e6decd;
   --viz-axis: #5a6357;
-  --viz-1: #2a78d6;
-  --viz-2: #eb6834;
+  --viz-1: #1f6b41;
+  --viz-2: #bd7f0c;
 
   color-scheme: light;
   min-height: 100vh;
@@ -60,8 +60,8 @@
     --viz-surface: #15221a;
     --viz-grid: #26362b;
     --viz-axis: #a49e8c;
-    --viz-1: #3987e5;
-    --viz-2: #d95926;
+    --viz-1: #4c9a6c;
+    --viz-2: #d0901c;
   }
 }
 
@@ -369,6 +369,20 @@
   font-size: 14px;
 }
 
+.retry {
+  display: block;
+  min-height: 40px;
+  margin-top: 10px;
+  padding: 0 16px;
+  border: 1px solid var(--d-line-strong);
+  border-radius: 8px;
+  background: var(--d-card);
+  color: var(--d-ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* ================================================================ tables */
 
 .tableWrap {
@@ -405,7 +419,7 @@
   border-bottom: 0;
 }
 
-.num {
+.table .num {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -605,6 +619,12 @@
 .covTable {
   position: relative; /* the screen-reader text inside is absolute: keep it inside the scroll box */
   min-width: 860px;
+}
+
+/* twelve columns: at 12px the last two were cut off beside the edge */
+.covTable th,
+.covTable td {
+  padding-inline: 8px;
 }
 
 .covTable th[scope="row"] {

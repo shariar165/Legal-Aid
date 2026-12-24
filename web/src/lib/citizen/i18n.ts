@@ -24,7 +24,7 @@ export const STRINGS = {
     camera: { bn: "ছবি তুলুন", en: "Take a photo" },
     cameraSub: { bn: "Take a photo of your contract", en: "চুক্তির ছবি তুলুন" },
     upload: { bn: "ফাইল আপলোড করুন", en: "Upload a file" },
-    uploadSub: { bn: "Upload PDF or photo", en: "PDF বা ছবি আপলোড করুন" },
+    uploadSub: { bn: "Upload PDF, Word or photo", en: "PDF, Word বা ছবি আপলোড করুন" },
     howTo: { bn: "শুনুন: কীভাবে ব্যবহার করবেন", en: "Listen: how to use this" },
     howToStop: { bn: "থামুন", en: "Stop" },
     howToScript: {
@@ -55,6 +55,11 @@ export const STRINGS = {
       bn: "সার্ভারের সঙ্গে যোগাযোগ হচ্ছে না। একটু পরে আবার চেষ্টা করুন।",
       en: "Cannot reach the server. Please try again in a moment.",
     },
+    // Railway's free plan sleeps when idle (spec 36)
+    waking: {
+      bn: "সার্ভার চালু হচ্ছে… এক মিনিট পর্যন্ত লাগতে পারে।",
+      en: "Waking up the server… This can take up to a minute.",
+    },
   },
 
   /** the samples screen (spec 33 step 0.3) */
@@ -70,6 +75,10 @@ export const STRINGS = {
   },
 
   analyzing: {
+    back: { bn: "বাতিল করে ফিরে যান", en: "Cancel and go back" },
+    // nobody answers right now, still trying (spec 36)
+    waking: { bn: "সার্ভার ঘুমিয়ে ছিল, চালু হচ্ছে… এক মিনিট পর্যন্ত লাগতে পারে।", en: "The server was asleep and is waking up… This can take up to a minute." },
+    reconnecting: { bn: "সংযোগ কেটে গেছে। আবার জোড়া হচ্ছে, আপনার কাজ চলছে…", en: "The connection dropped. Reconnecting; the work goes on…" },
     title: { bn: "আপনার চুক্তি পড়া হচ্ছে…", en: "Reading your contract…" },
     titleDone: { bn: "আপনার চুক্তি পড়া শেষ", en: "Your contract has been read" },
     // spec 29 step 4.4: honest about free models; the live estimate replaces it once the law checks start
@@ -92,6 +101,8 @@ export const STRINGS = {
     ocrFix: { bn: "না, ঠিক করুন", en: "No, fix it" },
     ocrInput: { bn: "সঠিক বেতন লিখুন", en: "Type the correct salary" },
     ocrSave: { bn: "সংরক্ষণ করুন", en: "Save" },
+    ocrBad: { bn: "শুধু সংখ্যা লিখুন, যেমন ১২০০।", en: "Type a number only, for example 1200." },
+    ocrNotSent: { bn: "বেতনটি পাঠানো গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।", en: "The salary could not be sent. Check the internet and try again." },
     ocrNeeded: {
       bn: "ফলাফল দেখার আগে উপরের বেতনটি নিশ্চিত করুন।",
       en: "Confirm the salary above before seeing the result.",
@@ -180,7 +191,7 @@ export const STRINGS = {
     nowTitle: { bn: "এখনই যা করবেন", en: "Do this now" },
     // spec 29 step 6.3: the same numbers as Counsel's Checks
     trust: { bn: "{n}টি আইনি দাবি যাচাই করা · {d}টি বাদ", en: "{n} legal claims checked · {d} left out" },
-    sendLetter: { bn: "চিঠি পাঠান", en: "Send the letter" },
+    sendLetter: { bn: "চিঠি দেখুন ও পাঠান", en: "See and send the letter" },
     moreDangers: { bn: "আরও {n}টি দেখুন", en: "See {n} more" },
     fewerDangers: { bn: "কম দেখুন", en: "Show fewer" },
     payWorkings: { bn: "বেতনের হিসাব", en: "How the pay is worked out" },
@@ -195,6 +206,7 @@ export const STRINGS = {
     },
     copy: { bn: "কপি করুন", en: "Copy" },
     copied: { bn: "কপি হয়েছে", en: "Copied" },
+    copyFailed: { bn: "কপি হলো না। চিঠির লেখা চেপে ধরে কপি করুন।", en: "It was not copied. Press and hold the letter's text to copy it." },
     share: { bn: "শেয়ার করুন", en: "Share" },
     memoLink: { bn: "আইনজীবীর জন্য পূর্ণ আইনি মেমো", en: "Full legal memo for a lawyer" },
     memoSub: {
