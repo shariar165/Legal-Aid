@@ -223,12 +223,12 @@ async def _run(
     # 2. PII shield ----------------------------------------------------------------
     job.say("agent_start", "PII Shield", "Hiding personal identifiers")
     red = redact(doc.text)
-    mapping = red.mapping
+    mapping, names = red.mapping, red.names
     privacy = red.receipt()
     privacy.image_left_device = False
 
     def red_text(t: str) -> str:
-        return redact(t, mapping).text
+        return redact(t, mapping, names).text
 
     job.say("agent_done", "PII Shield", f"{len(red.redactions)} identifiers redacted", counts=privacy.counts)
     # the contract as the models see it (spec 34.7): redacted text only, as result.document serves it later
@@ -240,8 +240,8 @@ async def _run(
     policy_doc, policy_secs = None, []
     if policy:
         pdoc, _, _ = await asyncio.to_thread(ingestion.build_document, policy[0], policy[1], None)
-        pred = redact(pdoc.text, mapping)
-        mapping = pred.mapping  # red_text() reads this, so placeholders stay the same across both documents
+        pred = redact(pdoc.text, mapping, names)
+        mapping, names = pred.mapping, pred.names  # red_text() reads these, so placeholders stay the same across both documents
         privacy.redactions += pred.redactions
         for r in pred.redactions:
             privacy.counts[r.kind] = privacy.counts.get(r.kind, 0) + 1
@@ -250,7 +250,7 @@ async def _run(
         job.say("agent_done", "PII Shield", f"Employer policy: {len(policy_doc.clauses)} clauses, {len(pred.redactions)} identifiers redacted")
     # 2c. the worker's own note on what they were told: same shield, same placeholders; the raw note is not kept
     if promises is not None and promises.note:
-        nred = redact(promises.note, mapping)
+        nred = redact(promises.note, mapping, names)
         mapping = nred.mapping
         _add_redactions(privacy, nred.redactions)
         promises = promises.model_copy(update={"note": nred.text})
