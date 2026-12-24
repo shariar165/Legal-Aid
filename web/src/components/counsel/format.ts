@@ -1,5 +1,6 @@
 import type { AblationRow, GateStatus, Risk, Section, Severity, Verdict } from "@/lib/api";
 import type { IconName } from "@/components/shared/Icons";
+import { amount } from "@/lib/money";
 
 export const SEVERITY_LABEL: Record<Severity, string> = { critical: "Critical", high: "High", medium: "Medium", low: "Low" };
 export const SEVERITY_RANK: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3 };
@@ -70,5 +71,5 @@ export function citeLabel(s: Section): string {
 }
 
 export function money(currency: string, n: number): string {
-  return `${currency} ${n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+  return `${currency} ${amount(n)}`;
 }

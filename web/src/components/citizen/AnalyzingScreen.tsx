@@ -9,6 +9,7 @@ import type { useAnalysis } from "@/lib/useAnalysis";
 import { ApiError, serverAway } from "@/lib/api";
 import { ERROR_UI, ERRORS, errorDetail, type ErrorAction, type ErrorCode } from "@/lib/errors";
 import { amountChars, parseAmount } from "@/lib/labels";
+import { amount as money } from "@/lib/money";
 import { Icon } from "@/components/shared/Icons";
 import { useScreenFocus } from "./useScreenFocus";
 import styles from "./citizen.module.css";
@@ -231,7 +232,7 @@ export function AnalyzingScreen({ lang, analysis, sampleTitle, onResult, onBack,
             {T.takeHome[lang]}{" "}
             <b>
               {/* money keeps the contract's digits, as on the result */}
-              {run.wage.currency} {Math.round(run.wage.net).toLocaleString("en-US")}
+              {run.wage.currency} {money(run.wage.net)}
             </b>{" "}
             · {T.lawChecking[lang]}
           </p>

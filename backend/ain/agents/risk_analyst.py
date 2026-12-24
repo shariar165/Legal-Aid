@@ -20,7 +20,8 @@ from ain import config, countries
 from ain.llm import LLM, MalformedAnswer, str_items
 from ain.agents import ledger
 from ain.models import Claim, Clause, DocFacts, L10n, Promises, Risk, RouteDecision, WageCalc
-from ain.naming import EN_TO_BN_DIGITS
+from ain.naming import EN_TO_BN_DIGITS, amount
+from ain.retrieval import nfc
 
 log = logging.getLogger(__name__)
 
@@ -44,6 +45,7 @@ class Rule:
     why_non_obvious: str = ""
     clash: str | None = None
     exclude_packs: list[str] = field(default_factory=list)
+    unless: list[str] = field(default_factory=list)  # rules that go first: a clause one of them has named is theirs (run_text_rules)
     anchors: list[dict] = field(default_factory=list)
     anchors_by_pack: dict[str, list[dict]] = field(default_factory=dict)
     pack_anchors: dict[str, list[dict]] = field(default_factory=dict)  # routed pack (a destination country, standards) -> extra anchors
@@ -112,20 +114,20 @@ def _payment_long(facts: DocFacts, wage: WageCalc | None) -> str | None:
 
 def _below_min(facts: DocFacts, wage: WageCalc | None) -> str | None:
     if wage and wage.below_minimum:
-        return f"Basic salary is {wage.currency} {wage.promised:,.0f} per month, {wage.currency} {wage.shortfall:,.0f} below the {wage.currency} {wage.minimum_wage:,.0f} minimum wage."
+        return f"Basic salary is {wage.currency} {amount(wage.promised)} per month, {wage.currency} {amount(wage.shortfall)} below the {wage.currency} {amount(wage.minimum_wage)} minimum wage."
     return None
 
 
 def _over_cap(facts: DocFacts, wage: WageCalc | None) -> str | None:
     if wage and wage.over_cap and wage.capped_deductions is not None:
         return (
-            f"Monthly deductions for {wage.capped_for('en')} total {wage.currency} {wage.capped_deductions:,.0f} ({wage.capped_pct}% of the salary); "
-            f"the legal cap on them is {wage.deduction_cap_pct:.0f}%. With every deduction the worker keeps {wage.currency} {wage.net:,.0f}."
+            f"Monthly deductions for {wage.capped_for('en')} total {wage.currency} {amount(wage.capped_deductions)} ({wage.capped_pct}% of the salary); "
+            f"the legal cap on them is {wage.deduction_cap_pct:.0f}%. With every deduction the worker keeps {wage.currency} {amount(wage.net)}."
         )
     if wage and wage.over_cap:
         return (
-            f"Monthly deductions total {wage.currency} {wage.monthly_deductions:,.0f} ({wage.pct_deducted}% of the salary); "
-            f"the worker keeps {wage.currency} {wage.net:,.0f}. The legal cap is {wage.deduction_cap_pct:.0f}%."
+            f"Monthly deductions total {wage.currency} {amount(wage.monthly_deductions)} ({wage.pct_deducted}% of the salary); "
+            f"the worker keeps {wage.currency} {amount(wage.net)}. The legal cap is {wage.deduction_cap_pct:.0f}%."
         )
     return None
 
@@ -237,17 +239,22 @@ def _risk_from_rule(
     return risk, claims
 
 
+def _plain(text: str) -> str:
+    """Text the way the triggers are written: Bangla letters in one form, and one space where a PDF breaks the line."""
+    return re.sub(r"\s+", " ", nfc(text))
+
+
 def _matching_clauses(rule: Rule, clauses: list[Clause]) -> list[Clause]:
-    pats = [re.compile(p, re.I | re.S) for p in rule.trigger.get("regex", [])]
-    return [c for c in clauses if any(p.search(c.text) for p in pats)]
+    pats = [re.compile(nfc(p), re.I | re.S) for p in rule.trigger.get("regex", [])]
+    return [c for c in clauses if any(p.search(_plain(c.text)) for p in pats)]
 
 
 def _missing_term(rule: Rule, clauses: list[Clause]) -> list[Clause]:
     """For an `absent` trigger: the clauses to show the LLM when NO clause has the protective term, else []."""
     if not rule.trigger.get("absent"):
         return []
-    text = "\n".join(c.text for c in clauses)
-    if any(re.search(p, text, re.I | re.S) for p in rule.trigger["absent"]):
+    text = _plain("\n".join(c.text for c in clauses))
+    if any(re.search(nfc(p), text, re.I | re.S) for p in rule.trigger["absent"]):
         return []
     hint = re.compile(rule.trigger.get("hint", "."), re.I)
     return [c for c in clauses if hint.search(c.text)][:3] or clauses[:1]
@@ -287,27 +294,33 @@ MAX_HITS = 6
 
 
 async def run_text_rules(llm: LLM, clauses: list[Clause], route: RouteDecision, redact, start: int = 1) -> tuple[list[Risk], list[Claim]]:
-    """Regex- and absence-triggered rules, confirmed by the LLM in parallel."""
+    """Regex- and absence-triggered rules, confirmed by the LLM in parallel. A rule with `unless` waits for the rules it
+    names, and looks only at the clauses they did not take."""
     packs = route.pack_ids
-    jobs = []
-    for rule in load_rules():
-        if not rule.active(packs) or not {"regex", "absent"} & rule.trigger.keys() or not rule.anchors_for(packs):
-            continue
-        if hits := _matching_clauses(rule, clauses):
-            jobs.append((rule, hits[:MAX_HITS], False))
-        elif missing := _missing_term(rule, clauses):
-            jobs.append((rule, missing, True))
-    results = await asyncio.gather(*(_confirm(llm, rule, hits, redact, absence) for rule, hits, absence in jobs))
+    named: dict[str, set[str]] = {}  # rule id -> the clauses its finding is about
+
+    async def check(rules: list[Rule]) -> list[tuple[Rule, list[str], str]]:
+        jobs = []
+        for rule in rules:
+            taken = {cid for other in rule.unless for cid in named.get(other, ())}
+            if hits := _matching_clauses(rule, [c for c in clauses if c.id not in taken]):
+                jobs.append((rule, hits[:MAX_HITS], False))
+            elif missing := _missing_term(rule, clauses):
+                jobs.append((rule, missing, True))
+        results = await asyncio.gather(*(_confirm(llm, rule, hits, redact, absence) for rule, hits, absence in jobs))
+        found = [(rule, ids, finding) for (rule, _, _), (applies, ids, finding) in zip(jobs, results) if applies]
+        named.update({rule.id: set(ids) for rule, ids, _ in found})
+        return found
+
+    rules = [r for r in load_rules() if r.active(packs) and {"regex", "absent"} & r.trigger.keys() and r.anchors_for(packs)]
+    found = await check([r for r in rules if not r.unless])
+    found += await check([r for r in rules if r.unless])
     risks: list[Risk] = []
     claims: list[Claim] = []
-    n = start
-    for (rule, _, _), (applies, ids, finding) in zip(jobs, results):
-        if not applies:
-            continue
+    for n, (rule, ids, finding) in enumerate(found, start):
         risk, cl = _risk_from_rule(rule, n, finding, ids, packs)
         risks.append(risk)
         claims += cl
-        n += 1
     return risks, claims
 
 

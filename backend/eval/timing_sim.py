@@ -237,13 +237,13 @@ def _source(name: str) -> dict:
     return {"id": Path(name).stem, "path": Path(name), "kind": "text"}
 
 
-FIXES = {"a": "slot_after_wait", "b": "rpm_per_model", "c": "true_up_tokens", "d": "cooldown_s"}  # spec 34.2
+FIXES = {"a": "slot_after_wait", "b": "rpm_per_model", "c": "true_up_tokens", "d": "cooldown_s", "e": "slow_after_s"}  # spec 34.2, and 38 (e needs d)
 
 
 def scheduler_for(fixes: str) -> config.Scheduler:
-    """`none`, `all`, some of `abcd` ("ad": those on), or `-x` (all but x): which of spec 34.2's fixes the run uses. A
+    """`none`, `all`, some of `abcde` ("ad": those on), or `-x` (all but x): which of spec 34.2's fixes the run uses. A
     fix that is on takes its value from config.yaml."""
-    on = {"none": "", "all": "abcd"}.get(fixes) if fixes in ("none", "all") else (
+    on = {"none": "", "all": "abcde"}.get(fixes) if fixes in ("none", "all") else (
         "".join(k for k in FIXES if k not in fixes[1:]) if fixes.startswith("-") else fixes)
     configured, off = config.scheduler(), config.Scheduler.off()
     return dataclasses.replace(off, **{FIXES[k]: getattr(configured, FIXES[k]) for k in on})
@@ -354,7 +354,7 @@ def main() -> None:
     ap.add_argument("--rate-limited", default=",".join(RATE_LIMITED), help="comma-separated model ids that answer 429, or 'none'")
     ap.add_argument("--json", help="write the (single) run's AnalysisResult here")
     ap.add_argument("--pin", action="store_true", help=f"rewrite {PINNED.name} for {', '.join(PIN_DOCS)}")
-    ap.add_argument("--fixes", help="spec 34.2's scheduler fixes for this run: none, all, some of abcd, or -x (all but x)")
+    ap.add_argument("--fixes", help="spec 34.2's scheduler fixes for this run: none, all, some of abcde, or -x (all but x)")
     ap.add_argument("--overlap", choices=["on", "off"], help="pipeline.overlap_verify for this run (default: config.yaml's)")
     ap.add_argument("--compare", action="store_true", help="each fix alone and all-but-one, as a markdown table (default docs: perf migrant_text)")
     a = ap.parse_args()

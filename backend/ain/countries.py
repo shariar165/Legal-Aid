@@ -50,6 +50,7 @@ class Country:
     hours_limit: dict | None = None  # {day, week, citation_id, quote}: the most a contract of service may require
     domestic: dict | None = None  # spec 33 step 1.2: whether the general labour law excludes domestic workers
     end_of_service: dict | None = None  # spec 33 step 3.3: the end-of-service formula, each step quoted
+    currency_decimals: int = 2  # 3 for rials and dinars: "RO 20.000" is twenty rials (pay.plain)
     currency_signs: tuple[str, ...] = ()  # read as this currency only in this country's contracts ("SR", "$", দিনার)
 
     @property

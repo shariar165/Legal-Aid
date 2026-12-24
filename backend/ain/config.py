@@ -186,10 +186,11 @@ class Scheduler:
     rpm_per_model: tuple[str, ...] = ("groq",)  # (b) providers whose requests-per-minute limit is per model
     true_up_tokens: bool = True  # (c) reserve the expected output once; settle on the provider's own usage
     cooldown_s: float = 600.0  # (d) a free OpenRouter model that answers 429 sits out this long; 0 = off
+    slow_after_s: float = 90.0  # (e) such a model that has not answered by then is left for the next route, and cools like (d); 0 = off
 
     @classmethod
     def off(cls) -> "Scheduler":
-        return cls(slot_after_wait=False, rpm_per_model=(), true_up_tokens=False, cooldown_s=0.0)
+        return cls(slot_after_wait=False, rpm_per_model=(), true_up_tokens=False, cooldown_s=0.0, slow_after_s=0.0)
 
 
 def scheduler() -> Scheduler:
@@ -200,6 +201,7 @@ def scheduler() -> Scheduler:
         rpm_per_model=tuple(s.get("rpm_per_model", d.rpm_per_model) or ()),
         true_up_tokens=bool(s.get("true_up_tokens", d.true_up_tokens)),
         cooldown_s=float(s.get("cooldown_s", d.cooldown_s) or 0),
+        slow_after_s=float(s.get("slow_after_s", d.slow_after_s) or 0),
     )
 
 

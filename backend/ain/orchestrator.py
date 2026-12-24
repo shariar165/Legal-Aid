@@ -18,7 +18,7 @@ import weakref
 from dataclasses import dataclass, field
 
 from ain import auth, companies, config, countries, law_alerts, naming, vault
-from ain.agents import ablation, adversary, calculator, critic, drafter, ingestion, policy_check, risk_analyst, router, verifier
+from ain.agents import ablation, adversary, calculator, critic, drafter, ingestion, pay, policy_check, risk_analyst, router, verifier
 from ain.agents import ledger as ledger_mod  # `ledger` is the citation ledger inside _run
 from ain.agents.pii import redact
 from ain.llm import LLM, LLMError
@@ -246,6 +246,12 @@ async def _run(
     def red_text(t: str) -> str:
         return redact(t, mapping, names).text
 
+    def plain(t: str) -> str:  # "RO 20.000" as "RO 20", for a model; the reader keeps the original
+        return pay.plain(t, countries.by_name(destination) or countries.by_name(facts.destination_country))
+
+    def model_text(t: str) -> str:
+        return plain(red_text(t))
+
     job.say("agent_done", "PII Shield", f"{len(red.redactions)} identifiers redacted", counts=privacy.counts)
     # the contract as the models see it (spec 34.7): redacted text only, as result.document serves it later
     job.say("document", "PII Shield", f"{len(doc.clauses)} clauses, as the models see them",
@@ -278,11 +284,13 @@ async def _run(
 
     # 3. routing -------------------------------------------------------------------
     job.say("agent_start", "Jurisdiction Router", "Choosing the applicable law")
-    facts = await router.refine_facts(llm, facts, red.text)
+    facts = await router.refine_facts(llm, facts, plain(red.text))
     if picked := countries.by_name(destination):  # the user's choice beats detection
         facts.destination_country = picked.name["en"]
     route = router.decide(facts, doc.text.lower())
     if policy_secs:
+        # both sides in the same form, or "RO 20" against "RO 20.000" would look like a contradiction
+        policy_secs = [s.model_copy(update={"text": plain(s.text)}) for s in policy_secs]
         route.packs.append(PackDecision(pack=policy_check.POLICY_PACK, label=policy_check.POLICY_LABEL, reason="The user added the employer's own policy; the contract is checked against what it promises."))
         corpus = CorpusOverlay(corpus, policy_secs)  # the policy's clauses become citable for this job only
     # a named employer whose own published policy is in the corpus (corpus/companies.yaml)
@@ -298,7 +306,7 @@ async def _run(
     async def wage_task():
         salary, confirmed = facts.salary_amount, False
         if need_confirm:
-            check = OcrCheck(currency=facts.salary_currency or "", value=f"{facts.salary_amount:,.0f}", confidence=facts.salary_confidence)
+            check = OcrCheck(currency=facts.salary_currency or "", value=naming.amount(facts.salary_amount), confidence=facts.salary_confidence)
             job.status = "waiting"
             job.say("ocr_check", "Wage Calculator", "Please confirm the salary read from the photo", **check.model_dump())
             if await job.wait_confirm(confirm_timeout):
@@ -307,7 +315,7 @@ async def _run(
         job.say("agent_start", "Wage Calculator", "Computing take-home pay")
         w = calculator.compute(facts, route, salary, confirmed)
         if w:
-            job.say("agent_done", "Wage Calculator", f"In hand {w.currency} {w.net:,.0f} of {w.promised:,.0f} ({w.pct_deducted}% deducted)", **w.model_dump(include={"net", "pct_deducted", "below_minimum", "over_cap", "currency"}))
+            job.say("agent_done", "Wage Calculator", f"In hand {w.currency} {naming.amount(w.net)} of {naming.amount(w.promised)} ({w.pct_deducted}% deducted)", **w.model_dump(include={"net", "pct_deducted", "below_minimum", "over_cap", "currency"}))
         else:
             job.say("agent_done", "Wage Calculator", "No salary terms to compute")
         return w
@@ -315,7 +323,7 @@ async def _run(
     # 4. parallel analysis ------------------------------------------------------------
     job.say("agent_start", "Risk Analyst", "Running the playbook")
     job.say("agent_start", "Adversarial Counsel", "Looking for what the playbook missed")
-    text_task = asyncio.create_task(risk_analyst.run_text_rules(llm, doc.clauses, route, red_text, start=1))
+    text_task = asyncio.create_task(risk_analyst.run_text_rules(llm, doc.clauses, route, model_text, start=1))
     wage_t = asyncio.create_task(wage_task())
     try:
         text_risks, text_claims = await text_task
@@ -367,7 +375,7 @@ async def _run(
     async def compare_policy(sections, of: str, **kw) -> tuple[list[Risk], list[Claim]]:
         nonlocal policy_missed
         try:
-            found, their_claims = await policy_check.run(llm, doc.clauses, sections, red_text, **kw)
+            found, their_claims = await policy_check.run(llm, doc.clauses, sections, model_text, **kw)
         except LLMError as e:  # a policy too long for every model, or an answer nobody can use: the contract's own review stands
             policy_missed = True
             job.say("agent_done", "Policy Check", f"Not compared with {of}: {str(e)[:160]}", skipped=True)
@@ -379,7 +387,7 @@ async def _run(
 
     try:
         adv_risks, adv_claims, rejected = await adversary.run(
-            llm, corpus, doc.clauses, facts, route, text_risks + fact_risks, red_text, doc.text, start=100, emit=adversary_event
+            llm, corpus, doc.clauses, facts, route, text_risks + fact_risks, model_text, doc.text, start=100, emit=adversary_event
         )
         # renumber adversary risks to follow the playbook ones
         n = len(text_risks) + len(fact_risks)

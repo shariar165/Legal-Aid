@@ -336,7 +336,7 @@ export interface OutboundCall {
   cached: boolean;
   /** answered by a backup provider or a fallback model, not the configured primary */
   fallback?: boolean;
-  /** why: "key rejected", "model gone", "rate limited", "daily quota used up"… */
+  /** why: "key rejected", "model gone", "rate limited", "too slow", "daily quota used up"… */
   fallback_reason?: string | null;
   /** replayed from a recorded answer of a model the role no longer calls (spec 34.3b); not a fallback */
   recorded?: boolean;

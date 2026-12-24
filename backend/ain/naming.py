@@ -9,6 +9,13 @@ from ain.models import AnalysisResult, Clause, L10n, Section
 
 EN_TO_BN_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
 
+
+def amount(n: float) -> str:
+    """Money as we print it: "1,200", and the fraction only when there is one ("90.50", "8.275")."""
+    n = round(n, 3)
+    return f"{n:,.0f}" if n == int(n) else f"{n:,.2f}" if round(n, 2) == n else f"{n:,.3f}"
+
+
 BN_ACT_NAMES = {
     "BD-CONTRACT-1872": "চুক্তি আইন, ১৮৭২",
     "BD-STAMP-1899": "স্ট্যাম্প আইন, ১৮৯৯",

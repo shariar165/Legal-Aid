@@ -8,6 +8,7 @@
 # currency:  the code facts use for this country's money; currency_aliases are how contracts write it
 # currency_signs: ways to write it that mean something else in another country's contract ("$", দিনার) or are no money at
 #            all in ordinary text ("SR"): read only when this is the destination, a capital sign only as written
+# currency_decimals: 3 where contracts write three ("RO 20.000" is twenty rials); 2 when left out
 # pack:      the Jurisdiction Router pack with this country's law excerpts
 # min_wage / deduction_cap: null when our corpus has no official text for the figure
 # quote:     on every figure, the verbatim phrase of the cited section that states it (copied from the corpus, never
@@ -94,6 +95,7 @@
   of: {en: "Oman's", bn: ওমানের}
   aliases: [oman, sultanate of oman, muscat, salalah, sohar, ওমান, মাস্কাট]
   currency: OMR
+  currency_decimals: 3
   currency_aliases: [omr, rial omani, omani rial, r.o]
   currency_signs: [RO, rial, rials, riyal, riyals, রিয়াল]
   pack: om_labour
@@ -107,6 +109,7 @@
   of: {en: "Kuwait's", bn: কুয়েতের}
   aliases: [kuwait, কুয়েত]
   currency: KWD
+  currency_decimals: 3
   currency_aliases: [kwd, kd, kuwaiti dinar]
   currency_signs: [dinar, dinars, দিনার]
   pack: kw_labour
@@ -133,6 +136,7 @@
   of: {en: "Bahrain's", bn: বাহরাইনের}
   aliases: [bahrain, kingdom of bahrain, manama, বাহরাইন, মানামা]
   currency: BHD
+  currency_decimals: 3
   currency_aliases: [bhd, bahraini dinar]
   currency_signs: [BD, B.D., B.D, dinar, dinars, দিনার]
   pack: bh_labour
