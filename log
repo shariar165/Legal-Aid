@@ -1,0 +1,315 @@
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3.1
+[notice] To update, run: /tmp/voice/bin/python -m pip install --upgrade pip
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+/home/runner/work/Legal-Aid/Legal-Aid/web/voice/export.py:36: UserWarning: Vits.init_from_config(config) is deprecated and will be removed soon, just initialize with Vits(config)
+  model = Vits.init_from_config(config)
+Dataset `` has no language specified.
+Could not identify language from config. Initializing with English for text processing.
+/tmp/voice/lib/python3.13/site-packages/TTS/tts/layers/vits/networks.py:70: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  assert x.shape[0] == x_lengths.shape[0]
+/tmp/voice/lib/python3.13/site-packages/TTS/tts/layers/glow_tts/transformer.py:134: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  assert t_s == t_t, "Relative attention is only available for self-attention."
+/tmp/voice/lib/python3.13/site-packages/TTS/tts/layers/glow_tts/transformer.py:200: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  pad_length = max(length - (self.rel_attn_window_size + 1), 0)
+/tmp/voice/lib/python3.13/site-packages/TTS/tts/layers/glow_tts/transformer.py:201: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  slice_start_position = max((self.rel_attn_window_size + 1) - length, 0)
+/tmp/voice/lib/python3.13/site-packages/TTS/tts/layers/glow_tts/transformer.py:203: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  if pad_length > 0:
+/tmp/voice/lib/python3.13/site-packages/TTS/tts/layers/vits/transforms.py:111: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  if torch.min(inputs) < left or torch.max(inputs) > right:
+/tmp/voice/lib/python3.13/site-packages/TTS/tts/layers/vits/transforms.py:116: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  if min_bin_width * num_bins > 1.0:
+/tmp/voice/lib/python3.13/site-packages/TTS/tts/layers/vits/transforms.py:118: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  if min_bin_height * num_bins > 1.0:
+/tmp/voice/lib/python3.13/site-packages/TTS/tts/layers/vits/transforms.py:168: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  assert (discriminant >= 0).all()
+/tmp/voice/lib/python3.13/site-packages/torch/onnx/_internal/torchscript_exporter/jit_utils.py:308: UserWarning: Constant folding - Only steps=1 can be constant folded for opset >= 10 onnx::Slice op. Constant folding not applied. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/jit/passes/onnx/constant_fold.cpp:178.)
+  _C._jit_pass_onnx_node_shape_type_inference(node, params_dict, opset_version)
+/tmp/voice/lib/python3.13/site-packages/torch/onnx/_internal/torchscript_exporter/utils.py:712: UserWarning: Constant folding - Only steps=1 can be constant folded for opset >= 10 onnx::Slice op. Constant folding not applied. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/jit/passes/onnx/constant_fold.cpp:178.)
+  _C._jit_pass_onnx_graph_shape_type_inference(
+/tmp/voice/lib/python3.13/site-packages/torch/onnx/_internal/torchscript_exporter/utils.py:1185: UserWarning: Constant folding - Only steps=1 can be constant folded for opset >= 10 onnx::Slice op. Constant folding not applied. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/jit/passes/onnx/constant_fold.cpp:178.)
+  _C._jit_pass_onnx_graph_shape_type_inference(
+exported: 114 MB, differs from the original by 0.00%
+with 16-bit numbers: 58 MB, differs from the original by 0.39%
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3.1
+[notice] To update, run: /tmp/backend/bin/python -m pip install --upgrade pip
+migrant_photo
+migrant_text
+migrant_sa
+migrant_sa_policy
+migrant_sa_domestic
+rmg_epz
+99 card lines and 6 letters -> /home/runner/work/Legal-Aid/Legal-Aid/web/voice/lines.json
+npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+
+added 416 packages, and audited 417 packages in 9s
+
+148 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+
+> web@0.1.0 test
+> node --experimental-strip-types --test "scripts/check/*.test.mjs"
+
+TAP version 13
+# (node:2596) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/Legal-Aid/Legal-Aid/web/src/lib/caseRoom.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /home/runner/work/Legal-Aid/Legal-Aid/web/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: queue chip: one wait counts down to the next call, then disappears
+ok 1 - queue chip: one wait counts down to the next call, then disappears
+  ---
+  duration_ms: 1.228092
+  type: 'test'
+  ...
+# Subtest: queue chip: several open waits on one model read as a queue, with the model's short name
+ok 2 - queue chip: several open waits on one model read as a queue, with the model's short name
+  ---
+  duration_ms: 0.167694
+  type: 'test'
+  ...
+# Subtest: cache chip: only when answers came from the cache
+ok 3 - cache chip: only when answers came from the cache
+  ---
+  duration_ms: 0.170869
+  type: 'test'
+  ...
+# Subtest: claim rows: queued, benched, verified; a Critic re-check replaces a dropped row
+ok 4 - claim rows: queued, benched, verified; a Critic re-check replaces a dropped row
+  ---
+  duration_ms: 0.493467
+  type: 'test'
+  ...
+# Subtest: held back: a dropped claim with its gate, and an invented citation
+ok 5 - held back: a dropped claim with its gate, and an invented citation
+  ---
+  duration_ms: 0.269409
+  type: 'test'
+  ...
+# Subtest: bench card: the latest claim, round 2 replacing round 1, done at the ruling
+ok 6 - bench card: the latest claim, round 2 replacing round 1, done at the ruling
+  ---
+  duration_ms: 0.195998
+  type: 'test'
+  ...
+# Subtest: counts, clause marks and placeholders
+ok 7 - counts, clause marks and placeholders
+  ---
+  duration_ms: 0.386509
+  type: 'test'
+  ...
+# Subtest: latest: newest first, never a model id and never an Adversary's own words
+ok 8 - latest: newest first, never a model id and never an Adversary's own words
+  ---
+  duration_ms: 0.352425
+  type: 'test'
+  ...
+# (node:2597) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/Legal-Aid/Legal-Aid/web/src/lib/labels.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /home/runner/work/Legal-Aid/Legal-Aid/web/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: digits: both scripts in, one number out
+ok 9 - digits: both scripts in, one number out
+  ---
+  duration_ms: 2.402311
+  type: 'test'
+  ...
+# Subtest: clauses: the contract's own number, never the position in the list
+ok 10 - clauses: the contract's own number, never the position in the list
+  ---
+  duration_ms: 1.709318
+  type: 'test'
+  ...
+# Subtest: clauses: a number used in two parts names its part, any other stays short
+ok 11 - clauses: a number used in two parts names its part, any other stays short
+  ---
+  duration_ms: 0.306639
+  type: 'test'
+  ...
+# Subtest: clauses: sub-clauses, schedules, and the rest of a clause that was cut
+ok 12 - clauses: sub-clauses, schedules, and the rest of a clause that was cut
+  ---
+  duration_ms: 0.224317
+  type: 'test'
+  ...
+# Subtest: clauses: our ids inside a sentence become the contract's numbers
+ok 13 - clauses: our ids inside a sentence become the contract's numbers
+  ---
+  duration_ms: 0.875624
+  type: 'test'
+  ...
+# Subtest: clauses: a paper with no numbers falls back to the position
+ok 14 - clauses: a paper with no numbers falls back to the position
+  ---
+  duration_ms: 0.143263
+  type: 'test'
+  ...
+# Subtest: bench: the tally counts verdicts only
+ok 15 - bench: the tally counts verdicts only
+  ---
+  duration_ms: 2.143634
+  type: 'test'
+  ...
+# Subtest: disputes: only risks still in the memo, the law before the severity
+ok 16 - disputes: only risks still in the memo, the law before the severity
+  ---
+  duration_ms: 0.333222
+  type: 'test'
+  ...
+# Subtest: memo citations: counted from the ledger, warnings named
+ok 17 - memo citations: counted from the ledger, warnings named
+  ---
+  duration_ms: 0.50216
+  type: 'test'
+  ...
+# (node:2603) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/Legal-Aid/Legal-Aid/web/src/lib/money.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /home/runner/work/Legal-Aid/Legal-Aid/web/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a fraction is shown when there is one, and only then
+ok 18 - a fraction is shown when there is one, and only then
+  ---
+  duration_ms: 15.980558
+  type: 'test'
+  ...
+# (node:2617) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/Legal-Aid/Legal-Aid/web/src/lib/voice/bangla.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /home/runner/work/Legal-Aid/Legal-Aid/web/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: numbers: every one below a hundred has its own word, and the big ones are lakh and crore
+ok 19 - numbers: every one below a hundred has its own word, and the big ones are lakh and crore
+  ---
+  duration_ms: 0.90243
+  type: 'test'
+  ...
+# Subtest: money: the amount, then what a worker calls the currency
+ok 20 - money: the amount, then what a worker calls the currency
+  ---
+  duration_ms: 1.787168
+  type: 'test'
+  ...
+# Subtest: percent, ranges, dates, ordinals, sections and phone numbers
+ok 21 - percent, ranges, dates, ordinals, sections and phone numbers
+  ---
+  duration_ms: 2.765666
+  type: 'test'
+  ...
+# Subtest: the names of laws: a year is a year, 14/2004 is no choice and 75-1 no range
+ok 22 - the names of laws: a year is a year, 14/2004 is no choice and 75-1 no range
+  ---
+  duration_ms: 0.255152
+  type: 'test'
+  ...
+# Subtest: short forms are said in full, and only where they are short forms
+ok 23 - short forms are said in full, and only where they are short forms
+  ---
+  duration_ms: 0.346497
+  type: 'test'
+  ...
+# Subtest: Latin words are said, never skipped
+ok 24 - Latin words are said, never skipped
+  ---
+  duration_ms: 0.493354
+  type: 'test'
+  ...
+# Subtest: only the voice's own characters come out, and every text ends
+ok 25 - only the voice's own characters come out, and every text ends
+  ---
+  duration_ms: 2.122772
+  type: 'test'
+  ...
+# Subtest: pieces: a numbered letter is read item by item, and starts with something short
+ok 26 - pieces: a numbered letter is read item by item, and starts with something short
+  ---
+  duration_ms: 0.514735
+  type: 'test'
+  ...
+# Subtest: pieces: a long sentence is cut into even parts, nothing lost and no word alone
+ok 27 - pieces: a long sentence is cut into even parts, nothing lost and no word alone
+  ---
+  duration_ms: 0.524639
+  type: 'test'
+  ...
+# Subtest: keys: the same text has the same name, a changed one another
+ok 28 - keys: the same text has the same name, a changed one another
+  ---
+  duration_ms: 227.637614
+  type: 'test'
+  ...
+# Subtest: a sentence as sound: silence cut, one loudness, no click, and a pause after it
+ok 29 - a sentence as sound: silence cut, one loudness, no click, and a pause after it
+  ---
+  duration_ms: 12.865518
+  type: 'test'
+  ...
+# Subtest: the lead-in is never heard, and the sentence after it is whole
+ok 30 - the lead-in is never heard, and the sentence after it is whole
+  ---
+  duration_ms: 2.195911
+  type: 'test'
+  ...
+# Subtest: a card is read line by line, a letter starts soon
+ok 31 - a card is read line by line, a letter starts soon
+  ---
+  duration_ms: 0.532945
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 472.151504
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3.1
+[notice] To update, run: /tmp/voice/bin/python -m pip install --upgrade pip
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/424 [00:00<?, ?it/s]Loading weights: 100%|██████████| 424/424 [00:00<00:00, 48173.82it/s]
+
+> web@0.1.0 voice
+> node --experimental-strip-types --no-warnings scripts/voice/record.mjs
+
+25 recorded
+50 recorded
+75 recorded
+100 recorded
+125 recorded
+150 recorded
+172 sentences in public/voice, 172 of them new. Listen to them all: voice/listen.html
+turn 1: 172 sentences, 28 not understood word for word, mean 0.0182
+
+> web@0.1.0 voice
+> node --experimental-strip-types --no-warnings scripts/voice/record.mjs
+
+25 recorded
+172 sentences in public/voice, 28 of them new. Listen to them all: voice/listen.html
+turn 2: 172 sentences, 15 not understood word for word, mean 0.0139
+
+> web@0.1.0 voice
+> node --experimental-strip-types --no-warnings scripts/voice/record.mjs
+
+172 sentences in public/voice, 15 of them new. Listen to them all: voice/listen.html
+turn 3: 172 sentences, 10 not understood word for word, mean 0.0109
+
+> web@0.1.0 voice
+> node --experimental-strip-types --no-warnings scripts/voice/record.mjs
+
+172 sentences in public/voice, 10 of them new. Listen to them all: voice/listen.html
+turn 4: 172 sentences, 9 not understood word for word, mean 0.0103
+
+> web@0.1.0 voice
+> node --experimental-strip-types --no-warnings scripts/voice/record.mjs
+
+172 sentences in public/voice, 9 of them new. Listen to them all: voice/listen.html
+turn 5: 172 sentences, 8 not understood word for word, mean 0.0097
+remote: warning: See https://gh.io/lfs for more information.        
+remote: warning: File web/voice/bn-vits.onnx is 55.05 MB; this is larger than GitHub's recommended maximum file size of 50.00 MB        
+remote: warning: GH001: Large files detected. You may want to try Git Large File Storage - https://git-lfs.github.com.        
+To https://github.com/shariar165/Legal-Aid
+   a2d3c95..1574fd9  bangla-voice -> bangla-voice
