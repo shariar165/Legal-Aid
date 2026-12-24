@@ -22,4 +22,6 @@ for (const [key, spoken] of pieces) {
   if (++made % 25 === 0) console.log(`${made} recorded`);
 }
 writeFileSync("src/lib/voice/recorded.json", `${JSON.stringify([...pieces.keys()].sort())}\n`);
-console.log(`${pieces.size} sentences in ${OUT}, ${made} of them new`);
+const rows = [...pieces].map(([key, spoken]) => `<p><audio controls preload="none" src="../${OUT}/${key}.mp3"></audio><br>${spoken}</p>`);
+writeFileSync("voice/listen.html", `<!doctype html><meta charset="utf-8"><title>Every recorded sentence</title>\n${rows.join("\n")}\n`);
+console.log(`${pieces.size} sentences in ${OUT}, ${made} of them new. Listen to them all: voice/listen.html`);

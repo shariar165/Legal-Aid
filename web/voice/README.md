@@ -30,6 +30,8 @@ recording is spoken live.
    ```bash
    npm run voice
    ```
+   Then open `voice/listen.html` in a browser and listen to them: nothing else can tell whether a word is said right.
 
 How a text is turned into words the voice can say (it knows no Latin letters, no ৭ and no ৯) is in `src/lib/voice/bangla.ts`,
-tested in `scripts/check/voice.test.mjs`. A word it says badly is best fixed there, in `WORDS`, and then in step 3.
+tested in `scripts/check/voice.test.mjs`. A foreign word that comes out wrong is put right there, in `WORDS`; then step 3
+records its sentence again.
