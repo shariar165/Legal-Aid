@@ -25,10 +25,12 @@ import json
 import logging
 import os
 import re
+import sqlite3
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 import diskcache
@@ -145,6 +147,14 @@ def _get_cache() -> diskcache.Cache:
     if _cache is None:
         _cache = diskcache.Cache(str(config.CACHE_DIR / "llm"))
     return _cache
+
+
+def _remember(cache: diskcache.Cache, key: str, answer: dict) -> None:
+    """Keep an answer for next time. A full disk costs the cache, never the answer already paid for."""
+    try:
+        cache[key] = answer
+    except (OSError, sqlite3.Error, diskcache.Timeout) as e:
+        log.warning("LLM cache: answer not saved: %s", e)
 
 
 class _Pacer:
@@ -397,6 +407,38 @@ def _quota_reset(r: httpx.Response) -> float | None:
         return None
 
 
+def _retry_after(r: httpx.Response) -> float:
+    """The seconds a provider asks us to wait: the header holds a number or a date. 0 when it is missing or neither."""
+    raw = r.headers.get("retry-after") or ""
+    try:
+        return max(0.0, float(raw))
+    except ValueError:
+        pass
+    try:
+        return max(0.0, (parsedate_to_datetime(raw) - datetime.now(UTC)).total_seconds())
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _payload(r: httpx.Response) -> dict:
+    """A 200's JSON object, or {} for anything else: a proxy's HTML page, half a body, a bare list."""
+    try:
+        body = r.json()
+    except ValueError:
+        return {}
+    return body if isinstance(body, dict) else {}
+
+
+def _content(payload: dict) -> str:
+    """The answer's text, or "" when there is none: `message` can be null, `content` can be a list, and OpenRouter sends an
+    upstream failure as a 200 with only an `error`."""
+    choices = payload.get("choices")
+    first = choices[0] if isinstance(choices, list) and choices else None
+    message = first.get("message") if isinstance(first, dict) else None
+    content = message.get("content") if isinstance(message, dict) else None
+    return content if isinstance(content, str) else ""
+
+
 def dict_items(value: object, where: str) -> list[dict]:
     """The objects in a list from a model's answer. Models sometimes return strings where the schema says objects: each
     bad item is skipped with a warning, so one malformed answer can never kill a job."""
@@ -425,12 +467,27 @@ def parse_json(content: str) -> dict:
     content = re.sub(r"<think>.*?</think>", "", content, flags=re.S).strip()
     content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content.strip())
     try:
-        return json.loads(content)
+        return _whole(json.loads(content))
     except json.JSONDecodeError:
         m = re.search(r"\{.*\}", content, re.S)
         if m:
-            return json.loads(m.group(0))
+            return _whole(json.loads(m.group(0)))
         raise
+
+
+_HALF = re.compile("[\ud800-\udfff]")
+
+
+def _whole(value: Any) -> Any:
+    """An answer without half characters. A model cut off inside an emoji writes "\\ud83d", which can be neither sent on nor
+    saved: the run failed at its very end, and again each time, from the cached answer."""
+    if isinstance(value, str):
+        return _HALF.sub("", value)
+    if isinstance(value, list):
+        return [_whole(v) for v in value]
+    if isinstance(value, dict):
+        return {_whole(k): _whole(v) for k, v in value.items()}
+    return value
 
 
 def all_routes(role: str) -> list[Route]:
@@ -531,7 +588,7 @@ class LLM:
                 if not isinstance(data, dict):  # saved before answers were checked: ask again rather than crash on it
                     continue
                 self._record(info, OutboundCall(agent=agent, role=role, task=task, provider=r.prov.name, model=used, chars=chars, cached=True, fallback=_is_fallback(r, used), fallback_reason=_fallback_why(role, r, used, None), recorded=r.recorded))
-                return data
+                return _whole(data)
         if self.mode == "replay":
             if fake is not None:
                 self._record(info, OutboundCall(agent=agent, role=role, task=task, provider="fake", model="fake", chars=0))
@@ -564,7 +621,7 @@ class LLM:
                 malformed = malformed or isinstance(e, _Malformed)
                 failed = failed or e.reason
                 continue
-            cache[key(r)] = {"__ain__": 1, "data": data, "model": used}
+            _remember(cache, key(r), {"__ain__": 1, "data": data, "model": used})
             self._record(info, OutboundCall(
                 agent=agent, role=role, task=task, provider=r.prov.name, model=used, chars=chars, fallback=_is_fallback(r, used),
                 fallback_reason=_fallback_why(role, r, used, failed), wait_s=round(t.wait_s, 3), http_s=round(t.http_s, 3),
@@ -713,7 +770,7 @@ class LLM:
                         # spec 34.2d: no 1-2-4 s backoff on a free model that is rate-limited upstream; the next route answers
                         raise _RouteFailed(f"{where}: rate limited upstream, skipped for {opts.cooldown_s:g} s", "rate limited")
                     if r.status_code == 429 or r.status_code >= 500:
-                        wait = float(r.headers.get("retry-after") or 0) or min(30, 2 ** attempt)
+                        wait = _retry_after(r) or min(30, 2 ** attempt)
                         last_err = LLMError(f"{r.status_code}: {r.text[:200]}")
                         if wait > 60 and not last:
                             raise _RouteFailed(f"{where}: rate limited for {wait:.0f}s", "rate limited")
@@ -731,7 +788,7 @@ class LLM:
                     if r.status_code >= 400:
                         # no endpoint for our data policy, a bad request: this route cannot answer
                         raise _RouteFailed(f"{where}: {r.status_code} {r.text[:200]}", f"error {r.status_code}")
-                    payload = r.json()
+                    payload = _payload(r)
                     t.usage(payload)
                     usage = payload.get("usage") if isinstance(payload.get("usage"), dict) else {}
                     _learn_output(prov, model, task, int(usage.get("completion_tokens") or 0))
@@ -739,10 +796,11 @@ class LLM:
                         total = int(usage.get("total_tokens") or 0) or None
                         bucket.settle(reserved, total, synced)  # type: ignore[union-attr]
                         settled = True
-                    content = (payload.get("choices") or [{}])[0].get("message", {}).get("content") or ""
+                    content = _content(payload)
                     used = payload.get("model") or model
                     if not content.strip():
-                        raise _Malformed(f"{where}: empty answer (reasoning used up the token budget)")
+                        why = str(payload["error"])[:200] if payload.get("error") else "reasoning used up the token budget, or no answer in the reply"
+                        raise _Malformed(f"{where}: empty answer ({why})")
                     try:
                         data = parse_json(content)
                         if not isinstance(data, dict):
