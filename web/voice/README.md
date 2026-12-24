@@ -13,8 +13,11 @@ which ones there are. Everything else is spoken live by `src/app/speak/`.
 
 ## Make or update it
 
-Each step is needed only when what it reads has changed. A skipped step 2 or 3 breaks nothing: a sentence without a
-recording is spoken live.
+On GitHub: **Actions → Bangla voice → Run workflow**, on the branch with the change. It runs the three steps below and puts
+the result on that branch (`.github/workflows/bangla-voice.yml`). Nothing has to be installed.
+
+Or by hand. Each step is needed only when what it reads has changed. A skipped step 2 or 3 breaks nothing: a sentence without
+a recording is spoken live.
 
 1. The voice itself, once. Python 3.11 to 3.13 in a virtual environment of its own; it downloads about 2 GB. From `web/`:
    ```bash
@@ -22,7 +25,7 @@ recording is spoken live.
    python voice/export.py
    ```
 2. The sentences, after a change to the playbook, a country's figures or a sample's answer. From `backend/`, against the
-   running site (it runs each sample once, as a visitor would):
+   running site (it runs each sample of Citizen once, as a visitor would):
    ```bash
    python -m scripts.voice_lines https://jukti-bd.vercel.app
    ```
@@ -30,7 +33,7 @@ recording is spoken live.
    ```bash
    npm run voice
    ```
-   Then open `voice/listen.html` in a browser and listen to them: nothing else can tell whether a word is said right.
+   Then open `voice/listen.html` in a browser and listen to them. How the first set was checked: spec 39.
 
 How a text is turned into words the voice can say (it knows no Latin letters, no ৭ and no ৯) is in `src/lib/voice/bangla.ts`,
 tested in `scripts/check/voice.test.mjs`. A foreign word that comes out wrong is put right there, in `WORDS`; then step 3

@@ -493,11 +493,11 @@ The tests cover:
   again. Results survive backend redeploys, because they live on the `/data` volume.
 - **The Bangla voice is a computer's (spec 39).** It is one female voice, and it cannot spell: numbers, currencies, years
   and section numbers are turned into Bangla words by our own rules, an acronym is read letter by letter, and a foreign name
-  only comes out roughly. Sentences that Jukti knows beforehand are recorded and play at once. The rest (a letter that a
-  model wrote, a danger outside the playbook) is made when asked for, and the first words take a few seconds. That uses
-  Vercel's free plan, whose 4 hours of computing a month are about 7 hours of such speech, so it stops after 20,000
-  letters an hour. Then, and offline, the device's own voice reads on, or the screen says that it can't. English is always
-  read by the device's voice. An iPhone has not been tried yet.
+  only comes out roughly. Sentences that Jukti knows beforehand are recorded, checked by speech recognisers, and play at
+  once. The rest (a letter that a model wrote, a danger outside the playbook) is made when asked for, unchecked, and the
+  first words take a few seconds. That uses Vercel's free plan, whose 4 hours of computing a month are about 5 hours of such
+  speech, so it stops after 12,000 letters an hour. Then, and offline, the device's own voice reads on, or the screen says
+  that it can't. English is always read by the device's voice. An iPhone has not been tried yet.
 - **The hosted demo is slower and less precise than the local one.** It retrieves with BM25 only, and Groq's free
   tier queues calls (rate waits of over a minute), so even the 7-call control document can take several minutes. On
   2026-11-20 the clean control contract came back from the hosted demo with one danger (an Adversary interaction risk

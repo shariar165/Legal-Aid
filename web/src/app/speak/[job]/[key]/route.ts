@@ -19,7 +19,7 @@ const RESULT_MS = 10 * 60_000; // then the backend is asked again: a result the 
 const KEEP_AUDIO = 500; // about 40 KB each
 const WAITING = 8; // sentences being made or waiting; more would outlast the visitor's patience
 const HOUR_MS = 3_600_000;
-const LETTERS_AN_HOUR = 20_000; // about 12 minutes of the 4 hours of computing a month that Vercel's free plan has
+const LETTERS_AN_HOUR = 12_000; // about 13 minutes of the 4 hours of computing a month that Vercel's free plan has
 
 export async function GET(request: NextRequest, { params }: RouteContext<"/speak/[job]/[key]">) {
   const { job, key } = await params;

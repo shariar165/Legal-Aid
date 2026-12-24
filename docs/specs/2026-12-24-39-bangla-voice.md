@@ -11,14 +11,15 @@ can carry it.
 The hub lists nine models by Emtiaz Uddin Ahmed. **VITS** is the only one made for a processor: one female voice, 22 kHz,
 Apache-2.0. The others need a graphics card or have a licence that does not fit.
 
-Measured with the model's own structure, in a box limited to the memory and processor of each host:
+Measured in a box limited to the memory and processor of each host, Vercel with the real voice, the others with the
+model's own structure:
 
 | Where | Result |
 |---|---|
 | Railway, 0.5 GB | the backend alone takes 138 MB; with the voice in it, a sentence of 120 letters kills the server |
 | A Space of our own on Hugging Face | no longer free for a program that must stay up |
 | The author's demo Space | not ours: it may be asleep, change or stop, and every visitor's text would go to a third party |
-| **Vercel**, a function with 2 GB | ready in 1 s; a second of speech costs 0.5–0.65 s; 385 MB for normal sentences, 726 MB at 200 letters |
+| **Vercel**, a function with 2 GB | the first sentence after 2.9 s, loading included; a second of speech costs 0.8 s of work; 408 MB for a card, 519 MB for a letter |
 
 So Vercel speaks. Its free plan has 4 hours of computing a month, and when they are used up functions stop for 30 days.
 That shaped the rest.
@@ -45,6 +46,27 @@ inside the tap, and the first sentence arrives a moment later, so the player sta
 the tap. If our voice can't be reached, the device's voice reads on from that sentence; if there is none, the screen says
 so. A line under the button says when a sentence is being made, and that the voice is a computer's (the author asks for it).
 
+**A word before every short sentence, which nobody hears.** See the next part.
+
+## What listening showed
+Two Bangla speech recognisers wrote down the first 172 recordings. Sentences over 20 letters were understood: the better of
+the two had 3% of the letters wrong. Of the eight with at most 12 letters, five were not: "বিপদ কী", the title of the most
+important card, became "এই তোস কি". The sound showed why. A sentence that starts from nothing loses its first sound, and in a
+short one that is half a word.
+
+Nineteen ways to ask for it were tried, on 34 short sentences (four times each) and up to 152 longer ones. The main ones:
+
+| | Short: letters wrong | Short: not understood | Long: letters wrong |
+|---|---|---|---|
+| as published | 18% | 39% | 3.0% |
+| slower, or calmer | 15–18% | 38–43% | not tried on all |
+| calmer, after a comma | 9% | 18% | 1.6% |
+| **calmer, after the word "শুনুন।", which is cut off again** | **2%** | **3%** | 1.7% |
+
+So a sentence under 30 characters follows the word and a longer one the comma, which costs no time. The model works out how
+long every character lasts. `export.py` makes it tell, so the cut is exact. "Calmer" means that voice and rhythm vary less
+than the author's settings let them.
+
 ## Traps on Vercel, found by running only the files it would ship
 - Next leaves the runtime's own library (`libonnxruntime.so`) out of the function. The build is green and every sentence
   fails. It is named in `next.config.ts`, as is the model.
@@ -54,28 +76,33 @@ so. A line under the button says when a sentence is being made, and that the voi
 ## Decisions
 - **The model is in git** (58 MB, under GitHub's limit of 100). A download during the build would tie every deploy to
   another site being up. Its weights are stored with 16 bits; an 8-bit copy was smaller but slower.
-- **The author's own settings** for liveliness and speed. Loudness and pauses follow measurements of his published samples:
-  72 ms a letter, 0.3 s of rest at a comma.
+- **The author's own speed.** Loudness and pauses follow measurements of his published samples, 0.3 s of rest at a comma.
+- **Made on GitHub, not on a PC.** Nobody has to download 2 GB, and the next person runs it with one button:
+  `.github/workflows/bangla-voice.yml` makes the voice file, asks the live site for its sentences, records them, and puts
+  all of it on the branch.
 - **`Cache-Control: no-store` for live speech**, as for the result it comes from. A deleted result goes silent within ten
   minutes, a phone keeps no copy.
 - **English stays with the device's voice.** Every phone has one.
 
-## Before it is merged
-The voice file is not in the branch yet: the machine this was written on cannot reach Hugging Face. Steps 1 to 3 of
-`web/voice/README.md` make it, the list of sentences and the recordings. Until then শুনুন works as before, with the device's
-own voice or the honest line.
+## The files
+The job made them on 24 December. The voice file differs from the original by 0.39%, and made twice it is the same to the last
+byte. 172 sentences are recorded: 12 and a half minutes, 4.4 MB. The two recognisers listened to each. What they did not get
+word for word was said again, up to five times, and the best stayed. All 172 are understood, 164 of them word for word. In
+the other eight a sound differs ("রিঙ্গিত" was heard as "সিঙ্গিত"). Of the first takes one was not understood ("বিনীত,"), which is
+what to expect of sentences spoken live. The listening is not part of the job.
 
 ## Left open
 - The pay figures and the to-do list have no Listen button today. The voice can already say them.
-- Somebody has to listen: to the pronunciation of every recording, and on real phones, an iPhone above all.
+- A person has to listen: a recogniser can't say whether a voice is pleasant. And on real phones, an iPhone above all.
+- The sentences came from the site as it is deployed today. After the next deploy the job should run once more.
 
 ## Verification
-- `npm test` 29 passed (17 before), types and lint clean; `python -m pytest -q` 863 passed (861 before).
-- The export ran on a stand-in: the model's own structure with random numbers. Its output equals the original's, 58 MB.
-- Only the files that Vercel would ship, in a box of 2 GB and one processor: the first sentence after 1.9 s, with loading,
-  at most 385 MB. No cookie, another visitor's result or a made-up key: 404.
-- In a browser with that stand-in, on a phone and a desktop, light and dark: recorded and live sentences, stop, another card,
-  leaving and hiding the page, the voice down, busy and offline, with and without a voice on the device, and English. No
-  gaps between sentences, 0 axe violations.
-- Loudness, cut edges and MP3 quality on the author's own published samples of this voice.
-- Not run: the real voice, and anything on Vercel.
+- `npm test` 31 passed (18 before), types and lint clean; `python -m pytest -q` 917 passed (914 before).
+- Only the files that Vercel would ship, in a box of 2 GB and one processor, with the real voice: the first sentence after
+  2.9 s with loading, a whole result with nothing recorded 112 s of work for 144 s of sound, at most 519 MB. No cookie,
+  another visitor's result or a made-up key: 404.
+- In a browser with the real voice and the real recordings, on a phone and a desktop, light and dark: recorded and live
+  sentences, stop, another card, leaving and hiding the page, the voice down, busy and offline, with and without a voice on
+  the device, and English. Recorded sentences start at once and follow without a gap. A live letter starts after about 3 s
+  and may wait a second or two after its first sentences. 0 axe violations.
+- Not run: anything on Vercel.

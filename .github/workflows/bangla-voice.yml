@@ -3,11 +3,7 @@
 # After a sentence changed: Actions → Bangla voice → Run workflow, on the branch with the change.
 name: Bangla voice
 
-on:
-  workflow_dispatch:
-  push: # the first time: a job can be started by hand only when it is on main
-    branches: [bangla-voice]
-    paths: [.github/workflows/bangla-voice.yml, .github/voice_check.py]
+on: workflow_dispatch
 
 permissions:
   contents: write
@@ -15,7 +11,7 @@ permissions:
 jobs:
   make:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -27,7 +23,6 @@ jobs:
         if: hashFiles('web/voice/bn-vits.onnx') == ''
         working-directory: web
         run: |
-          exec &> >(tee -a /tmp/log)
           python -m venv /tmp/voice
           /tmp/voice/bin/pip install -q -r voice/requirements.txt
           /tmp/voice/bin/python voice/export.py
@@ -36,7 +31,6 @@ jobs:
         timeout-minutes: 10
         working-directory: backend
         run: |
-          exec &> >(tee -a /tmp/log)
           python -m venv /tmp/backend
           /tmp/backend/bin/pip install -q -r requirements-lite.txt
           /tmp/backend/bin/python -m scripts.voice_lines https://jukti-bd.vercel.app
@@ -44,26 +38,14 @@ jobs:
       - name: The recordings
         working-directory: web
         run: |
-          exec &> >(tee -a /tmp/log)
           npm ci
           npm test
-          [ -d /tmp/voice ] || { python -m venv /tmp/voice && /tmp/voice/bin/pip install -q -r voice/requirements.txt; }
-          /tmp/voice/bin/pip install -q faster-whisper==1.2.1
-          /tmp/voice/bin/python ../.github/voice_check.py # temporary: npm run voice, up to five times
+          npm run voice
 
       - name: Onto the branch
         run: |
-          exec &> >(tee -a /tmp/log)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add web/voice web/public/voice web/src/lib/voice/recorded.json
           git diff --cached --quiet || git commit -q -m "The Bangla voice and its recordings, made on GitHub"
           git pull -q --rebase && git push
-
-      - name: Temporary - the log, on a branch of its own
-        if: always()
-        run: |
-          sleep 2; mkdir /tmp/out; cp /tmp/log /tmp/heard.json /tmp/out/ || true; cd /tmp/out
-          git init -q -b bangla-voice-log; git config user.name log; git config user.email log@invalid
-          git add -A; git commit -q -m "Log of ${{ github.run_id }}: ${{ job.status }}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" bangla-voice-log
