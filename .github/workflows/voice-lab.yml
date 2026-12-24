@@ -6,17 +6,17 @@ jobs:
   try:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { variant: [base, calm, flat, slow, calmslow, slower, comma, danda, carrier, carrierslow] } }
+    strategy: { fail-fast: false, matrix: { variant: [comma_calm, comma_flat, comma_even, comma_slow, comma2_calm, danda_comma, word_calm, wordcomma_calm, word2_calm], group: [short, long] } }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with: { python-version: "3.13" }
       - run: |
           curl -sSfL -o bn-vits.onnx https://raw.githubusercontent.com/${{ github.repository }}/bangla-voice/web/voice/bn-vits.onnx
-          pip install -q torch==2.16.0 transformers==5.27.1 librosa==1.1.0 onnxruntime==1.32.0 faster-whisper==1.2.1
-          python .github/lab.py ${{ matrix.variant }}
+          pip install -q torch==2.16.0 transformers==5.27.1 librosa==1.1.0 onnxruntime==1.32.0 faster-whisper==1.2.1 onnx==1.24.0
+          python .github/lab.py ${{ matrix.variant }} ${{ matrix.group }}
       - uses: actions/upload-artifact@v7
-        with: { name: "out-${{ matrix.variant }}", path: "out-*.json" }
+        with: { name: "out-${{ matrix.variant }}-${{ matrix.group }}", path: "out-*.json" }
   gather:
     needs: try
     if: always()
