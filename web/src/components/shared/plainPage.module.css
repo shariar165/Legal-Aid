@@ -1,0 +1,94 @@
+/* the 404 and the error page (spec 36) */
+
+.page {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px 20px;
+  background: var(--bg);
+}
+
+.card {
+  width: 100%;
+  max-width: 440px;
+  padding: 32px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--card);
+  text-align: center;
+}
+
+.title {
+  margin: 20px 0 16px;
+  font-size: var(--fs-28);
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.title span {
+  display: block;
+  font-size: var(--fs-20);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.text {
+  margin: 0 0 8px;
+  font-size: var(--fs-16);
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.text[lang="en"] {
+  color: var(--muted);
+}
+
+.actions {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.main,
+.quiet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 8px;
+  min-height: 52px;
+  padding: 10px 16px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-lg);
+  font: inherit;
+  font-size: var(--fs-16);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.main {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.main:hover {
+  background: var(--accent-hover);
+  color: var(--on-accent);
+}
+
+.quiet {
+  background: none;
+  color: var(--accent);
+}
+
+.quiet:hover {
+  background: var(--accent-tint);
+  color: var(--accent-hover);
+}
+
+.main span,
+.quiet span {
+  font-size: var(--fs-14);
+  font-weight: 500;
+}

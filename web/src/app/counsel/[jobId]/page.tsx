@@ -6,6 +6,7 @@ import { CounselApp } from "@/components/counsel/CounselApp";
 export const metadata: Metadata = {
   title: "Legal memo · Jukti",
   description: "Verified legal risk memorandum with citation ledger, Virtual Bench and agent trace.",
+  robots: { index: false, follow: false },
 };
 
 export default function CounselJob({ params }: PageProps<"/counsel/[jobId]">) {

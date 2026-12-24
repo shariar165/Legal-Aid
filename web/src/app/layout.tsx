@@ -21,9 +21,14 @@ const notoSerifBengali = Noto_Serif_Bengali({
   preload: false,
 });
 
+/* A shared link shows app/opengraph-image.png, with each page's own title and description (spec 36). The picture needs
+   a full address: the live site's, also from a preview deployment. */
 export const metadata: Metadata = {
+  metadataBase: new URL("https://jukti-bd.vercel.app"),
   title: "যুক্তি · Jukti",
   description: "চুক্তির ছবি তুলুন — সহজ ভাষায় জানুন কোথায় বিপদ আছে। Contract safety check for migrant workers.",
+  openGraph: { type: "website", siteName: "যুক্তি · Jukti", locale: "bn_BD", alternateLocale: "en_US" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
@@ -33,6 +38,10 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: dark)", color: "#12221A" },
   ],
 };
+
+/* app/manifest.ts makes the site installable. The offer stays in the browser's menu: Chrome's own banner would cover the
+   bottom of the screen, where the buttons are. */
+const NO_INSTALL_BANNER = `addEventListener("beforeinstallprompt",function(e){e.preventDefault()});`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -45,7 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         {/* runs while the HTML is parsed, so a dark-mode reader never sees a light flash */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: `${THEME_SCRIPT};${NO_INSTALL_BANNER}` }} />
       </head>
       {/* browser extensions (e.g. ColorZilla) add attributes to <body> before hydration */}
       <body suppressHydrationWarning>
