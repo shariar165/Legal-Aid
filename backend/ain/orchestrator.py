@@ -86,7 +86,7 @@ class Job:
     events: list[TraceEvent] = field(default_factory=list)
     result: AnalysisResult | None = None
     error: str | None = None
-    error_code: str | None = None  # stable, for the UI's message (spec 29 step 1.4): ocr_unavailable, busy or failed
+    error_code: str | None = None  # stable, for the UI's message (spec 29 step 1.4): see _error_code
     confirmed_salary: float | None = None
     _confirm: asyncio.Event = field(default_factory=asyncio.Event)
     _changed: asyncio.Condition = field(default_factory=asyncio.Condition)
@@ -174,18 +174,17 @@ async def run_pipeline(
     except Exception as e:  # surfaced to the UI; the trace keeps what happened before
         job.status = "error"
         # a message written for the user is shown as is; anything else keeps its type for debugging
-        job.error = str(e) if isinstance(e, ingestion.OcrUnavailable) else f"{type(e).__name__}: {e}"
+        job.error = str(e) if isinstance(e, ingestion.Unreadable) else f"{type(e).__name__}: {e}"
         job.error_code = _error_code(e)
         job.say("error", None, job.error, code=job.error_code)
         raise
 
 
-
 def _error_code(e: Exception) -> str:
-    """What the UI can say about a failed run: `ocr_unavailable` (no photo reading on this server), `busy` for the
-    models (quota, timeout), else `failed`."""
-    if isinstance(e, ingestion.OcrUnavailable):
-        return "ocr_unavailable"
+    """What the UI can say about a failed run: the file's own code (locked, a scan, no text, no photo reading on this
+    server…), `busy` for the models (quota, timeout), else `failed`."""
+    if isinstance(e, ingestion.Unreadable):
+        return e.code
     if isinstance(e, (LLMError, TimeoutError)):  # asyncio.TimeoutError is TimeoutError since Python 3.11
         return "busy"
     return "failed"
@@ -239,7 +238,10 @@ async def _run(
     # 2b. the employer's own policy: read and redacted exactly like the contract (same placeholders)
     policy_doc, policy_secs = None, []
     if policy:
-        pdoc, _, _ = await asyncio.to_thread(ingestion.build_document, policy[0], policy[1], None)
+        try:
+            pdoc, _, _ = await asyncio.to_thread(ingestion.build_document, policy[0], policy[1], None)
+        except ingestion.Unreadable as e:  # the contract was read: say which of the two files is the problem
+            raise ingestion.Unreadable(f"The employer's policy: {e}", e.code) from e
         pred = redact(pdoc.text, mapping, names)
         mapping, names = pred.mapping, pred.names  # red_text() reads these, so placeholders stay the same across both documents
         privacy.redactions += pred.redactions
@@ -407,7 +409,7 @@ async def _run(
     # 6. drafting ----------------------------------------------------------------------
     job.say("agent_start", "Memo Drafter", "Writing the memorandum")
     memo, letter = await drafter.draft(llm, doc.name, facts, route, risks, ledger, wage, job.emit)
-    citizen = drafter.citizen_view(route, risks, ledger, wage, letter, [v for v in proc_ledger if v.verdict != "dropped"])
+    citizen = drafter.citizen_view(route, risks, ledger, wage, letter, [v for v in proc_ledger if v.verdict != "dropped"], facts.pay_period)
     job.say("agent_done", "Memo Drafter", f"{len(memo.issues)} issues in the memo")
     job.say("step", None, "verify", step="verify")
 

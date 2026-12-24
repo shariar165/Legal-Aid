@@ -101,6 +101,8 @@ class DocFacts(BaseModel):
     salary_currency: str | None = None
     salary_text: str | None = None
     salary_confidence: float = 1.0
+    # set when the contract states pay only by the hour, day, week or year: `salary_amount` (a month's pay) stays empty
+    pay_period: Literal["hour", "day", "week", "year"] | None = None
     deductions: list[Deduction] = Field(default_factory=list)
     payment_terms_days: int | None = None
     notice_days: int | None = None

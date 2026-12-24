@@ -36,6 +36,8 @@ DIGEST_ITEMS = 8
 REDUCE_CHARS = 12000
 
 SEV_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+# the note under a regime conflict in an EPZ factory's contract. Elsewhere the finding itself says which law stands in the way
+EPZ_CLASH = "Lawful under the buyer's home law, but it cannot be performed under Bangladesh's mandatory EPZ regime."
 CAT_RANK = {"interaction": 0, "regime_conflict": 1, "absence": 2, "other": 3}
 
 HYPOTHESIS_SYSTEM = """You are opposing counsel reviewing a contract for a Bangladeshi party. A rule-based playbook has
@@ -746,7 +748,7 @@ async def run(
                 citizen_line=L10n(en=text_of(g.get("citizen_line_en"), h["title_en"]), bn=text_of(g.get("citizen_line_bn")) or h.get("title_bn") or h["title_en"]),
                 action=L10n(en=text_of(g.get("action_en"), "Ask a lawyer to review this clause."), bn=text_of(g.get("action_bn")) or "এই শর্তটি আইনজীবীকে দেখান।"),
                 mitigation_clause=text_of(g.get("mitigation_clause")),
-                clash="Lawful under the buyer's home law, but it cannot be performed under Bangladesh's mandatory EPZ regime." if h.get("category") == "regime_conflict" else None,
+                clash=EPZ_CLASH if h.get("category") == "regime_conflict" and "bd_epz" in route.pack_ids else None,
                 claim_ids=[cl.id for cl in rclaims],
                 confidence=0.7,
             )

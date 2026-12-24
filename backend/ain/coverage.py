@@ -39,11 +39,11 @@ def country_rules(rules: list[Rule] | None = None) -> list[Rule]:
 @lru_cache
 def doc_country(name: str) -> str:
     """The registry country a demo document is about (the detection ingestion's facts use), else Bangladesh."""
-    from ain.agents.ingestion import extract
+    from ain.agents.ingestion import Unreadable, extract
 
     try:
         text = extract((config.DEMO_DIR / "docs" / name).read_bytes(), name).text
-    except (OSError, ImportError):  # a photo with no cached OCR on a server without EasyOCR
+    except (OSError, ImportError, Unreadable):  # a photo with no cached OCR on a server without EasyOCR
         return "?"
     c = countries.detect(text)
     return c.code if c else HOME

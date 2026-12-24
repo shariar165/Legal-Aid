@@ -9,7 +9,8 @@ without a verified citation behind it.
 from __future__ import annotations
 
 import logging
-from ain.llm import LLM, MalformedAnswer, dict_items, str_items
+
+from ain.llm import LLM, MalformedAnswer, dict_items, str_items, text_of
 from ain.models import (
     SEVERITY_ORDER,
     CitizenCard,
@@ -59,17 +60,19 @@ def _template_issue(r: Risk, good: list[Verification]) -> dict:
 
 
 def _template_letter(risks: list[Risk], ledger: list[Verification], migrant: bool) -> tuple[str, str]:
+    """The letter when no model wrote one. It goes to the agency, so it names each problem: a risk's `action` is advice to
+    the worker ("Always keep your passport yourself") and has no place in it."""
     to_en = "To the Recruiting Agency / Employer" if migrant else "To the Buyer"
     to_bn = "বরাবর, রিক্রুটিং এজেন্সি / নিয়োগকর্তা" if migrant else "বরাবর, ক্রেতা প্রতিষ্ঠান"
-    en = [f"{to_en},", "", "Before signing, I request the following changes to the contract:"]
-    bn = [to_bn, "", "চুক্তিতে সই করার আগে নিচের শর্তগুলো বদলানোর অনুরোধ করছি:"]
+    en = [f"{to_en},", "", "Before I sign, please correct these points in the contract:"]
+    bn = [to_bn, "", "সই করার আগে চুক্তির এই বিষয়গুলো সংশোধন করার অনুরোধ করছি:"]
     for i, r in enumerate(risks[:5], 1):
         good = _good(ledger, r.id)
         cite = label(good[0].section) if good else None
-        en.append(f"{i}. {r.action.en}" + (f" ({cite.en})" if cite else ""))
-        bn.append(f"{str(i).translate(EN_TO_BN_DIGITS)}. {r.action.bn}" + (f" ({cite.bn})" if cite else ""))
-    en += ["", "Thank you. I look forward to the corrected contract."]
-    bn += ["", "ধন্যবাদ। সংশোধিত চুক্তির অপেক্ষায় রইলাম।"]
+        en.append(f"{i}. {r.title.en}" + (f" ({cite.en})" if cite else ""))
+        bn.append(f"{str(i).translate(EN_TO_BN_DIGITS)}. {r.title.bn}" + (f" ({cite.bn})" if cite else ""))
+    en += ["", "Please send me the corrected contract in writing. Thank you."]
+    bn += ["", "সংশোধিত চুক্তিটি লিখিতভাবে দেবেন। ধন্যবাদ।"]
     return "\n".join(bn), "\n".join(en)
 
 
@@ -119,10 +122,10 @@ async def draft(
         if stray:
             emit(TraceEvent(t=0, type="critic", agent="Critic", message=f"Stripped unverified citation(s) {', '.join(stray)} from the memo for {rid}", data={"risk_id": rid, "stripped": stray}))
         r = next(x for x in live if x.id == rid)
+        t = _template_issue(r, _good(ledger, rid))  # for a part the model left out
         issues.append(
             MemoIssue(
-                risk_id=rid, heading=r.title.en, issue=str(item.get("issue", "")), rule=str(item.get("rule", "")),
-                application=str(item.get("application", "")), conclusion=str(item.get("conclusion", "")),
+                risk_id=rid, heading=r.title.en, **{k: text_of(item.get(k), t[k]) for k in ("issue", "rule", "application", "conclusion")},
                 citation_ids=cited or sorted(allowed[rid]), mitigation_clause=r.mitigation_clause,
             )
         )
@@ -138,6 +141,8 @@ async def draft(
         "Decision support, not legal advice. Consult a licensed advocate before acting.",
         "Statute text is the consolidated text retrieved from official sources on the date shown in the ledger.",
     ]
+    if facts.pay_period:
+        caveats.append(f"The contract states pay by the {facts.pay_period}, so it was not compared with a monthly minimum wage or a cap on deductions.")
     if any(v.verdict == "partial" for v in ledger):
         caveats.append("Items marked partial rely on amended provisions or paraphrases; check the cited source.")
     if any(r.bench and r.bench.human_review for r in live):
@@ -145,16 +150,27 @@ async def draft(
     memo = Memo(
         title=f"Legal Risk Memorandum - {doc_name}",
         prepared_for="Migrant worker and caseworker" if migrant else "Supplier management",
-        executive_summary=str(data.get("executive_summary") or fake()["executive_summary"]),
-        summary_bn=str(data.get("summary_bn") or fake()["summary_bn"]),
+        executive_summary=text_of(data.get("executive_summary")) or fake()["executive_summary"],
+        summary_bn=text_of(data.get("summary_bn")) or fake()["summary_bn"],
         jurisdiction_note="Applicable law: " + "; ".join(p.label for p in route.packs) + (f". {excluded}" if excluded else "."),
         issues=issues,
         caveats=caveats,
     )
-    return memo, L10n(bn=str(data.get("letter_bn") or letter_bn), en=str(data.get("letter_en") or letter_en))
+    return memo, L10n(bn=text_of(data.get("letter_bn"), letter_bn), en=text_of(data.get("letter_en"), letter_en))
 
 
-def citizen_view(route: RouteDecision, risks: list[Risk], ledger: list[Verification], wage: WageCalc | None, letter: L10n, procedural: list[Verification]) -> CitizenView:
+PAY_PERIOD = {"hour": ("hour", "ঘণ্টা"), "day": ("day", "দিন"), "week": ("week", "সপ্তাহ"), "year": ("year", "বছর")}
+
+
+def _pay_note(period: str) -> L10n:
+    """Said when the contract has no monthly figure to check: silence would read as "the pay is fine"."""
+    en, bn = PAY_PERIOD[period]
+    return L10n(en=f"The contract states pay by the {en}, and Jukti checks only monthly pay. Ask for the monthly total in writing.",
+                bn=f"চুক্তিতে বেতন লেখা {bn} হিসেবে, আর যুক্তি শুধু মাসিক বেতন যাচাই করে। মাসে মোট কত পাবেন, তা লিখিতভাবে চেয়ে নিন।")
+
+
+def citizen_view(route: RouteDecision, risks: list[Risk], ledger: list[Verification], wage: WageCalc | None, letter: L10n, procedural: list[Verification],
+                 pay_period: str | None = None) -> CitizenView:
     live = sorted([r for r in risks if r.status != "dropped"], key=lambda r: SEVERITY_ORDER[r.severity])
 
     def cites(risk_ids: list[str], extra: list[Verification] | None = None) -> list[CitizenCitation]:
@@ -189,18 +205,18 @@ def citizen_view(route: RouteDecision, risks: list[Risk], ledger: list[Verificat
             )
         )
     if wage:
-        pay_lines = [
-            L10n(bn=f"কথা দেওয়া বেতন: {wage.currency} {_bn(wage.promised)}", en=f"Promised salary: {wage.currency} {wage.promised:,.0f}"),
-            L10n(bn=f"প্রতি মাসে কাটা হবে: {wage.currency} {_bn(wage.monthly_deductions)} ({_bn(round(wage.pct_deducted))}%)", en=f"Cut every month: {wage.currency} {wage.monthly_deductions:,.0f} ({wage.pct_deducted:.0f}%)"),
+        pay_lines = [  # money in Latin digits, as on the contract (spec 20)
+            L10n(bn=f"কথা দেওয়া বেতন: {wage.currency} {wage.promised:,.0f}", en=f"Promised salary: {wage.currency} {wage.promised:,.0f}"),
+            L10n(bn=f"প্রতি মাসে কাটা হবে: {wage.currency} {wage.monthly_deductions:,.0f} ({_bn(round(wage.pct_deducted))}%)", en=f"Cut every month: {wage.currency} {wage.monthly_deductions:,.0f} ({wage.pct_deducted:.0f}%)"),
         ]
         if wage.minimum_wage:
-            pay_lines.append(L10n(bn=f"আইনে ন্যূনতম বেতন: {wage.currency} {_bn(wage.minimum_wage)}", en=f"Legal minimum wage: {wage.currency} {wage.minimum_wage:,.0f}"))
+            pay_lines.append(L10n(bn=f"আইনে ন্যূনতম বেতন: {wage.currency} {wage.minimum_wage:,.0f}", en=f"Legal minimum wage: {wage.currency} {wage.minimum_wage:,.0f}"))
         pay_ids = [r.id for r in live if r.rule_id in ("PB-MIN-WAGE", "PB-DEDUCTION-CAP")]
         cards.append(
             CitizenCard(
                 kind="pay",
                 title=L10n(bn="আপনার হাতে আসল বেতন", en="Your real pay"),
-                big=L10n(bn=f"{wage.currency} {_bn(wage.net)} / মাস", en=f"{wage.currency} {wage.net:,.0f} / month"),
+                big=L10n(bn=f"{wage.currency} {wage.net:,.0f} / মাস", en=f"{wage.currency} {wage.net:,.0f} / month"),
                 lines=pay_lines,
                 citations=cites(pay_ids),
             )
@@ -211,7 +227,8 @@ def citizen_view(route: RouteDecision, risks: list[Risk], ledger: list[Verificat
             actions.append(r.action)
     if "bd_migration" in route.pack_ids:
         actions.append(L10n(bn="বিদেশ যাওয়ার আগে BMET অফিসে চুক্তিটি দেখান।", en="Show the contract at a BMET office before going abroad."))
-    cards.append(CitizenCard(kind="todo", title=L10n(bn="কী করবেন", en="What to do"), lines=actions[:4], citations=cites([r.id for r in top], procedural)))
+    todo = [*actions[:3], _pay_note(pay_period)] if pay_period else actions[:4]
+    cards.append(CitizenCard(kind="todo", title=L10n(bn="কী করবেন", en="What to do"), lines=todo, citations=cites([r.id for r in top], procedural)))
     if "bd_migration" in route.pack_ids:
         cards.append(
             CitizenCard(

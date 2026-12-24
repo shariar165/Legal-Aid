@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 
 from ain import countries
-from ain.agents.ingestion import _cur
+from ain.agents.pay import currency as _cur
 from ain.models import (
     SEVERITY_ORDER,
     BreakEven,

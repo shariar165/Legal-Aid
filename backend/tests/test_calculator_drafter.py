@@ -38,3 +38,34 @@ async def test_drafter_strips_unverified_citations(corpus):
     memo, _ = await drafter.draft(RecordingLLM(overrides={"draft_memo": rogue}), "doc", DocFacts(), MY_ROUTE, [risk], ledger, None, events.append)
     assert memo.issues[0].citation_ids == ["BD-CONTRACT-1872-s27"]
     assert events and "BD-LABOUR-2006-s999" in events[0].message
+
+
+def _risk(rid: str, title: str, action: str) -> Risk:
+    return Risk(id=rid, origin="playbook", category="c", title=L10n(bn=f"{title} (bn)", en=title), severity="high", finding=f"{title}: what the paper says",
+                citizen_line=L10n(bn="x", en="x"), action=L10n(bn=f"{action} (bn)", en=action), claim_ids=[])
+
+
+async def test_the_letter_without_a_model_asks_the_agency_and_does_not_advise_the_worker():
+    """It listed each risk's `action`, which is said to the worker: "1. Always keep your passport yourself."."""
+    risks = [_risk("R1", "Employer keeps the worker's passport", "Always keep your passport yourself.")]
+    _, letter = await drafter.draft(RecordingLLM(), "doc", DocFacts(), MY_ROUTE, risks, [], None, lambda e: None)
+    for text in (letter.en, letter.bn):
+        assert "Employer keeps the worker's passport" in text and "Always keep" not in text
+    assert letter.en.startswith("To the Recruiting Agency") and "please correct" in letter.en
+
+
+async def test_a_part_of_the_memo_the_model_left_out_comes_from_the_template():
+    """`null` was printed as the word None."""
+    answer = {"executive_summary": None, "letter_en": ["x"], "issues": [{"risk_id": "R1", "issue": None, "rule": 7, "application": "", "conclusion": "Refuse it."}]}
+    risks = [_risk("R1", "Non-compete", "Ask")]
+    memo, letter = await drafter.draft(RecordingLLM(overrides={"draft_memo": answer}), "doc", DocFacts(), MY_ROUTE, risks, [], None, lambda e: None)
+    [issue] = memo.issues
+    assert issue.issue.startswith("Non-compete.") and issue.conclusion == "Refuse it." and "None" not in memo.model_dump_json() and letter.en.startswith("To the")
+
+
+def test_money_on_the_citizen_card_is_written_as_on_the_contract():
+    """Counts are in Bangla digits, money in Latin ones in both languages (spec 20)."""
+    wage = calculator.compute(DocFacts(salary_amount=1200, salary_currency="RM", deductions=[Deduction(label="x", amount=650)]), MY_ROUTE)
+    view = drafter.citizen_view(MY_ROUTE, [], [], wage, L10n(bn="", en=""), [])
+    [pay] = [c for c in view.cards if c.kind == "pay"]
+    assert pay.big.bn == "RM 550 / মাস" and [x.bn for x in pay.lines][1] == "প্রতি মাসে কাটা হবে: RM 650 (৫৪%)"

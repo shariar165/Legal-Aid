@@ -6,6 +6,8 @@
 # of:        possessive form, for sentences like "below Malaysia's minimum wage"
 # aliases:   words that place the job in this country (matched on whole words, NFC-normalised)
 # currency:  the code facts use for this country's money; currency_aliases are how contracts write it
+# currency_signs: ways to write it that mean something else in another country's contract ("$", দিনার) or are no money at
+#            all in ordinary text ("SR"): read only when this is the destination, a capital sign only as written
 # pack:      the Jurisdiction Router pack with this country's law excerpts
 # min_wage / deduction_cap: null when our corpus has no official text for the figure
 # quote:     on every figure, the verbatim phrase of the cited section that states it (copied from the corpus, never
@@ -18,6 +20,7 @@
   aliases: [saudi arabia, saudi, ksa, kingdom of saudi arabia, riyadh, jeddah, jiddah, dammam, makkah, mecca, madinah, medina, সৌদি, রিয়াদ, জেদ্দা]
   currency: SAR
   currency_aliases: [sar, riyal, riyals, saudi riyal]
+  currency_signs: [SR, S.R., S.R, রিয়াল]
   pack: sa_labour
   label: Saudi Labor Law (as amended 2025)
   min_wage: null
@@ -53,6 +56,7 @@
   aliases: [united arab emirates, uae, u.a.e, dubai, abu dhabi, sharjah, ajman, ras al khaimah, fujairah, আমিরাত, দুবাই, আবুধাবি, শারজাহ]
   currency: AED
   currency_aliases: [aed, dirham, dirhams, dhs]
+  currency_signs: [DH, Dh, দিরহাম]
   pack: ae_labour
   label: UAE Labour Relations Decree-Law 33/2021
   min_wage: null
@@ -64,7 +68,7 @@
   of: {en: "Malaysia's", bn: মালয়েশিয়ার}
   aliases: [malaysia, kuala lumpur, selangor, johor, penang, pulau pinang, sabah, sarawak, negeri sembilan, মালয়েশিয়া, কুয়ালালামপুর]
   currency: RM
-  currency_aliases: [rm, myr, ringgit]
+  currency_aliases: [rm, myr, ringgit, রিঙ্গিত]
   pack: my_employment
   label: Malaysia Employment Act 1955 · Minimum Wages Order 2024
   min_wage: {amount: 1700, citation_id: MY-MWO-2024-p3, quote: "Minimum Wages Rate: Monthly: RM1,700"}
@@ -78,6 +82,7 @@
   aliases: [qatar, doha, কাতার, দোহা]
   currency: QAR
   currency_aliases: [qar, qr, qatari riyal]
+  currency_signs: [riyal, riyals, রিয়াল]
   pack: qa_labour
   label: Qatar Labour Law (Law 14/2004)
   min_wage: null  # Law 17/2020 sets one, but we have no official English text of it yet
@@ -90,6 +95,7 @@
   aliases: [oman, sultanate of oman, muscat, salalah, sohar, ওমান, মাস্কাট]
   currency: OMR
   currency_aliases: [omr, rial omani, omani rial, r.o]
+  currency_signs: [RO, rial, rials, riyal, riyals, রিয়াল]
   pack: om_labour
   label: Oman Labour Law (Royal Decree 53/2023)
   min_wage: null
@@ -102,6 +108,7 @@
   aliases: [kuwait, কুয়েত]
   currency: KWD
   currency_aliases: [kwd, kd, kuwaiti dinar]
+  currency_signs: [dinar, dinars, দিনার]
   pack: kw_labour
   label: Kuwait Private Sector Labour Law (Law 6/2010)
   min_wage: null
@@ -114,6 +121,7 @@
   aliases: [singapore, সিঙ্গাপুর]
   currency: SGD
   currency_aliases: [sgd, s$, singapore dollar]
+  currency_signs: [$, dollar, dollars, ডলার]
   pack: sg_labour
   label: Singapore Employment Act · Employment of Foreign Manpower Act
   min_wage: null
@@ -126,6 +134,7 @@
   aliases: [bahrain, kingdom of bahrain, manama, বাহরাইন, মানামা]
   currency: BHD
   currency_aliases: [bhd, bahraini dinar]
+  currency_signs: [BD, B.D., B.D, dinar, dinars, দিনার]
   pack: bh_labour
   label: Bahrain Labour Law (Law 36/2012) · Labour Market Law (Law 19/2006)
   min_wage: null
@@ -138,7 +147,7 @@
   # never a bare "male" ("Sex: Male") nor a bare মালে, which begins মালেক, a common name (tests/test_maldives.py)
   aliases: [maldives, maldivian, malé, "male'", male’, male city, hulhumalé, hulhumale, মালদ্বীপ, মালে শহর, হুলহুমালে]
   currency: MVR
-  currency_aliases: [mvr, rufiyaa, rf]
+  currency_aliases: [mvr, rufiyaa, rf, রুফিয়া]
   pack: mv_employment
   label: Maldives Employment Act (Law 2/2008)
   min_wage: null  # the Minimum Wage Order 2021 covers only "workers other than expatriate employees" (coverage_gaps.yaml)

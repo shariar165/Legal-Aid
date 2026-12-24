@@ -1,29 +1,33 @@
 """Ingestion agent: raw bytes -> text -> clauses -> deterministic facts.
 
-* Digital PDF  -> PyMuPDF text layer (pages without text fall back to OCR)
-* DOCX         -> python-docx paragraphs
+* Digital PDF  -> PyMuPDF text layer (scanned pages fall back to OCR)
+* DOCX         -> paragraphs, tables and Word's own numbers (agents/word.py)
 * Image / scan -> EasyOCR (Bangla + English) on CPU, cached by file hash in demo/ocr_cache/
 * Text         -> as is
 * Browser OCR  -> on a server without EasyOCR, the citizen app reads the photo on the device (tesseract.js) and sends
                   only its lines with their confidences (`parse_ocr_lines`); the photo itself is never uploaded
 
-OCR runs locally, so the photo itself never leaves the machine. Facts extracted here are
-regex-based (deterministic and testable); the Router agent refines them with an LLM
-after the PII Shield has redacted the text.
+OCR runs locally, so the photo itself never leaves the machine. A file that gives no readable text stops the run with
+an `Unreadable`: a page nobody could read must never come back as "no danger found". Facts extracted here are
+regex-based (deterministic and testable); the Router agent refines them with an LLM after the PII Shield has
+redacted the text.
 """
 
 from __future__ import annotations
 
+import codecs
 import hashlib
 import importlib.util
 import io
 import json
 import os
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
 from ain import config, countries
-from ain.models import Clause, Deduction, DocFacts, Document
+from ain.agents import pay, word
+from ain.models import Clause, DocFacts, Document
 
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".heic"}
 BN_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
@@ -53,8 +57,22 @@ class Extracted:
 # ------------------------------------------------------------------ text extraction
 
 
-class OcrUnavailable(RuntimeError):
+class Unreadable(RuntimeError):
+    """A file the person can do something about. The message is written for them; `code` picks the UI's text and its next
+    step (web/src/lib/errors.ts)."""
+
+    code = "unreadable"
+
+    def __init__(self, message: str, code: str | None = None) -> None:
+        super().__init__(message)
+        if code:
+            self.code = code
+
+
+class OcrUnavailable(Unreadable):
     """The lite deployment (requirements-lite.txt) ships without EasyOCR: only pre-cached photos can be read."""
+
+    code = "ocr_unavailable"
 
 
 def ocr_available() -> bool:
@@ -112,19 +130,30 @@ def _ocr_reader():
     return _reader
 
 
+def _open_photo(data: bytes):
+    """The photo in RGB and upright: a phone writes the turn into EXIF, not into the pixels."""
+    from PIL import Image, ImageOps
+
+    try:
+        img = Image.open(io.BytesIO(data), formats=("JPEG", "PNG", "WEBP", "BMP", "TIFF"))
+        return ImageOps.exif_transpose(img).convert("RGB")
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as e:  # not a photo, cut short, or absurdly large
+        raise Unreadable("The photo could not be opened. Use a JPG or PNG photo, or upload a PDF.", "ocr_unreadable") from e
+
+
 def ocr_image(data: bytes) -> list[OcrLine]:
     """OCR an image with EasyOCR; results are cached by content hash (CPU OCR is slow)."""
     digest = hashlib.sha256(data).hexdigest()[:24]
     cache = config.OCR_CACHE_DIR / f"{digest}.json"
     if cache.exists():
         return [OcrLine(**x) for x in json.loads(cache.read_text(encoding="utf-8"))]
+    reader = _ocr_reader()  # first: a server that cannot read the photo has no reason to decode a stranger's file
     import numpy as np
-    from PIL import Image
 
-    img = Image.open(io.BytesIO(data)).convert("RGB")
+    img = _open_photo(data)
     if max(img.size) > 2200:
         img.thumbnail((2200, 2200))
-    result = _ocr_reader().readtext(np.array(img), paragraph=False, detail=1)
+    result = reader.readtext(np.array(img), paragraph=False, detail=1)
     # group boxes into lines by vertical position
     boxes = sorted(((min(p[1] for p in b), min(p[0] for p in b), max(p[1] for p in b), t, c) for b, t, c in result))
     lines: list[list] = []
@@ -167,33 +196,104 @@ def strip_page_furniture(pages: list[str]) -> list[str]:
     return out
 
 
+def _garbled(text: str) -> bool:
+    """Letters with no Unicode behind them: a PDF font without a character map gives U+FFFD or private codes."""
+    chars = [ch for ch in text if not ch.isspace()]
+    return bool(chars) and sum(ch == "\ufffd" or unicodedata.category(ch) in ("Co", "Cn", "Cc") for ch in chars) > 0.2 * len(chars)
+
+
+OLD_FONT = "This file is typed in an old Bangla font (Bijoy, such as SutonnyMJ), so its letters can't be read. Take a photo of the contract instead, or save it in a Unicode font."
+
+
+def _pdf_page(page) -> tuple[str, str | None]:
+    """A page's text, and why it cannot be used if so: "scan" for a picture of the page or letters without Unicode,
+    "old_font" for Bijoy. A blank page, or a short one with only a stamp or a logo, is taken as it is."""
+    text = page.get_text().strip()
+    if _garbled(text):
+        return text, "scan"
+    if any(word.ANSI_BANGLA.search(f[3]) for f in page.get_fonts()):
+        spans = [s for b in page.get_text("dict")["blocks"] for ln in b.get("lines", []) for s in ln["spans"]]
+        old = sum(len(s["text"]) for s in spans if word.ANSI_BANGLA.search(s["font"]))
+        if old > OLD_FONT_SHARE * sum(len(s["text"]) for s in spans):
+            return text, "old_font"
+    if len(text) <= 40:
+        pictured = sum((page.rect & i["bbox"]).get_area() for i in page.get_image_info())
+        if pictured > 0.5 * page.rect.get_area() or (not text and len(page.get_drawings()) > 50):
+            return text, "scan"
+    return text, None
+
+
+def _read_pdf(data: bytes) -> Extracted:
+    import pymupdf
+
+    try:
+        doc = pymupdf.open(stream=data, filetype="pdf")
+    except RuntimeError as e:  # pymupdf's FileDataError and EmptyFileError are RuntimeErrors
+        raise Unreadable("This PDF could not be opened: the file is damaged or incomplete. Download or save it again, or take a photo of the contract.") from e
+    with doc:
+        if doc.needs_pass:
+            raise Unreadable("This PDF is locked with a password. Save a copy without the password, or take a photo of the contract.", "locked")
+        parts: list[str] = []
+        ocr_lines: list[OcrLine] = []
+        for page in doc:
+            text, problem = _pdf_page(page)
+            if problem:
+                try:
+                    lines = ocr_image(page.get_pixmap(dpi=200).tobytes("png"))
+                except OcrUnavailable:
+                    if problem == "old_font":
+                        raise Unreadable(OLD_FONT, "old_font") from None
+                    raise Unreadable(f"Page {page.number + 1} of this PDF is a picture of the page, with no text in it. Take a photo of the contract instead, or upload a PDF with text.", "scan") from None
+                ocr_lines += lines
+                text = "\n".join(line.text for line in lines)
+            parts.append(text)
+        return Extracted(text="\n\n".join(strip_page_furniture(parts)), kind="pdf", pages=doc.page_count, ocr_lines=ocr_lines)
+
+
+OLD_FONT_SHARE = 0.3  # of the text: a Bangla heading in Bijoy over an English contract is no reason to stop
+OLE = b"\xd0\xcf\x11\xe0"  # an old .doc, or a .docx encrypted with a password
+
+
+def _read_docx(data: bytes) -> Extracted:
+    if data.startswith(OLE):
+        if "EncryptedPackage".encode("utf-16-le") in data:
+            raise Unreadable("This Word file is locked with a password. Save a copy without the password, or take a photo of the contract.", "locked")
+        raise Unreadable("This is an old Word file (.doc). Open it in Word and save it as .docx or PDF, or take a photo of the contract.")
+    try:
+        text, old = word.read(data)
+    except Exception as e:  # noqa: BLE001 - python-docx raises zip, XML, key and value errors on a file that is no Word file
+        raise Unreadable("This Word file could not be opened: it is damaged or not a .docx file. Save it again as .docx or PDF, or take a photo of the contract.") from e
+    if old > OLD_FONT_SHARE:
+        raise Unreadable(OLD_FONT, "old_font")
+    return Extracted(text=text, kind="docx")
+
+
+def _decode(data: bytes) -> str:
+    """A text file in the encoding it was saved in: the byte-order mark says so, or the zero bytes of UTF-16 without one;
+    else UTF-8, else Windows' own (Notepad's "ANSI")."""
+    if data.startswith(codecs.BOM_UTF8):
+        return data.decode("utf-8-sig", errors="replace")
+    if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return data.decode("utf-16", errors="replace")
+    odd, even = data[1:2000:2].count(0), data[0:2000:2].count(0)
+    if max(odd, even) > 0.05 * len(data[:2000]) / 2 and min(odd, even) * 4 < max(odd, even):  # not one stray zero byte
+        return data.decode("utf-16-le" if odd > even else "utf-16-be", errors="replace")
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data.decode("cp1252", errors="replace")
+
+
 def extract(data: bytes, filename: str) -> Extracted:
     ext = ("." + filename.rsplit(".", 1)[-1].lower()) if "." in filename else ""
     if ext in IMAGE_EXT:
         lines = ocr_image(data)
         return Extracted(text="\n".join(line.text for line in lines), kind="image", ocr_lines=lines)
     if ext == ".pdf":
-        import pymupdf
-
-        parts: list[str] = []
-        ocr_lines: list[OcrLine] = []
-        with pymupdf.open(stream=data, filetype="pdf") as doc:
-            for page in doc:
-                t = page.get_text().strip()
-                if len(t) > 40:
-                    parts.append(t)
-                else:  # scanned page
-                    lines = ocr_image(page.get_pixmap(dpi=200).tobytes("png"))
-                    ocr_lines += lines
-                    parts.append("\n".join(line.text for line in lines))
-            pages = doc.page_count
-        return Extracted(text="\n\n".join(strip_page_furniture(parts)), kind="pdf", pages=pages, ocr_lines=ocr_lines)
+        return _read_pdf(data)
     if ext == ".docx":
-        import docx
-
-        d = docx.Document(io.BytesIO(data))
-        return Extracted(text="\n".join(p.text for p in d.paragraphs), kind="docx")
-    return Extracted(text=data.decode("utf-8", errors="replace"), kind="text")
+        return _read_docx(data)
+    return Extracted(text=_decode(data), kind="text")
 
 
 # ------------------------------------------------------------------ clauses
@@ -263,57 +363,6 @@ def segment(text: str) -> list[Clause]:
 
 # ------------------------------------------------------------------ facts
 
-# Destination countries and their currencies come from the registry (ain/countries.yaml).
-CURRENCY = {"bdt": "BDT", "tk": "BDT", "taka": "BDT", "টাকা": "BDT", "usd": "USD", "$": "USD", **countries.currency_codes()}
-_CUR = "|".join(re.escape(k) for k in sorted(CURRENCY, key=len, reverse=True))
-_AMOUNT = r"[\d,]+(?:\.\d+)?"
-# "RM 1,200" or "1,200 riyals"; the lookarounds keep "rm" in "form 3" or "kd" in "kd5" from counting
-MONEY = re.compile(rf"(?<![A-Za-z])({_CUR})\.?\s?({_AMOUNT})|({_AMOUNT})\s?({_CUR})(?![A-Za-z])", re.I)
-WORDNUM = re.compile(r"\((\d{1,3})\)")
-
-
-def _num(s: str) -> float:
-    return float(s.replace(",", ""))
-
-
-def _cur(s: str) -> str:
-    return CURRENCY.get(s.lower().rstrip("."), s.upper())
-
-
-def _money(m: re.Match[str]) -> tuple[float, str]:
-    """(amount, currency code) from a MONEY match, whichever order the contract wrote them in."""
-    return (_num(m.group(2)), _cur(m.group(1))) if m.group(1) else (_num(m.group(3)), _cur(m.group(4)))
-
-
-def _salary(clauses: list[Clause]) -> tuple[float | None, str | None, str | None, str | None]:
-    """The salary amount, currency and text, and the clause it was read from."""
-    for c in clauses:
-        low = c.text.lower()
-        if re.search(r"salary|wage|বেতন|মজুরি", low) and not re.search(r"deduct", low):
-            m = MONEY.search(c.text)
-            if m:
-                amount, cur = _money(m)
-                return amount, cur, m.group(0), c.id
-    return None, None, None, None
-
-
-def _deductions(clauses: list[Clause]) -> list[Deduction]:
-    out: list[Deduction] = []
-    for c in clauses:
-        if not re.search(r"deduct|কর্তন|কাটা", c.text, re.I):
-            continue
-        items = re.split(r"\n\s*\([a-z]\)\s*|;\s*\([a-z]\)\s*", c.text)
-        for item in items[1:] if len(items) > 1 else items:
-            per_month = re.search(rf"(?:{MONEY.pattern})\s*(?:per|a|each)\s*month", item, re.I)
-            if not per_month:
-                continue
-            months = re.search(r"for\s+(\d{1,3})\s+months", item, re.I)
-            item = item.strip()
-            label = re.sub(r"(?:\s+(?:of|at)|,)\s*$", "", item[: MONEY.search(item).start()].strip()).strip(" ;.,") or item
-            out.append(Deduction(label=label[:90], amount=_money(per_month)[0], per="month", months=int(months.group(1)) if months else None))
-    return out
-
-
 def _days_before(text: str, pattern: str) -> int | None:
     m = re.search(pattern, text, re.I)
     return int(m.group(1)) if m else None
@@ -360,18 +409,20 @@ def extract_facts(text: str, clauses: list[Clause]) -> DocFacts:
                 f.fact_clauses["domestic"] = hit
             break
 
-    wp = re.search(r"(?:factory|located|situated|at)\s+(?:in|at)?\s*([A-Z][\w ]+?,\s*[A-Z][\w ]+?)(?:,|\.| for)", text)
+    wp = re.search(r"(?:factory|located|situated|at)\s+(?:in|at)?\s*([A-Z][\w ]{1,60}?,\s*[A-Z][\w ]{1,60}?)(?:,|\.| for)", text)
     f.workplace = wp.group(1) if wp else None
     f.is_export_contract = bool(re.search(r"\bexport|bill of lading|shipment", low))
     f.mentions_eu_buyer = bool(re.search(r"gmbh|european union|\beu\b|csddd|due diligence directive|germany|netherlands", low))
     f.mentions_personal_data = bool(re.search(r"personal data|health records|ব্যক্তিগত তথ্য|ব্যক্তিগত উপাত্ত", low))
-    gl = re.search(r"governed by the laws? of ([A-Z][A-Za-z ]+?)(?:\s+and\b|[\.,;])", text)
+    gl = re.search(r"governed by the laws? of ([A-Z][A-Za-z ]{1,60}?)(?:\s+and\b|[\.,;])", text)
     f.governing_law = gl.group(1).strip() if gl else None
 
-    f.salary_amount, f.salary_currency, f.salary_text, salary_clause = _salary(clauses)
-    if salary_clause:  # the Case Desk's salary row opens the clause the figure was read from
-        f.fact_clauses["salary"] = salary_clause
-    f.deductions = _deductions(clauses)
+    if (paid := pay.salary(clauses, country)) and paid.period != "month":
+        f.pay_period = paid.period  # never compared with a monthly minimum
+    elif paid:
+        f.salary_amount, f.salary_currency, f.salary_text = paid.money.amount, paid.money.currency, paid.money.text
+        f.fact_clauses["salary"] = paid.clause_id  # the Case Desk's salary row opens the clause the figure was read from
+    f.deductions = pay.deductions(clauses, country, f.salary_currency)
 
     f.payment_terms_days = _days_before(text, r"\(?(\d{2,3})\)?\s*days?\s+(?:after|from|of)\s+(?:the\s+)?(?:date\s+of\s+)?(?:shipment|bill of lading|invoice)")
     f.notice_days = _days_before(text, r"\(?(\d{1,3})\)?\s*days['’]?\s*(?:prior\s+)?(?:written\s+)?notice")
@@ -487,6 +538,12 @@ FACT_FIELD = {"contract_months": "contract_months", "hours_per_day": "hours_per_
               "passport": "passport_held_by"}
 
 
+# a file's stray control characters and half characters go (nothing can save them later); a page or line break is a new line
+CONTROL = {**{i: None for i in (*range(32), *range(0xD800, 0xE000)) if chr(i) not in "\n\t"}, 11: "\n", 12: "\n"}
+MIN_LETTERS = 10  # fewer than this is an empty page, not a contract
+MAX_CHARS = 250_000  # about 100 pages: every 8,000 characters is one more model call for the Adversary alone
+
+
 def build_document(data: bytes, filename: str, source_kind: str | None = None,
                    ocr_lines: list[OcrLine] | None = None) -> tuple[Document, DocFacts, Extracted]:
     """`ocr_lines`: a photo already read on the device (browser OCR); `data` is then empty."""
@@ -494,7 +551,13 @@ def build_document(data: bytes, filename: str, source_kind: str | None = None,
         ex = Extracted(text="\n".join(line.text for line in ocr_lines), kind="image", ocr_lines=ocr_lines)
     else:
         ex = extract(data, filename)
-    text = ex.text.translate(str.maketrans({"\r": ""}))
+    text = ex.text.translate(CONTROL)
+    if sum(ch.isalpha() for ch in text) < MIN_LETTERS:
+        if ex.kind == "image":
+            raise Unreadable("No text could be read in the photo. Take it again in good light, straight on.", "ocr_empty")
+        raise Unreadable("There is no text in this file. Check that it is the right one, or take a photo of the contract.", "no_text")
+    if len(text) > MAX_CHARS:
+        raise Unreadable("This document is too long to check: about 100 pages is the most. Send the contract without its annexes.", "too_long")
     clauses = segment(text)
     facts = extract_facts(text, clauses)
     if ex.ocr_lines and facts.salary_text:

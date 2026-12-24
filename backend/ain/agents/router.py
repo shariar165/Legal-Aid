@@ -8,7 +8,10 @@ fill facts the regexes missed; it may add packs but can never re-enable an exclu
 from __future__ import annotations
 
 import logging
+import math
+
 from ain import countries, ratification
+from ain.agents import pay
 from ain.llm import LLM, MalformedAnswer
 from ain.models import DocFacts, L10n, PackDecision, RouteDecision
 
@@ -144,10 +147,16 @@ async def refine_facts(llm: LLM, facts: DocFacts, redacted_text: str) -> DocFact
     country = countries.by_name(merged.destination_country)  # "KSA", "Dubai" -> the registry's name
     if country:
         merged.destination_country = country.name["en"]
+    if merged.salary_currency:  # "MYR", "Taka" -> the code the legal figures are kept under
+        merged.salary_currency = pay.currency(merged.salary_currency, country)
     for key in ("salary_amount", "payment_terms_days", "notice_days", "maternity_days"):
         val = data.get(key)
-        if getattr(merged, key) is None and isinstance(val, (int, float)) and val > 0:
+        if getattr(merged, key) is None and isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(val) and val > 0:
             setattr(merged, key, float(val) if key == "salary_amount" else int(val))
+    if facts.salary_amount is None and merged.salary_amount is not None:  # the model gives a number, not what it is paid for
+        period = merged.pay_period or pay.period_of(redacted_text, merged.salary_amount, country)
+        if period != "month":
+            merged.salary_amount, merged.pay_period = None, period
     for key in ("is_export_contract", "mentions_eu_buyer", "mentions_personal_data"):
         if data.get(key) is True:
             setattr(merged, key, True)
