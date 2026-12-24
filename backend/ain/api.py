@@ -616,7 +616,7 @@ def _result_or_409(job_id: str) -> AnalysisResult:
 
 @app.get("/api/jobs/{job_id}/result", response_model=AnalysisResult, dependencies=[Depends(owned_job)])
 def result(job_id: str) -> AnalysisResult:
-    return _result_or_409(job_id)
+    return naming.for_reading(_result_or_409(job_id))
 
 
 @app.post("/api/jobs/{job_id}/promises", response_model=FourLedgers, dependencies=[Depends(owned_job)])
@@ -669,7 +669,7 @@ async def reverify_job(job_id: str, p: Principal = Depends(owned_job)) -> Analys
         raise HTTPException(409, "No changed law can be re-checked yet.")
     auth.spend_guest_call(p, "reverify")
     try:
-        return await reverify(r, LLM(mode=config.allowed_mode(r.llm_mode)))
+        return naming.for_reading(await reverify(r, LLM(mode=config.allowed_mode(r.llm_mode))))
     except PIILeakError:
         raise HTTPException(422, PII_MESSAGE) from None
     except LLMError as e:

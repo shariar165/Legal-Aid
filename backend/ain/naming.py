@@ -1,10 +1,11 @@
-"""Human-readable, bilingual citation labels built from corpus records (never typed by hand)."""
+"""Human-readable names: bilingual citation labels built from corpus records (never typed by hand), and the contract's own
+clause numbers in place of our internal ids."""
 
 from __future__ import annotations
 
 import re
 
-from ain.models import L10n, Section
+from ain.models import AnalysisResult, Clause, L10n, Section
 
 EN_TO_BN_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
 
@@ -218,3 +219,112 @@ def id_label(citation_id: str) -> L10n | None:
     kind = "standard" if act.startswith("STD-") else "supervisory" if act.startswith("ILO-CEACR") else "law"
     sec = Section.model_construct(act_key=act, kind=kind, section=m.group(1), jurisdiction="", act_en="", lang="en")
     return short_label(sec)
+
+
+# ------------------------------------------------------------------ the contract's own clause numbers
+
+# Our ids (C1, C2…) count every piece of the document, the title included, so the clause a contract numbers "4." is C5.
+# People see the contract's own number only. Same rules as web/src/lib/labels.ts, which names the clause chips; this names
+# the ids inside sentences, once they are served. What is stored, and what goes into a prompt, keeps the ids.
+_OWN_NO = re.compile(r"^\s*(?:(?:clause|article)\s+([0-9]{1,3})\b|([0-9]{1,3}(?:\.[0-9]{1,2}){1,2})\s+\S|([0-9]{1,3})\s*[.)]|([০-৯]{1,3})\s*[.।)])", re.I)
+_DIVISION = re.compile(r"^\s*(part|schedule|annex(?:ure)?|appendix)\s+([A-Z0-9]{1,3})\b", re.I)
+_BN_TO_EN_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+_DIVISION_BN = {"Part": "অংশ", "Schedule": "তফসিল", "Annex": "সংযুক্তি", "Annexure": "সংযুক্তি", "Appendix": "পরিশিষ্ট"}
+
+ClauseNo = tuple[str | None, tuple[str, str] | None]  # ("4", None), ("1", ("Part", "B")), (None, ("Schedule", "4")), (None, None)
+
+
+def clause_numbers(clauses: list[Clause]) -> dict[str, ClauseNo]:
+    """What the contract calls each clause, by our id: its number, and its part or schedule where that number is used
+    twice. (None, None) is the title and the parties, before the first clause."""
+    refs: list[ClauseNo] = []
+    seen: dict[str, int] = {}
+    division, last = None, None
+    for c in clauses:
+        if head := _DIVISION.match(c.text):
+            division = (head.group(1).capitalize(), head.group(2).upper())
+            last = (None, division)
+        elif m := _OWN_NO.match(c.text):
+            no = next(g for g in m.groups() if g).translate(_BN_TO_EN_DIGITS)
+            seen[no] = seen.get(no, 0) + 1
+            last = (no, division)
+        refs.append(last or (None, None))  # no number of its own: the rest of a long clause that was cut
+    out = {}
+    for c, (no, div) in zip(clauses, refs):
+        if no is None:
+            out[c.id] = (str(c.index + 1), None) if not seen and div is None else (None, div)
+        else:
+            out[c.id] = (no, div if seen[no] > 1 else None)
+    return out
+
+
+# ILO conventions are "C29" and "C181" in the same sentences: one of these numbers is a clause only after the word "clause"
+_CONVENTIONS = {"29", "87", "95", "97", "98", "100", "105", "111", "138", "143", "155", "181", "182", "187", "188", "189", "190"}
+_ID = r"(?<![\w-])C([0-9]{1,3})(?![\w-])"
+_CLAUSE_IDS = re.compile(rf"(?P<word>\b[Cc]lauses?\s+|ধারা\s+)?{_ID}(?:(?:\s*,\s*(?:and\s+|or\s+)?|\s+(?:and|or|to|ও|এবং)\s+|\s*[&–/]\s*){_ID})*(?P<bn>\s+(?=ধারা))?")
+
+
+def with_clause_numbers(text: str, numbers: dict[str, ClauseNo]) -> str:
+    """"Clause C5 and C9" -> "Clause 4 and 8", "(C5)" -> "(clause 4)"; the title and parties are "the opening part". An id
+    the document does not have, and an ILO convention, stay as they are."""
+
+    def name(no: ClauseNo, bn: bool) -> str:
+        number, division = no
+        kind = (_DIVISION_BN[division[0]] if bn else division[0]) if division else ""
+        if number is None:
+            return f"{kind} {division[1]}" if division else "শুরুর অংশ" if bn else "the opening part"
+        number = number.translate(EN_TO_BN_DIGITS) if bn else number
+        return f"{number} ({kind} {division[1]})" if division else number
+
+    def replace(m: re.Match[str]) -> str:
+        whole, word = m.group(0), m.group("word") or ""
+        ids = re.findall(_ID, whole)
+        if any(f"C{i}" not in numbers or (i in _CONVENTIONS and not word) for i in ids):
+            return whole
+        bn = word.startswith("ধারা") or bool(re.search(r"[\u0980-\u09ff]", text[max(0, m.start() - 12) : m.end() + 12]))
+        numbered = [numbers[f"C{i}"][0] is not None for i in ids]
+        each = "" if all(numbered) else "ধারা " if bn else "clause "  # "the opening part and clause 4"
+        body = re.sub(_ID, lambda x: (each if numbers[f"C{x.group(1)}"][0] else "") + name(numbers[f"C{x.group(1)}"], bn), whole[len(word) :])
+        if m.group("bn"):  # "C5 ধারায়"
+            return f"{body.rstrip()} নম্বর " if numbered[-1] else f"{body.rstrip()} "
+        if each:
+            return body[:1].upper() + body[1:] if word[:1] == "C" else body
+        return (word or ("ধারা " if bn else "clauses " if len(ids) > 1 else "clause ")) + body
+
+    return _CLAUSE_IDS.sub(replace, text)
+
+
+def for_reading(result: AnalysisResult) -> AnalysisResult:
+    """A copy of the result as people read it: every sentence our agents wrote names clauses by the contract's own numbers.
+    Law, quotes, the document itself and the id fields are left alone."""
+    numbers = clause_numbers(result.document.clauses)
+    out = result.model_copy(deep=True)
+
+    def fix(obj, *names: str) -> None:
+        for n in names:
+            v = getattr(obj, n)
+            if isinstance(v, str):
+                setattr(obj, n, with_clause_numbers(v, numbers))
+            elif isinstance(v, L10n):
+                setattr(obj, n, L10n(en=with_clause_numbers(v.en, numbers), bn=with_clause_numbers(v.bn, numbers)))
+
+    def fix_bench(b) -> None:
+        if b is not None:
+            fix(b, "question", "majority_opinion", "dissent", "review_reason")
+            for o in b.opinions:
+                fix(o, "reasoning")
+
+    for r in out.risks:
+        fix(r, "title", "finding", "why_non_obvious", "citizen_line", "action", "mitigation_clause")
+        fix_bench(r.bench)
+    for v in out.ledger:
+        fix(v.claim, "proposition")
+        fix(v, "note")
+        fix_bench(v.bench)
+    fix(out.memo, "executive_summary", "summary_bn")
+    for i in out.memo.issues:
+        fix(i, "heading", "issue", "rule", "application", "conclusion", "mitigation_clause")
+    for card in out.citizen.cards:
+        card.lines = [L10n(en=with_clause_numbers(x.en, numbers), bn=with_clause_numbers(x.bn, numbers)) for x in card.lines]
+    fix(out.citizen, "letter")
+    return out

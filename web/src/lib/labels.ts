@@ -104,6 +104,33 @@ export function clauseName(ref: ClauseRef | undefined, lang: Lang = "en"): strin
   return ref.division ? `${name} · ${DIVISION_NAME[ref.division.kind][lang]} ${ref.division.id}` : name;
 }
 
+/* An ILO convention is written "C29" too: one of these numbers is a clause only after the word "clause". */
+const CONVENTIONS = new Set("29 87 95 97 98 100 105 111 138 143 155 181 182 187 188 189 190".split(" "));
+const CLAUSE_IDS =
+  /(^|[^\w-])([Cc]lauses?\s+|ধারা\s+)?(C[0-9]{1,3}(?:(?:\s*,\s*(?:and\s+|or\s+)?|\s+(?:and|or|to|ও|এবং)\s+|\s*[&–/]\s*)C[0-9]{1,3})*)(?![\w-])(\s+(?=ধারা))?/g;
+
+/** "Clause C5 and C9" → "Clause 4 and 8", "(C5)" → "(clause 4)": our ids inside a sentence a council member wrote. The
+ *  result's own sentences come from the server this way already (naming.py, the same rules); an id the document does not
+ *  have, and an ILO convention, stay as they are. */
+export function withClauseNumbers(text: string, refs: Map<string, ClauseRef>): string {
+  return text.replace(CLAUSE_IDS, (whole: string, before: string, word: string | undefined, list: string, bnAfter: string | undefined, at: number) => {
+    const ids = list.match(/C[0-9]{1,3}/g) ?? [];
+    if (ids.some((id) => !refs.has(id) || (CONVENTIONS.has(id.slice(1)) && !word))) return whole;
+    const lang: Lang = word?.startsWith("ধারা") || /[\u0980-\u09ff]/.test(text.slice(Math.max(0, at - 12), at + whole.length + 12)) ? "bn" : "en";
+    const numbered = ids.map((id) => refs.get(id)!.no !== null);
+    const each = numbered.every(Boolean) ? "" : lang === "bn" ? "ধারা " : "clause "; // "the opening part and clause 4"
+    const body = list.replace(/C[0-9]{1,3}/g, (id) => {
+      const ref = refs.get(id)!;
+      const division = ref.division ? `${DIVISION_NAME[ref.division.kind][lang]} ${ref.division.id}` : null;
+      if (ref.no === null) return division ?? (lang === "bn" ? "শুরুর অংশ" : "the opening part");
+      return each + digits(ref.no, lang) + (division ? ` (${division})` : "");
+    });
+    if (bnAfter) return `${before}${body}${numbered[numbered.length - 1] ? " নম্বর" : ""} `; // "C5 ধারায়" → "৪ নম্বর ধারায়"
+    if (each) return before + (word?.startsWith("C") ? body[0].toUpperCase() + body.slice(1) : body);
+    return before + (word ?? (lang === "bn" ? "ধারা " : ids.length > 1 ? "clauses " : "clause ")) + body;
+  });
+}
+
 /* ------------------------------------------------------------------ bench */
 
 /** the tally in words: "Supports 3–0", "৩–০ ভোটে সমর্থিত" */

@@ -14,7 +14,7 @@ from docx.oxml.ns import qn
 from docx.shared import Pt, RGBColor
 
 from ain.models import AnalysisResult
-from ain.naming import label
+from ain.naming import for_reading, label
 
 MARK = {"verified": "✔ verified", "partial": "⚠ partial", "dropped": "✘ dropped"}
 SEV_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3}
@@ -87,7 +87,7 @@ def _printable(value):
 
 
 def memo_docx(r: AnalysisResult) -> bytes:
-    r = AnalysisResult.model_validate(_printable(r.model_dump()))
+    r = for_reading(AnalysisResult.model_validate(_printable(r.model_dump())))
     d = Docx()
     style = d.styles["Normal"]
     style.font.name = "Calibri"
