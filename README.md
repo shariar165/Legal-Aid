@@ -8,13 +8,13 @@
 ### For judges
 
 **Fastest path: [`/counsel?tour=1`](https://jukti-bd.vercel.app/counsel?tour=1).** It runs the Malaysia sample, no
-sign-in needed, and walks through four stops: told · paper · law, a dropped citation, the council's dissent, and the
+sign-in needed, and walks through four stops: told · paper · law, a dropped citation, how the council voted, and the
 plain-chatbot comparison.
 
 | The brief asks for | Where to see it | Click |
 |---|---|---|
 | A raw legal document in, including messy input | Citizen `/`: the **phone photo** sample (a Bangla/English contract photographed, read with OCR) | `/` → *Phone photo* sample, or upload your own PDF / DOCX / photo |
-| At least 3 **non-obvious** compliance risks | Counsel › **Memo**: the "Risks at a glance" table, "N risks · M non-obvious", the ✓ column and each card's "Why it is easy to miss" | `/counsel` → any sample → *Memo* → *Non-obvious only* |
+| At least 3 **non-obvious** compliance risks | Counsel › **Memo**: the "Risks at a glance" table, "N risks · M non-obvious", the ✓ "Non-obvious" tag and each card's "Why it is easy to miss" | `/counsel` → any sample → *Memo* → *Non-obvious only* |
 | A **verified memo** that cites real statutes | Counsel › **Memo** (each citation links to the official text, with who ratified an international instrument) and the **DOCX** | *Memo* → *Download memo* |
 | *How* each citation was verified | Counsel › **Checks**: every claim through 4 gates (exists & applies, quote fidelity, entailment by a bench of 3 model families, still in force), with dropped claims kept and shown | *Checks* → a group marked "dropped" |
 | Genuinely **multi-agent**, with a visible trace | Counsel while a run is live: one lane per agent, risk cards that flip to verified or dropped; afterwards *Checks* › *Agent activity* | Start any sample in `/counsel` and watch |
@@ -31,16 +31,16 @@ plain-chatbot comparison.
 - **Citizen mode** (`/`) is for a migrant worker on a phone. It works in Bangla and can read every answer aloud.
   - **While it works:** a Bangla ticker says which agent is working. The real take-home pay appears as soon as it is
     computed, before the law checks end. A blurry salary figure in a photo is confirmed by the worker.
-  - **The result opens by itself, summary first:** the money, the three things to do now, and a button to the letter for
-    the recruiting agency. Then every danger (4 shown, the rest one tap away), the labour law of the country of work, where
+  - **The result opens by itself, summary first:** the money, the things to do now (four at most), and a button to the
+    letter for the recruiting agency. Then every danger (4 shown, the rest one tap away), the labour law of the country of work, where
     to get help there, and a line saying how many legal claims were checked and how many were left out.
 - **Counsel mode** (`/counsel`) is for a lawyer, NGO caseworker or factory compliance team. No sign-in is needed.
   - **While it works:** one lane per agent lights up, and each risk appears as a card marked "Checking the law…". The card
     then turns ✓, or ✕ in red with the gate that dropped the citation.
   - **Case Desk:** each term (salary, deductions, recruitment cost, passport, hours…) sets what the worker was told
     against the paper and the law, with an evidence file per row.
-  - **Memo:** a table of every risk (severity, clause, law with who ratified it, fix, non-obvious ✓), filters, then the
-    IRAC cards. Download it as a DOCX laid out like a lawyer's memo.
+  - **Memo:** a table of every risk (severity, the clause number printed on the contract, law with who ratified it, fix,
+    a "Non-obvious" tag), filters, then the IRAC cards. Download it as a DOCX laid out like a lawyer's memo.
   - **Council:** where the three judges disagree comes first. Question them in English or Bangla, let them deliberate,
     and read the Chief Justice's ruling.
   - **Checks:** every legal claim through the 4 gates, grouped by risk, with dropped claims kept. It also has the live
@@ -384,7 +384,7 @@ The tests cover:
 1. **Citizen, 60 s.** On a phone, tap the sample under "নমুনা দিয়ে দেখুন": *মালয়েশিয়া · মেশিন অপারেটর*, the contract photo.
    - The Bangla ticker names each agent as it works, and the take-home pay appears before the law checks end. The
      salary card says the photo is blurry (OCR confidence 77%): confirm RM 1,200.
-   - The result opens by itself: RM 550 a month against the RM 1,700 minimum, the three things to do now, and "চিঠি
+   - The result opens by itself: RM 550 a month against the RM 1,700 minimum, the things to do now, and "চিঠি দেখুন ও
      পাঠান" for the letter to the agency. "আরও ৫টি দেখুন" opens the rest of the dangers. It can be read aloud in Bangla
      where the phone has a Bangla voice (otherwise it says so).
    - The trust line under the money ("২৮টি আইনি দাবি যাচাই করা · ১টি বাদ") opens Counsel's Checks with the same numbers.

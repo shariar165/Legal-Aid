@@ -40,3 +40,4 @@ the current state.
 | 33 | 2026-12-01 | [Quantity round: more countries, more workers, more documents (work order)](2026-12-01-33-quantity-round.md) |
 | 34 | 2026-12-07 | [Live run: Case Room, speed, risk card, vote table (work order)](2026-12-07-34-live-run.md) |
 | 35 | 2026-12-12 | [Case Room: the running screen (spec 34 step 34.7)](2026-12-12-35-case-room.md) |
+| 36 | 2026-12-24 | [Frontend audit, and everything it found](2026-12-24-36-frontend-audit-fixes.md) |

@@ -54,7 +54,7 @@ python -m eval.timing_sim perf migrant_text   # quota-free timing harness: real 
 AIN_LLM_MODE=replay AIN_LEDGER=1 AIN_DENSE=0 python -m scripts.replay_check   # what a visitor to Railway would cost: misses, fallbacks, search hashes (rule 9)
 python -m scripts.run_timing <result.json>     # where a run's time went: per Groq/OpenRouter bucket and per stage
 AIN_LLM_MODE=live python -m scripts.live_perf --live             # ONE live run of the perf document (night, quota): live vs harness, own cache
-cd web && npm run lint && npm run build && npm test   # npm test: the Case Room's pure functions (node:test)
+cd web && npm run lint && npm run build && npm test   # npm test: the pure functions behind the Case Room and the labels (node:test)
 python scripts/check/contrast.py           # WCAG contrast of the globals.css tokens, light + dark
 python scripts/check/shot.py snap / 390 out.png --full   # headless-Chrome screenshot / JS check (Gate 3); see citizen_js.py
 python scripts/check/shot.py audit-all --against baseline # Gate 3 audit: axe, targets, text sizes, bytes -> docs/design/audit/<branch>.md
