@@ -1,8 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment } from "react";
 import { api, type Health, type Metrics, type SeatHealth } from "@/lib/api";
+import { useLoad } from "@/lib/useLoad";
+import { ServerNotice } from "./ServerNotice";
 import s from "./docs.module.css";
 
 // Recharts measures the DOM, so the charts render on the client only
@@ -25,32 +27,12 @@ const SEAT_STATUS: Record<NonNullable<SeatHealth["status"]>, string> = {
 
 const pct = (x: number | null) => (x === null ? "–" : `${Math.round(x * 100)}%`);
 
-function useLive() {
-  const [state, setState] = useState<{ health?: Health; metrics?: Metrics; error?: string; at?: Date }>({});
-  useEffect(() => {
-    let alive = true;
-    Promise.all([api.health(), api.metrics()])
-      .then(([health, metrics]) => alive && setState({ health, metrics, at: new Date() }))
-      .catch((e: unknown) => alive && setState({ error: e instanceof Error ? e.message : String(e) }));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return state;
-}
+const loadLive = () => Promise.all([api.health(), api.metrics()]).then(([health, metrics]) => ({ health, metrics, at: new Date() }));
 
 export function LiveStatus() {
-  const { health, metrics, error, at } = useLive();
-  if (error) {
-    return <p className={s.notice}>The backend did not answer ({error}). Start it with <code>python -m uvicorn ain.api:app --port 8000</code> from <code>backend/</code>; the rest of this page doesn&apos;t need it.</p>;
-  }
-  if (!health || !metrics) {
-    return (
-      <div className={s.liveHead} aria-live="polite">
-        <i className={`${s.dot} ${s.dotOff}`} aria-hidden /> Connecting to the backend…
-      </div>
-    );
-  }
+  const { data, state, retry } = useLoad(loadLive);
+  if (!data) return <ServerNotice state={state} onRetry={retry} loading="Connecting to the server…" />;
+  const { health, metrics, at } = data;
   const keys = Object.entries(health.providers);
   const seats = health.seats ?? [];
   // a key can be set and still refused: the seat check is the only call that finds out without a job
@@ -59,7 +41,7 @@ export function LiveStatus() {
   return (
     <>
       <div className={s.liveHead} aria-live="polite">
-        <i className={s.dot} aria-hidden /> Live from <code>/api/health</code> and <code>/api/metrics</code>, read at {at?.toLocaleTimeString()}
+        <i className={s.dot} aria-hidden /> Live from <code>/api/health</code> and <code>/api/metrics</code>, read at {at.toLocaleTimeString()}
       </div>
       <div className={s.tiles}>
         <Tile label="Model mode" value={MODE_LABEL[health.llm_mode]} note={keys.map(([p, ok]) => keyNote(p, ok)).join(" · ")} />
@@ -69,7 +51,7 @@ export function LiveStatus() {
         <Tile label="LLM answers cached" value={metrics.llm.cache_entries === null ? "–" : metrics.llm.cache_entries.toLocaleString()} note="replayed at 0 tokens" />
         <Tile label="MCP tools" value={String(metrics.mcp.tools.length)} note={metrics.mcp.http_enabled ? "stdio + HTTP (/api/mcp) on" : "stdio on · HTTP off here"} />
         <Tile label="Binding-law sections" value={(metrics.corpus.by_kind.law ?? 0).toLocaleString()} note={`${metrics.corpus.by_kind.standard ?? 0} standards · ${metrics.corpus.by_kind.company_policy ?? 0} company policy · ${metrics.corpus.by_kind.supervisory ?? 0} ILO comments`} />
-        <Tile label="Model roles" value={String(metrics.llm.roles.length)} note="each with a cross-provider backup" />
+        <Tile label="Model roles" value={String(metrics.llm.roles.length)} note={`${metrics.llm.roles.filter((r) => r.backup && r.backup.provider !== r.provider).length} with a backup on the other provider`} />
       </div>
 
       {seats.length > 0 && <SeatTable seats={seats} />}

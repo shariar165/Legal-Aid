@@ -3,8 +3,9 @@
 /* /docs "Coverage" (spec 33 step 3.5): the countries × rules matrix, sections per country and the samples and gold
    documents behind each, read live from GET /api/coverage. Nothing here is typed by hand. */
 
-import { useEffect, useState } from "react";
-import { api, type Coverage as CoverageData, type CoverageCell } from "@/lib/api";
+import { api, type CoverageCell } from "@/lib/api";
+import { useLoad } from "@/lib/useLoad";
+import { ServerNotice } from "./ServerNotice";
 import s from "./docs.module.css";
 
 const RULE_NAME: Record<string, string> = {
@@ -14,6 +15,7 @@ const RULE_NAME: Record<string, string> = {
   "PB-DEDUCTION-CAP": "Deduction cap",
   "PB-HOURS": "Working hours",
   "PB-RETURN-TICKET": "Ticket home",
+  "PB-NO-FORUM": "Where to complain",
   "PB-END-OF-SERVICE": "End of service",
 };
 
@@ -48,21 +50,8 @@ function Cell({ cell, rule, country }: { cell: CoverageCell | undefined; rule: s
 }
 
 export function Coverage() {
-  const [data, setData] = useState<CoverageData | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    let alive = true;
-    api.coverage().then(
-      (d) => alive && setData(d),
-      (e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)),
-    );
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  if (error) return <p className={s.notice}>The backend did not answer ({error}).</p>;
-  if (!data) return <p className={s.notice}>Loading coverage…</p>;
+  const { data, state, retry } = useLoad(api.coverage);
+  if (!data) return <ServerNotice state={state} onRetry={retry} loading="Loading coverage…" />;
   const t = data.totals;
   return (
     <>
