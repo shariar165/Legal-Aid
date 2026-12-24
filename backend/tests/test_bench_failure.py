@@ -1,6 +1,6 @@
 """Graceful failure and the severity rubric. A judge whose call fails on every route gives no opinion and the claim is
 flagged for human review; with two or more seats missing the single-judge check decides. The analysis never fails
-because a judge could not be reached. Offline, fake LLM."""
+because a judge could not be reached; when none can be, see tests/test_outage.py. Offline, fake LLM."""
 
 from ain.agents import bench
 from ain.agents.verifier import _bench_detail, verify_claim
@@ -31,6 +31,7 @@ async def test_one_judge_failing_gives_no_opinion_and_flags_human_review(corpus)
     assert [o.persona for o in r.opinions] == ["happy", "gloomy"]  # the failed seat does not vote
     assert r.majority_verdict == "supports" and r.vote == "2–0 (1 no opinion)"
     assert r.human_review and "Text (Regal, Justice B) gave no opinion" in r.review_reason
+    assert "differ" not in r.review_reason  # the two who answered agree
     assert "no opinion" in _bench_detail(r)
 
 

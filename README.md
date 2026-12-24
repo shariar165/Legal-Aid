@@ -74,7 +74,7 @@ A general commercial document (NDA, MSA, lease) still runs, but only the general
 | **ILO supervisory comments** | Besides statutes and standards, the corpus holds verbatim **ILO Committee of Experts (CEACR) observations on Bangladesh**: C87 and C98 (2023, freedom of association and anti-union discrimination in EPZs) and C29 (2021, forced labour). They are cut from the ILO's own compilation. They pass the same 4 gates and are always labelled *ILO supervisory, interpretive, not binding*. |
 | **Wage Truth Calculator** | Uses arithmetic only, no LLM. Example: RM 1,200 − RM 650 in deductions = **RM 550 take-home**, against the RM 1,700 legal minimum and the 50% deduction cap. |
 | **Four Ledgers (চার খাতা)** *(behind `ledger.enabled`, off by default; `AIN_LEDGER=1` or `0` overrides it per deployment)* | For each term (salary, deductions, recruitment cost, hours, ticket, passport, contract length) it sets what the worker was **told** next to what the **paper** says and what the **law** says, and types each mismatch (`said_vs_paper`, `paper_vs_law`). What the worker was told comes in as structured fields on `POST /api/analyze` or `POST /api/jobs/{id}/promises`, which recomputes from the saved result with no model call. Law cells come only from claims that passed the 4 gates. A gap on pay or benefits becomes playbook risk `PB-PROMISE-GAP` (OEMA 2013 s.31(ঘ)), verified like any other risk. Added later through `/promises`, the risk is held back as *not verified yet* until `POST /api/jobs/{id}/promises/verify` runs the gates on it. A **projection** adds only lines with a verified citation (Malaysia sample: RM 500 × 36 months + RM 3,000 = RM 21,000 projected). Each line's basis is `projected` (contract term, rate on paper); `accrued`, for months actually worked, waits for payslips. It is labelled as not money owed and not a prediction of any award. The promise gap is shown separately. Break-even is counted month by month (RM 550 a month while the 12-month recruitment deduction runs, RM 800 after: at least 24.2 months) and is labelled a minimum, since it assumes all take-home pay is sent home. Amounts in two currencies are compared only through an exchange rate the user types. Spec: `docs/specs/2026-11-14-19-four-ledgers.md`. |
-| **Privacy** | OCR runs locally (EasyOCR on CPU), so the photo never leaves the machine. A PII Shield redacts names, passport, NID, phone, address and DOB before any model call. A guard in the LLM layer blocks any payload that still contains an identifier, including council chat messages (rejected with HTTP 422). OpenRouter calls request `data_collection: deny`. |
+| **Privacy** | OCR runs locally (EasyOCR on CPU), so the photo never leaves the machine. A PII Shield redacts names, passport, NID and residence numbers, phones, bank accounts, addresses and dates of birth before any model call. A name found once, beside its label, a title or "son of", is hidden in every clause. A guard in the LLM layer blocks any payload that still contains an identifier, including council chat messages (rejected with HTTP 422). OpenRouter calls request `data_collection: deny`. |
 
 ## Architecture
 
@@ -182,7 +182,7 @@ Add an entry to `backend/corpus/companies.yaml` and run `curate_companies` and `
 ```
 backend/
   ain/            FastAPI app (api.py), MCP server (mcp_server.py), orchestrator, LLM layer, models, DOCX export
-    agents/       ingestion · pii · router · risk_analyst · adversary · calculator · policy_check
+    agents/       ingestion (word · pay) · pii · router · risk_analyst · adversary · calculator · policy_check
                   verifier · bench · council · critic · drafter · ablation
     countries.yaml  destination countries (aliases, currency, wage figures, help contacts)
     playbook/     rules.yaml (the risk playbook)
@@ -346,7 +346,7 @@ Two self-hosted n8n workflows, both off until configured (see `automation/n8n/RE
 
 ```bash
 cd backend                       # venv active
-python -m pytest -q              # 636 offline tests
+python -m pytest -q              # 861 offline tests
 python -m eval.run_eval          # recall / precision / off-playbook count / citation validity / drop rate / ablation
 python -m eval.bench_quality     # bench trap set: do the quota savers change any answer? Also the council pressure trap (eval/pressure_trap.json)
 python -m scripts.smoke_live     # live keys: model check + hero docs + cache warm-up
@@ -356,7 +356,11 @@ cd ../web && npm run lint && npm run build
 The tests cover:
 - corpus integrity: every anchor exists and every quote is verbatim;
 - bilingual retrieval;
-- PII redaction, plus a check that **no outbound payload contains PII**;
+- PII redaction on the forms people really fill in, plus a check that **no outbound payload contains PII**, a name that has a label only under the signature included;
+- reading files: Word's automatic numbers, tables, form fields and tracked changes, blank and scanned PDF pages, locked, broken and empty files, old Bangla fonts, UTF-16 and Windows text files. A file nobody could read stops with a reason, never with "no danger found";
+- pay: the salary told apart from an overtime rate, a penalty or a deduction in the same clause, currency signs by country of work, and pay by the hour, day, week or year kept away from a monthly minimum;
+- outages: with no judge to be reached the run stops as busy instead of finding nothing, a part that could not run is said above the result, and a re-check without a judge changes nothing;
+- runs: a failed run stays failed, a deleted analysis is never written back, two answers on one analysis do not overwrite each other, and a full server says so;
 - the router, including that **EPZ documents never rely on the Labour Act**;
 - countries of work: detection in English and Bangla, one pack per country, each wage figure is stated in its cited section, and every country has its own law in the playbook;
 - the employer's own policy: contradictions are verified against the policy text, an invented promise fails the fidelity gate, the policy is redacted with the same placeholders as the contract, and a named company's published policy is used automatically;
@@ -444,7 +448,7 @@ The tests cover:
   until one exists. A sample run shows its own comparison.
 - **No case law yet.** The corpus has statutes, regulations, voluntary standards and three ILO supervisory (CEACR) observations. It has no court judgments: no Bangladesh High Court or Appellate Division rulings, and no CourtListener or Caselaw Access Project data. Adding judgments needs verbatim official text and a citation format, and is the next corpus step.
 - **Long documents on the free tier are slow, not broken.** The ~25-page sample needs about 10 Adversary part calls plus a reduce step, and Groq's free tier allows ~8,000 tokens a minute per model. The run therefore queues for several minutes; it does not fail. The sample contract is fictional and generated by `scripts/make_long_sample.py`.
-- **No per-user rate limit yet.** The demo backend runs live (cache first), so each new upload and each council question spends free quota. A client cannot force live mode on a replay server, but nothing yet caps how often one user can upload.
+- **No per-user rate limit yet.** The demo backend runs live (cache first), so each new upload and each council question spends free quota. A client cannot force live mode on a replay server, but nothing yet caps how often one user can upload. The server works on at most 10 analyses at once and answers "busy" to the next one.
 - The 2026 Labour Act amendments are read from bdlaws' consolidated text. The Bangla text is authoritative, and English propositions are checked against it by the judge models.
 - Cross-lingual dense retrieval is weak on CPU-sized models, so the system relies on **bilingual queries** (Bangla BM25 MRR 0.75 against 0.19 for English-only dense search).
 - The gold set covers only our own seeded demo documents. Treat the eval numbers as regression checks, not as a benchmark.
@@ -462,8 +466,20 @@ The tests cover:
   when it is read right, so a Bangla photo almost always asks the worker to confirm the salary (one tap). On 14
   readable fictional test photos tesseract misread the salary on 6 (for example "1.200" for "1,200"), always with a
   line confidence of 0.68 or less, which the 0.9 floor catches; a photo too blurry to read (mean confidence under 0.25)
-  is sent back to be retaken. A **scanned PDF** is still refused on the hosted demo: the browser path reads images
-  only.
+  is sent back to be retaken. A **scanned PDF** is still refused on the hosted demo, because the browser path reads
+  images only; the screen says so and offers the camera.
+- **After an outage a result can be incomplete, and says so.** If no judge model can be reached, the run ends as "busy". If
+  only some claims could not be checked, or the second review was cut short, a notice above the result says what is
+  missing. The worker's screen gives the number of possible dangers held back but does not name them, because nothing
+  unverified is given as advice; the memo's caveats and Checks do.
+- **Some files are refused, with the reason on screen:** a locked or damaged file, an old `.doc`, and Bangla typed in a
+  Bijoy font (SutonnyMJ and its family), whose letters are Latin codes underneath. Converting those would risk a wrong
+  figure, so Jukti asks for a photo instead. The longest document it takes is 250,000 characters, about 100 pages.
+- **Pay is compared by the month only.** A contract that states an hourly, daily, weekly or yearly rate gets no minimum-wage
+  or deduction check, since the hours or days in a month would be a guess. The memo and the worker's to-do list say so.
+- **The PII Shield works by patterns.** It finds a name beside a label ("Name:", "নাম:", "পিতা:"), after a title (Mr, Md,
+  মোঃ) or next to "son of" and "holder of", then hides it everywhere. A name that never stands beside one of these is not
+  found, and a one-word name is hidden only beside its label.
 - **A result link works only on the device that ran it.** `/r/<id>` belongs to that browser's session (guests are
   deleted after 7 days); anyone else gets "this result is no longer here" and, for a sample, a button to run it
   again. Results survive backend redeploys, because they live on the `/data` volume.
@@ -481,6 +497,11 @@ The tests cover:
 - BM25 scores with statistics pinned to the 1,163-section corpus (`bm25_pinned.json`), so a new section moves no other country's search; a word that only new sections use keeps its own weight. The words the Saudi Labor Law brought in were appended to the pin at their weight then (spec 33 step 1.2), so the domestic pack moves no Saudi search either. Re-pinning comes with a full re-warm.
 - The Maldives' Employment Act is the Labour Relations Authority's translation as of September 2022. Two later amendments (the Eighth, September 2024, on employing foreigners; the Ninth, March 2026, on termination and quota fees) have no official English text yet, so every Maldivian citation carries the *amended* warning, and the sections on quotas and work permits are left out. The Minimum Wage Order covers only workers "other than expatriate employees", so no minimum is shown. The one-third cap counts only the deductions s.55 names: lodging, goods, loans and advances, found by words in the contract. Food the employer charges for is counted as goods, which is our reading; the Act says "merchandise sold to an employee". Its sample (`migrant_mv`) is built and tested offline but not warmed, so neither gallery lists it yet: a run would spend the live free quota.
 - Country coverage is 9 main destinations. For any other country only Bangladesh law and ILO standards are checked, and the UI says so. Qatar's 2020 minimum wage and Kuwait's minimum wage have no official English text in the corpus yet, so the calculator shows no minimum for them.
+- **Malaysia's minimum wage is set to change in June 2027.** The 2027 budget (October 2026)
+  [raises it to RM 2,000](https://bernama.com/en/news.php?id=2618156), with firms under RM 50 million in sales exempt. In
+  early December 2026 the new Minimum Wages Order had not been gazetted, so Jukti still checks against RM 1,700 (Minimum
+  Wages Order 2024). The figure has to be updated from the Order's own text once it is out; until then the projected loss
+  of a contract that runs past June 2027 may be too low.
 - The company database starts small (two companies). The format is designed for growth, but each entry needs a published document from the company itself.
 - Council members can discuss only what the analysis already verified; they cannot research new law. Deliberation adds four model calls per question (three responses and the ruling).
 - The evidence gate checks that a revision's source is new and its quote is real, not that it actually justifies the new view. In round 2 a member can also rest a change on a section retrieved for the risk: in force and in scope, but not put through the 4 gates for that risk. The UI says so, and the Chief Justice is told to weigh it.

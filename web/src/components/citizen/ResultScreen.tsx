@@ -45,6 +45,7 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
   const { citizen, destination } = result;
   const letter = citizen.letter[lang];
   const letterPlaying = speech.playingId === LETTER_ID;
+  const unfinished = result.unfinished ?? [];
   const saidGaps = (result.four_ledgers?.rows ?? []).filter((r) => r.mismatches.some((m) => m.type === "said_vs_paper")).length;
   // spec 32: a law this result cites changed since the check. Citizens get a pointer to the helpdesk, no re-check:
   // a re-check would not rewrite this summary.
@@ -218,14 +219,20 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
             voice="worker"
             level={2}
             headingId="money-title"
-            fallback={bannerTitle(citizen.dangerCount, lang)}
+            fallback={bannerTitle(citizen.dangerCount, lang, unfinished.length === 0)}
             chips={
               <>
-                {result.wage && <HeroChip n={citizen.dangerCount} label={T.dangers[lang]} lang={lang} tone={citizen.dangerCount > 0 ? "bad" : undefined} />}
+                {result.wage && (citizen.dangerCount > 0 || unfinished.length === 0) && <HeroChip n={citizen.dangerCount} label={T.dangers[lang]} lang={lang} tone={citizen.dangerCount > 0 ? "bad" : undefined} />}
                 {saidGaps > 0 && <HeroChip n={saidGaps} label={T.mismatches[lang]} lang={lang} />}
               </>
             }
           >
+            {unfinished.map((n) => (
+              <p key={n.en} className={styles.heroNotice} role="status">
+                <Icon name="alert" size={18} strokeWidth={2.25} />
+                <span>{n[lang]}</span>
+              </p>
+            ))}
             {citizen.dangerCount > 0 && <p className={styles.heroNote}>{T.bannerBody[lang]}</p>}
             {result.stats.claims > 0 && (
               <Link href={`/counsel/${result.job_id}#checks`} className={styles.trustLine}>
@@ -234,7 +241,7 @@ export function ResultScreen({ lang, result, speech, onBack, reload }: Props) {
               </Link>
             )}
             {lawChanged && (
-              <p className={styles.lawChanged} role="status">
+              <p className={styles.heroNotice} role="status">
                 <Icon name="bell" size={18} strokeWidth={2.25} />
                 <span>
                   {T.lawChanged[lang]}{" "}

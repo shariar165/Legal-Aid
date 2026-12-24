@@ -57,6 +57,13 @@ async def heal(llm: LLM, corpus: Corpus, route: RouteDecision, risks: list[Risk]
     return added
 
 
+def held_back(risks: list[Risk], ledger: list[Verification]) -> list[Risk]:
+    """Risks that are out only because no judge could be reached. Nobody refuted them, so the result has to say so."""
+    unchecked = {v.claim.risk_id for v in ledger if any(g.unchecked for g in v.gates)}
+    standing = {v.claim.risk_id for v in ledger if v.verdict != "dropped"}
+    return [r for r in risks if r.id in unchecked - standing]
+
+
 def restated_after_verification(risks: list[Risk], ledger: list[Verification]) -> list[tuple[Risk, str]]:
     """Adversary risks that, once verified, stand only on law that a playbook or calculator risk on an overlapping clause
     already cites: a restatement the filter before grounding could not see. Live, a "no medical insurance" risk whose own

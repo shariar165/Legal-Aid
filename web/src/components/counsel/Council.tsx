@@ -24,7 +24,7 @@ import type { Lang } from "@/lib/citizen/i18n";
 import { copyText } from "@/lib/copyText";
 import { readChat, saveChat } from "@/lib/councilChats";
 import { ERRORS } from "@/lib/errors";
-import { benchAgrees, benchWords, disputes } from "@/lib/labels";
+import { benchAgrees, benchWords, clauseRefs, disputes, withClauseNumbers, type ClauseRef } from "@/lib/labels";
 import { citeLabel, SEVERITY_LABEL } from "./format";
 import { Icon } from "@/components/shared/Icons";
 import { PixelSticker } from "./PixelSticker";
@@ -288,6 +288,7 @@ export function CouncilPanel({ result, nav }: { result: AnalysisResult; nav: Cou
     for (const v of result.ledger) if (v.section) m.set(v.section.citation_id, v.section);
     return m;
   }, [result.ledger]);
+  const refs = useMemo(() => clauseRefs(result.document.clauses), [result.document.clauses]);
 
   const busy = exchanges.some((x) => x.status === "asking" || x.status === "deliberating");
   const who = nav.target === "all" ? "the entire council" : memberLabel(nav.target);
@@ -507,7 +508,7 @@ export function CouncilPanel({ result, nav }: { result: AnalysisResult; nav: Cou
             )}
 
             {exchanges.map((x) => (
-              <ExchangeView key={x.id} x={x} sections={sections} busy={busy} onDeliberate={() => void deliberate(x)} />
+              <ExchangeView key={x.id} x={x} sections={sections} refs={refs} busy={busy} onDeliberate={() => void deliberate(x)} />
             ))}
 
             {error && (
@@ -704,7 +705,30 @@ export function CouncilPanel({ result, nav }: { result: AnalysisResult; nav: Cou
 
 /* ------------------------------------------------------------------ one question and its answers */
 
-function ExchangeView({ x, sections, busy, onDeliberate }: { x: Exchange; sections: Map<string, Section>; busy: boolean; onDeliberate: () => void }) {
+/* The members answer with the ids their context uses ("C5"); people read the contract's own numbers. Only the drawing
+   changes: the stored answers keep the ids, because they go back to the council with the next question. */
+const replyToRead = (r: CouncilReply, refs: Map<string, ClauseRef>): CouncilReply => ({
+  ...r,
+  position: withClauseNumbers(r.position, refs),
+  text: withClauseNumbers(r.text, refs),
+  changed_because: r.changed_because && { ...r.changed_because, label: withClauseNumbers(r.changed_because.label, refs) },
+});
+const rulingToRead = (r: CouncilRuling, refs: Map<string, ClauseRef>): CouncilRuling => ({
+  ...r,
+  consensus: withClauseNumbers(r.consensus, refs),
+  next_step: withClauseNumbers(r.next_step, refs),
+  disagreements: r.disagreements.map((d) => ({ ...d, point: withClauseNumbers(d.point, refs) })),
+});
+
+interface ExchangeViewProps {
+  x: Exchange;
+  sections: Map<string, Section>;
+  refs: Map<string, ClauseRef>;
+  busy: boolean;
+  onDeliberate: () => void;
+}
+
+function ExchangeView({ x, sections, refs, busy, onDeliberate }: ExchangeViewProps) {
   const many = x.members.length > 1;
   return (
     <div className={styles.exchange}>
@@ -719,7 +743,7 @@ function ExchangeView({ x, sections, busy, onDeliberate }: { x: Exchange; sectio
       {x.status === "asking" ? (
         <Thinking members={x.members} />
       ) : (
-        x.round1.map((r) => <ReplyCard key={`1-${r.member}`} r={r} sections={sections} lang={x.language} />)
+        x.round1.map((r) => <ReplyCard key={`1-${r.member}`} r={replyToRead(r, refs)} sections={sections} lang={x.language} />)
       )}
 
       {many && x.status === "answered" && (
@@ -739,10 +763,10 @@ function ExchangeView({ x, sections, busy, onDeliberate }: { x: Exchange; sectio
       {x.status === "ruled" && (
         <>
           {x.round2.map((r) => (
-            <ReplyCard key={`2-${r.member}`} r={r} sections={sections} lang={x.language} />
+            <ReplyCard key={`2-${r.member}`} r={replyToRead(r, refs)} sections={sections} lang={x.language} />
           ))}
           {x.ruling?.votes && <SeverityScale votes={x.ruling.votes} round2={x.round2} />}
-          {x.ruling && <RulingCard ruling={x.ruling} sections={sections} lang={x.language} />}
+          {x.ruling && <RulingCard ruling={rulingToRead(x.ruling, refs)} sections={sections} lang={x.language} />}
         </>
       )}
     </div>

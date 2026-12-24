@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  amountChars, benchAgrees, benchWords, bnDigits, clauseName, clauseRefs, clauseShort, disputes, latinDigits, memoCitations, memoCitationsLine, parseAmount,
+  amountChars, benchAgrees, benchWords, bnDigits, clauseName, clauseRefs, clauseShort, disputes, latinDigits, memoCitations, memoCitationsLine, parseAmount, withClauseNumbers,
 } from "../../src/lib/labels.ts";
 
 const doc = (...texts) => texts.map((text, i) => ({ id: `C${i + 1}`, index: i, text }));
@@ -40,6 +40,29 @@ test("clauses: a number used in two parts names its part, any other stays short"
 test("clauses: sub-clauses, schedules, and the rest of a clause that was cut", () => {
   const c = doc("PART 4 - PAY", "4.4 Deductions. x", "and a second piece of the same clause", "SCHEDULE 4 - CODE", "4.4 Smoking. x", "4.10 Drugs. x");
   assert.deepEqual(names(c), ["Part 4", "Part 4 · 4.4", "Part 4 · 4.4", "Schedule 4", "Schedule 4 · 4.4", "4.10"]);
+});
+
+// the same cases as backend/tests/test_naming.py: the server renames the result's sentences, this renames the council's
+test("clauses: our ids inside a sentence become the contract's numbers", () => {
+  const plain = clauseRefs(doc("EMPLOYMENT CONTRACT", "1. Position. x", "2. Salary. x", "3. Deductions. x", "4. Passport. x"));
+  const parts = clauseRefs(doc("PART A - SUPPLY AGREEMENT", "1. Products. x", "7. Non-Compete. x", "PART B - LETTER", "1. Appointment. x"));
+  const cases = [
+    [plain, "Clause C5: “4. Passport.”", "Clause 4: “4. Passport.”"],
+    [plain, "The two terms (C4 and C5) together", "The two terms (clauses 3 and 4) together"],
+    [plain, "under C3, the worker", "under clause 2, the worker"],
+    [plain, "Clauses C3, C4 and C5 interact", "Clauses 2, 3 and 4 interact"],
+    [plain, "C1 and C5", "the opening part and clause 4"],
+    [plain, "Clause C1 names the parties", "The opening part names the parties"],
+    [plain, "ধারা C5 অনুযায়ী", "ধারা ৪ অনুযায়ী"],
+    [plain, "C5 ধারায় লেখা আছে", "৪ নম্বর ধারায় লেখা আছে"],
+    [plain, "Clause C99 is missing", "Clause C99 is missing"],
+    [plain, "ILO C29 · Protocol P29 · C95 · C181", "ILO C29 · Protocol P29 · C95 · C181"],
+    [plain, "ILO-C029-a2", "ILO-C029-a2"],
+    [parts, "Clause C3", "Clause 7"],
+    [parts, "(C2 and C5)", "(clauses 1 (Part A) and 1 (Part B))"],
+    [parts, "Clause C4", "Part B"],
+  ];
+  for (const [refs, text, want] of cases) assert.equal(withClauseNumbers(text, refs), want);
 });
 
 test("clauses: a paper with no numbers falls back to the position", () => {

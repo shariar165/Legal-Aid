@@ -22,8 +22,8 @@ from ain import config, countries
 from ain.agents import calculator, verifier
 from ain.agents.pii import find_pii
 from ain.llm import LLM
-from ain.models import Claim, Deduction, DocFacts, PackDecision, RouteDecision, Section
-from ain.orchestrator import new_job, run_pipeline
+from ain.models import MAX_MONEY, Claim, Deduction, DocFacts, PackDecision, RouteDecision, Section
+from ain.orchestrator import delete_result, new_job, run_pipeline
 from ain.retrieval import get_corpus
 
 EXCERPT_CHARS = 500
@@ -129,7 +129,10 @@ def wage_truth(salary: float, country: str, deductions: list[dict] | None = None
     c = countries.by_name(country)
     if c is None:
         raise ToolError(f"No labour law in the corpus for {country!r}. Supported: {', '.join(x.code for x in countries.load_countries())}.")
-    facts = DocFacts(salary_amount=salary, salary_currency=c.currency, deductions=[Deduction(**d) for d in deductions or []])
+    cuts = [Deduction(**d) for d in deductions or []]
+    if not 0 < salary <= MAX_MONEY or not all(0 <= d.amount <= MAX_MONEY for d in cuts):
+        raise ToolError("The salary must be a positive number, and a deduction zero or more.")
+    facts = DocFacts(salary_amount=salary, salary_currency=c.currency, deductions=cuts)
     calc = calculator.compute(facts, _route_for([c.pack], f"country of work: {c.name['en']}"), confirmed=True)
     if calc is None:
         return {"currency": c.currency, "net": salary, "note": "No deductions given and no minimum wage in the corpus for this country."}
@@ -140,12 +143,17 @@ def wage_truth(salary: float, country: str, deductions: list[dict] | None = None
 async def analyze_contract(text: str, country: str | None = None) -> dict:
     """Run the whole Jukti pipeline on a contract: ingestion, PII Shield, jurisdiction router, playbook + adversarial
     counsel, wage check, 4-gate verifier with the Virtual Bench, critic and memo. Personal data is redacted before
-    any model call. Returns the risks with only their verified citations, the routed law packs and the wage check.
+    any model call. Returns the risks with only their verified citations, the routed law packs, the wage check and what
+    could not be checked (`unfinished`: tell the user, a missing check is not a clean result).
     On free-tier keys a long contract takes minutes."""
     if len(text) > MAX_CONTRACT_CHARS:
         raise ToolError(f"Contract too long ({len(text):,} chars, max {MAX_CONTRACT_CHARS:,}).")
     c = countries.by_name(country) if country else None
-    r = await run_pipeline(new_job("mcp_contract.txt"), text.encode("utf-8"), "mcp_contract.txt", confirm_timeout=0.1, destination=c.code if c else None)
+    job = new_job("mcp_contract.txt")
+    try:
+        r = await run_pipeline(job, text.encode("utf-8"), "mcp_contract.txt", confirm_timeout=0.1, destination=c.code if c else None)
+    finally:
+        delete_result(job.id)  # nobody is signed in here, so nobody could open or delete a saved copy later
     verified = {v.claim.id: v for v in r.ledger if v.verdict in ("verified", "partial")}
     return {
         "llm_mode": r.llm_mode,
@@ -171,6 +179,7 @@ async def analyze_contract(text: str, country: str | None = None) -> dict:
             if k.status != "dropped"
         ],
         "claims_dropped": sum(1 for v in r.ledger if v.verdict == "dropped"),
+        "unfinished": [n.en for n in r.unfinished],  # what this run could not check: an empty list means it checked everything
         "wage": r.wage.model_dump() if r.wage else None,
     }
 

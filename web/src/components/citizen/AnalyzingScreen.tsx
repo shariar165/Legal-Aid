@@ -6,7 +6,7 @@ import { STEPS } from "@/lib/citizen/analysis";
 import { etaText, LANE_LABEL, liveRun, type LaneId } from "@/lib/liveRun";
 import { formatNumber, STRINGS, type L10n, type Lang } from "@/lib/citizen/i18n";
 import type { useAnalysis } from "@/lib/useAnalysis";
-import { serverAway } from "@/lib/api";
+import { ApiError, serverAway } from "@/lib/api";
 import { ERROR_UI, ERRORS, errorDetail, type ErrorAction, type ErrorCode } from "@/lib/errors";
 import { amountChars, parseAmount } from "@/lib/labels";
 import { Icon } from "@/components/shared/Icons";
@@ -93,7 +93,7 @@ export function AnalyzingScreen({ lang, analysis, sampleTitle, onResult, onBack,
       setValue(v);
       setEditing(false);
     } catch (e) {
-      setSalaryError(serverAway(e) ? T.ocrNotSent : T.ocrBad);
+      setSalaryError(serverAway(e) ? T.ocrNotSent : e instanceof ApiError && e.status === 409 ? T.ocrLate : T.ocrBad);
     } finally {
       setSending(false);
     }

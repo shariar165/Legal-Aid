@@ -128,7 +128,7 @@ async def gate_entailment(llm: LLM, claim: Claim, sec: Section) -> GateResult:
             fake=lambda: {"verdict": fv, "reasoning": "Offline check: proposition terms found in the section text." if fv == "supports" else "Offline check: the section text does not address the proposition."},
         )
     except LLMError:  # fail closed: a claim no judge could check is dropped (and kept in the ledger), never shown as advice
-        return GateResult(gate="entailment", status="fail", detail="Not checked: no judge model could be reached on any route, so the claim is held back.")
+        return GateResult(gate="entailment", status="fail", unchecked=True, detail="Not checked: no judge model could be reached on any route, so the claim is held back.")
     verdict = data.get("verdict", "neutral")
     reason = str(data.get("reasoning", ""))[:300]
     if verdict == "supports":
@@ -169,7 +169,7 @@ async def verify_claim(
         )
     elif bench_result is not None:  # fewer than two judges answered: the single judge decides, flagged for human review
         single = await gate_entailment(llm, claim, sec)
-        g3 = GateResult(gate="entailment", status=single.status, detail=f"{_bench_detail(bench_result)} Single-judge check instead: {single.detail}")
+        g3 = GateResult(gate="entailment", status=single.status, unchecked=single.unchecked, detail=f"{_bench_detail(bench_result)} Single-judge check instead: {single.detail}")
     else:
         g3 = await gate_entailment(llm, claim, sec)
     gates = [g1, g2, g3, g4]

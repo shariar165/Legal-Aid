@@ -50,6 +50,7 @@ class Country:
     hours_limit: dict | None = None  # {day, week, citation_id, quote}: the most a contract of service may require
     domestic: dict | None = None  # spec 33 step 1.2: whether the general labour law excludes domestic workers
     end_of_service: dict | None = None  # spec 33 step 3.3: the end-of-service formula, each step quoted
+    currency_signs: tuple[str, ...] = ()  # read as this currency only in this country's contracts ("SR", "$", দিনার)
 
     @property
     def pattern(self) -> re.Pattern[str]:
@@ -60,7 +61,7 @@ class Country:
 def load_countries() -> tuple[Country, ...]:
     raw = yaml.safe_load(REGISTRY_FILE.read_text(encoding="utf-8"))
     return tuple(
-        Country(**{**c, "aliases": tuple(c["aliases"]), "currency_aliases": tuple(c["currency_aliases"])})
+        Country(**{**c, **{k: tuple(c.get(k, ())) for k in ("aliases", "currency_aliases", "currency_signs")}})
         for c in raw
     )
 

@@ -17,6 +17,12 @@ export type ErrorCode =
   | "ocr_empty"
   | "ocr_blurry"
   | "ocr_failed"
+  | "unreadable"
+  | "locked"
+  | "scan"
+  | "old_font"
+  | "no_text"
+  | "too_long"
   | "failed";
 
 /** The next things a person can do: take a photo instead, open a sample, or go back and try again. */
@@ -24,7 +30,8 @@ export type ErrorAction = "photo" | "sample" | "retry";
 
 const KNOWN = new Set<string>([
   "unsupported_type", "too_large", "busy", "offline", "not_found",
-  "ocr_unavailable", "ocr_unreadable", "ocr_empty", "ocr_blurry", "ocr_failed", "failed",
+  "ocr_unavailable", "ocr_unreadable", "ocr_empty", "ocr_blurry", "ocr_failed",
+  "unreadable", "locked", "scan", "old_font", "no_text", "too_long", "failed",
 ]);
 
 export function asErrorCode(code: string | null | undefined): ErrorCode | null {
@@ -129,6 +136,55 @@ export const ERRORS: Record<ErrorCode, ErrorCopy> = {
       en: "The photo could not be read on this phone. Try again, or upload a PDF.",
     },
     actions: ["photo", "retry"],
+  },
+  // what the server says about a file it could not read (ingestion.py, Unreadable)
+  unreadable: {
+    title: { bn: "ফাইলটি খোলা যাচ্ছে না", en: "The file could not be opened" },
+    body: {
+      bn: "ফাইলটি নষ্ট, অথবা অন্য ধরনের। PDF বা Word (DOCX) হিসেবে আবার সেভ করে দিন, অথবা চুক্তির ছবি তুলুন।",
+      en: "It is damaged, or another kind of file. Save it again as PDF or Word (DOCX), or take a photo of the contract.",
+    },
+    actions: ["photo", "retry"],
+  },
+  locked: {
+    title: { bn: "ফাইলটিতে পাসওয়ার্ড দেওয়া আছে", en: "The file is locked with a password" },
+    body: {
+      bn: "পাসওয়ার্ড ছাড়া একটি কপি দিন, অথবা চুক্তির ছবি তুলুন।",
+      en: "Upload a copy without the password, or take a photo of the contract.",
+    },
+    actions: ["photo", "retry"],
+  },
+  scan: {
+    title: { bn: "এই PDF-এ লেখা নেই, শুধু পাতার ছবি আছে", en: "This PDF is only a picture of the pages" },
+    body: {
+      bn: "এখান থেকেই চুক্তির ছবি তুলুন, ফোনেই পড়া হবে। অথবা লেখা আছে এমন PDF বা Word ফাইল দিন।",
+      en: "Take a photo of the contract from here and it is read on this device. Or upload a PDF or Word file with real text.",
+    },
+    actions: ["photo", "sample"],
+  },
+  old_font: {
+    title: { bn: "ফাইলটি পুরনো বাংলা ফন্টে লেখা", en: "The file uses an old Bangla font" },
+    body: {
+      bn: "বিজয় ফন্টের (যেমন SutonnyMJ) লেখা পড়া যায় না। চুক্তির ছবি তুলুন, অথবা ইউনিকোড ফন্টে সেভ করা ফাইল দিন।",
+      en: "Text in Bijoy fonts (such as SutonnyMJ) can't be read. Take a photo of the contract, or upload a file saved in a Unicode font.",
+    },
+    actions: ["photo", "retry"],
+  },
+  no_text: {
+    title: { bn: "ফাইলে কোনো লেখা পাওয়া গেল না", en: "No text in the file" },
+    body: {
+      bn: "ঠিক ফাইলটি দিয়েছেন কি না দেখুন, অথবা চুক্তির ছবি তুলুন।",
+      en: "Check that it is the right file, or take a photo of the contract.",
+    },
+    actions: ["photo", "retry"],
+  },
+  too_long: {
+    title: { bn: "দলিলটি অনেক লম্বা", en: "The document is too long" },
+    body: {
+      bn: "সর্বোচ্চ প্রায় ১০০ পৃষ্ঠা পড়া যায়। সংযুক্তি বাদ দিয়ে শুধু চুক্তিটি দিন।",
+      en: "About 100 pages is the most. Upload the contract without its annexes.",
+    },
+    actions: ["retry"],
   },
   failed: {
     title: { bn: "বিশ্লেষণ শেষ করা যায়নি", en: "The analysis could not be completed" },

@@ -101,6 +101,8 @@ class DocFacts(BaseModel):
     salary_currency: str | None = None
     salary_text: str | None = None
     salary_confidence: float = 1.0
+    # set when the contract states pay only by the hour, day, week or year: `salary_amount` (a month's pay) stays empty
+    pay_period: Literal["hour", "day", "week", "year"] | None = None
     deductions: list[Deduction] = Field(default_factory=list)
     payment_terms_days: int | None = None
     notice_days: int | None = None
@@ -216,6 +218,7 @@ class GateResult(BaseModel):
     gate: GateName
     status: GateStatus
     detail: str
+    unchecked: bool = False  # it fails only because no model could be asked: held back, not refuted
 
 
 class BenchOpinion(BaseModel):
@@ -315,22 +318,25 @@ class WageCalc(BaseModel):
 Party = Literal["worker", "employer", "agency"]
 
 
+MAX_MONEY = 1e12  # typed by a person, in any currency; an endless number would be saved as null, and the analysis lost
+
+
 class ExchangeRate(BaseModel):
     """1 `per` = `value` `currency`, e.g. 1 RM = 27.5 BDT. Only ever typed by the user: Jukti has no rate of its own."""
 
     currency: str = Field(min_length=1, max_length=8)
     per: str = Field(min_length=1, max_length=8)
-    value: float = Field(gt=0)
+    value: float = Field(gt=0, le=1e9)
     source: Literal["user-entered"] = "user-entered"
 
 
 class Promises(BaseModel):
     """What the worker was told (কথা), as structured fields typed by the user. No LLM reads them in v1."""
 
-    salary_amount: float | None = Field(None, gt=0)
+    salary_amount: float | None = Field(None, gt=0, le=MAX_MONEY)
     salary_currency: str | None = Field(None, max_length=8)
     no_deductions: bool | None = None
-    recruitment_cost_paid: float | None = Field(None, ge=0)
+    recruitment_cost_paid: float | None = Field(None, ge=0, le=MAX_MONEY)
     recruitment_cost_currency: str | None = Field(None, max_length=8)
     hours_per_day: int | None = Field(None, gt=0, le=24)
     ticket_paid_by: Party | None = None
@@ -599,6 +605,7 @@ class AnalysisResult(BaseModel):
     stats: Stats
     ablation: AblationResult | None = None
     four_ledgers: FourLedgers | None = None  # behind `ledger.enabled`; `ledger` above is the citation ledger
+    unfinished: list[L10n] = Field(default_factory=list)  # what this run could not check: an outage must not read as "no danger"
     reverified_at: float | None = None  # the last re-check after a law change (spec 32); the memo predates it
     reverified_claims: list[str] = Field(default_factory=list)  # claims whose verdict that re-check changed
 

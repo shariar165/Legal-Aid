@@ -56,6 +56,7 @@ EXTRA_CHARS = 800  # of each of those sections
 EXTRA_CLAUSES = 3  # further contract clauses shown in round 2, beyond the ones at issue
 CLAUSE_CHARS = 500
 CLAUSE_BUDGET = 3000  # all contract text in one round-2 prompt
+REPLY_CHARS = 1500  # of a member's answer: kept, and read back from the browser for round 2
 VERDICTS = ("supports", "rejects")
 STANCES = ("sign", "renegotiate", "do_not_sign")
 
@@ -274,7 +275,7 @@ def _cites(out: dict, allowed: list[str]) -> list[str]:
 
 def _strip_ids(text: str, ids: list[str]) -> str:
     """Models sometimes paste citation_ids into prose; the UI shows them as chips instead."""
-    for c in ids:
+    for c in sorted(ids, key=len, reverse=True):  # "…-s23" before "…-s2", which is a part of it
         text = text.replace(f" ({c})", "").replace(f"({c})", "").replace(f"[{c}]", "").replace(c, "")
     return " ".join(text.split())
 
@@ -402,7 +403,7 @@ def _reply(
         member=p.id,
         name=p.name,
         model=model_name(llm, p.role),
-        text=text[:1500],
+        text=text[:REPLY_CHARS],
         citations=citations,
         position=position,
         confidence=conf,
@@ -626,7 +627,9 @@ async def deliberate(
     language: str = "en",
 ) -> tuple[list[CouncilReply], CouncilRuling]:
     """Round 2: members answer each other; then the Chief Justice writes the ruling."""
-    first = [r for r in replies if r.member in BY_ID]
+    # the first answers come back from the browser: no longer than the ones we sent, or they would fill the prompts
+    first = [r.model_copy(update={"text": r.text[:REPLY_CHARS], "position": r.position[:120], "citations": r.citations[:20], "clause_ids": r.clause_ids[:20]})
+             for r in replies if r.member in BY_ID]
     chosen = [p for p in PERSONAS if any(r.member == p.id for r in first)]
     extras = await extra_sections(result, risk, build_context(result, risk, None)[1]) if risk else []
     rebuttals = list(await asyncio.gather(*(rebut(llm, result, p, message, risk, first, language, extras) for p in chosen)))

@@ -240,6 +240,13 @@ export function CounselApp({ jobId }: { jobId: string }) {
         />
       )}
 
+      {result?.unfinished?.map((n) => (
+        <p key={n.en} className={styles.unfinishedNote} role="status">
+          <Icon name="alert" size={16} />
+          {n.en}
+        </p>
+      ))}
+
       {status !== "error" && !result && analysis.trouble && (
         <p className={styles.troubleNote} role="status">
           <Icon name="activity" size={16} />

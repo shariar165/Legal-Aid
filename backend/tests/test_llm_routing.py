@@ -363,3 +363,65 @@ async def test_a_cached_answer_that_is_not_an_object_is_asked_again(live, monkey
         cache[k] = {"__ain__": 1, "data": ["a plain string"], "model": "m"}
     assert await call(LLM(mode="live"), role="fast") == {"ok": True}
     assert len(seen) == 2
+
+
+# ------------------------------------------------------------------ replies in a shape nobody promised (spec 37)
+
+ODD = [
+    pytest.param(lambda: httpx.Response(200, text="<html>502 Bad Gateway</html>"), id="a proxy's HTML page"),
+    pytest.param(lambda: httpx.Response(200, text='{"choices": [{"mess'), id="half a body"),
+    pytest.param(lambda: httpx.Response(200, json=["x"]), id="a bare list"),
+    pytest.param(lambda: httpx.Response(200, json={"choices": [{"message": None}]}), id="a null message"),
+    pytest.param(lambda: httpx.Response(200, json={"choices": [{"message": {"content": [{"type": "text", "text": "x"}]}}]}), id="content in parts"),
+    pytest.param(lambda: httpx.Response(200, json={"choices": "none"}), id="choices is no list"),
+    pytest.param(lambda: httpx.Response(200, json={"error": {"code": 502, "message": "Upstream error"}}), id="an error inside a 200"),
+]
+
+
+@pytest.mark.parametrize("reply", ODD)
+async def test_an_odd_reply_goes_to_the_backup_and_never_ends_the_job(live, monkeypatch, reply):
+    """Each of these used to raise a bare AttributeError or ValueError, which no agent catches."""
+    first = config.role("bench_a").provider
+    serve(monkeypatch, lambda req, body: reply() if first in req.url.host.replace("api.", "") else answer(body["model"]))
+    llm = LLM(mode="live")
+    assert await call(llm) == {"ok": True}
+    assert llm.calls[-1].fallback and llm.calls[-1].fallback_reason == "unusable answer"
+
+
+@pytest.mark.parametrize("reply", ODD)
+async def test_an_odd_reply_on_every_route_is_an_error_the_agents_know(live, monkeypatch, reply):
+    serve(monkeypatch, lambda req, body: reply())
+    with pytest.raises(llm_mod.MalformedAnswer):
+        await call(LLM(mode="live"))
+
+
+@pytest.mark.parametrize(("header", "least", "most"), [("7", 7, 7), ("Wed, 21 Oct 2015 07:28:00 GMT", 1, 1), ("soon", 1, 1), ("-3", 1, 1)])
+async def test_a_retry_after_in_any_form(live, monkeypatch, header, least, most):
+    """A date (RFC 9110 allows one) or nonsense used to raise ValueError and end the job."""
+    replies = iter([httpx.Response(429, headers={"retry-after": header}, json={"error": {"message": "slow down"}})])
+    serve(monkeypatch, lambda req, body: next(replies, None) or answer(body["model"]))
+    llm, _, sleeps = waits(monkeypatch)
+    assert await call(llm, role="fast") == {"ok": True}
+    assert least <= max(sleeps) <= most
+
+
+async def test_a_retry_after_date_ahead_is_waited_for(live, monkeypatch):
+    from datetime import UTC, datetime, timedelta
+    from email.utils import format_datetime
+
+    header = format_datetime(datetime.now(UTC) + timedelta(seconds=20), usegmt=True)
+    replies = iter([httpx.Response(429, headers={"retry-after": header}, json={"error": {"message": "slow down"}})])
+    serve(monkeypatch, lambda req, body: next(replies, None) or answer(body["model"]))
+    llm, _, sleeps = waits(monkeypatch)
+    await call(llm, role="fast")
+    assert 15 < max(sleeps) <= 20
+
+
+async def test_a_full_disk_costs_the_cache_never_the_answer(live, monkeypatch):
+    class Full(diskcache.Cache):
+        def __setitem__(self, key, value):
+            raise OSError("No space left on device")
+
+    monkeypatch.setattr(llm_mod, "_cache", Full(str(llm_mod._cache.directory)))
+    serve(monkeypatch, lambda req, body: answer(body["model"]))
+    assert await call(LLM(mode="live")) == {"ok": True}

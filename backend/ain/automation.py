@@ -67,6 +67,7 @@ def job_digest(r: AnalysisResult) -> dict:
         "claims_verified": r.stats.verified,
         "claims_partial": r.stats.partial,
         "claims_dropped": r.stats.dropped,
+        "complete": not r.unfinished,
         "human_review": sum(1 for k in live if k.bench and k.bench.human_review),
         "seconds": r.stats.seconds,
         "llm_calls": r.stats.llm_calls,
