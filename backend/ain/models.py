@@ -317,22 +317,25 @@ class WageCalc(BaseModel):
 Party = Literal["worker", "employer", "agency"]
 
 
+MAX_MONEY = 1e12  # typed by a person, in any currency; an endless number would be saved as null, and the analysis lost
+
+
 class ExchangeRate(BaseModel):
     """1 `per` = `value` `currency`, e.g. 1 RM = 27.5 BDT. Only ever typed by the user: Jukti has no rate of its own."""
 
     currency: str = Field(min_length=1, max_length=8)
     per: str = Field(min_length=1, max_length=8)
-    value: float = Field(gt=0)
+    value: float = Field(gt=0, le=1e9)
     source: Literal["user-entered"] = "user-entered"
 
 
 class Promises(BaseModel):
     """What the worker was told (কথা), as structured fields typed by the user. No LLM reads them in v1."""
 
-    salary_amount: float | None = Field(None, gt=0)
+    salary_amount: float | None = Field(None, gt=0, le=MAX_MONEY)
     salary_currency: str | None = Field(None, max_length=8)
     no_deductions: bool | None = None
-    recruitment_cost_paid: float | None = Field(None, ge=0)
+    recruitment_cost_paid: float | None = Field(None, ge=0, le=MAX_MONEY)
     recruitment_cost_currency: str | None = Field(None, max_length=8)
     hours_per_day: int | None = Field(None, gt=0, le=24)
     ticket_paid_by: Party | None = None

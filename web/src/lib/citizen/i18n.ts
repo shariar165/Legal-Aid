@@ -103,6 +103,10 @@ export const STRINGS = {
     ocrSave: { bn: "সংরক্ষণ করুন", en: "Save" },
     ocrBad: { bn: "শুধু সংখ্যা লিখুন, যেমন ১২০০।", en: "Type a number only, for example 1200." },
     ocrNotSent: { bn: "বেতনটি পাঠানো গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।", en: "The salary could not be sent. Check the internet and try again." },
+    ocrLate: {
+      bn: "দেরি হয়ে গেছে: ছবি থেকে পড়া বেতন দিয়েই হিসাব হচ্ছে। সেটি ভুল হলে চুক্তিটি আবার দিন।",
+      en: "Too late: the check went on with the salary read from the photo. If that is wrong, send the contract again.",
+    },
     ocrNeeded: {
       bn: "ফলাফল দেখার আগে উপরের বেতনটি নিশ্চিত করুন।",
       en: "Confirm the salary above before seeing the result.",

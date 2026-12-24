@@ -1,13 +1,18 @@
 """LLM Council chat: in-character members, grounded only in the finished analysis (offline, fake LLM)."""
 
-import pytest
+import asyncio
 
+import pytest
+from fastapi.testclient import TestClient
+
+from ain import api
 from ain.agents import council
 from ain.agents.pii import find_pii
-from ain.llm import LLM
+from ain.llm import LLM, LLMError
 from ain.models import ChatTurn, CouncilDeliberateResponse
-from ain.orchestrator import new_job, run_pipeline
+from ain.orchestrator import load_result, new_job, run_pipeline
 from tests.conftest import RecordingLLM
+from tests.test_api import _wait
 
 
 @pytest.fixture
@@ -588,3 +593,36 @@ async def test_the_offline_stand_in_moves_on_the_contract_on_an_adversary_risk(r
     first = await council.chat(RecordingLLM(), result, "Sign?", ["happy", "proud", "gloomy"], risk, [])
     rebuttals, _ = await council.deliberate(RecordingLLM(), result, "Sign?", first, risk, [])
     assert rebuttals[1].flip_basis == "evidence" and rebuttals[1].changed_because.clause_id
+
+
+def test_an_id_that_starts_another_id_is_removed_whole():
+    ids = ["BD-LABOUR-2006-s2", "BD-LABOUR-2006-s23"]
+    assert council._strip_ids("Dismissal needs a cause (BD-LABOUR-2006-s23), see BD-LABOUR-2006-s2 too.", ids) == "Dismissal needs a cause, see too."
+
+
+async def test_answers_sent_back_by_the_browser_are_cut_to_the_length_we_sent(result):
+    llm = RecordingLLM()
+    first = await council.chat(llm, result, "What now?", ["happy", "proud"], None, [])
+    long = [r.model_copy(update={"text": "word " * 20_000, "position": "p" * 5_000, "citations": ["x" * 50] * 500}) for r in first]
+    llm.payloads.clear()
+    await council.deliberate(llm, result, "What now?", long, None, [])
+    assert max(p["user"].count("word") for p in llm.payloads) < 1_000
+
+
+def test_the_receipt_lists_the_calls_of_a_council_that_failed(monkeypatch):
+    with TestClient(api.app) as client:
+        job = client.post("/api/analyze", data={"sample_id": "migrant_text"}).json()["job_id"]
+        _wait(client, job)
+        before = len(load_result(job).privacy.outbound_calls)
+        real = LLM.json
+
+        async def third_one_fails(self, *, agent, **kw):
+            if agent.endswith("Grey"):
+                await asyncio.sleep(0.05)
+                raise LLMError("every route failed")
+            return await real(self, agent=agent, **kw)
+
+        monkeypatch.setattr(LLM, "json", third_one_fails)
+        r = client.post(f"/api/jobs/{job}/council/chat", json={"message": "Is this safe?", "members": ["happy", "proud", "gloomy"]})
+        assert r.status_code == 502
+        assert len(load_result(job).privacy.outbound_calls) == before + 2

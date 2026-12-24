@@ -55,6 +55,8 @@ GUEST_BUSY = {
 }
 
 _hasher = PasswordHasher()
+# argon2 takes 64 MB for each hash: at most two at once, or a handful of parallel sign-ins would take the whole server
+_hashing = threading.BoundedSemaphore(2)
 # an unknown email still pays the argon2 cost, so response time doesn't reveal which emails exist
 _DUMMY_HASH = _hasher.hash(secrets.token_urlsafe(16))
 
@@ -243,7 +245,8 @@ def signup(email: str, password: str, current: Principal | None) -> tuple[Princi
     """Create an account. A guest caller is upgraded in place, so its analyses come along."""
     email = _normalise_email(email)
     _check_password(password)
-    pw_hash = _hasher.hash(password)
+    with _hashing:
+        pw_hash = _hasher.hash(password)
     taken = HTTPException(409, "An account with this email already exists. Sign in instead.")
     try:
         return _create_account(email, pw_hash, current, taken)
@@ -274,16 +277,21 @@ def login(email: str, password: str, current: Principal | None) -> tuple[Princip
     with _db() as conn:
         row = conn.execute("SELECT id, email, pw_hash FROM users WHERE email = ? AND is_guest = 0", (email,)).fetchone()
     try:
-        _hasher.verify(row["pw_hash"] if row else _DUMMY_HASH, password)
+        with _hashing:
+            _hasher.verify(row["pw_hash"] if row else _DUMMY_HASH, password)
         ok = row is not None
     except (VerificationError, InvalidHashError):
         ok = False
     if not ok:
         raise HTTPException(401, BAD_LOGIN)
     user_id = row["id"]
+    fresh = None
+    if _hasher.check_needs_rehash(row["pw_hash"]):
+        with _hashing:
+            fresh = _hasher.hash(password)
     with _db() as conn:
-        if _hasher.check_needs_rehash(row["pw_hash"]):
-            conn.execute("UPDATE users SET pw_hash = ? WHERE id = ?", (_hasher.hash(password), user_id))
+        if fresh:
+            conn.execute("UPDATE users SET pw_hash = ? WHERE id = ?", (fresh, user_id))
         if current is not None and current.is_guest:
             conn.execute("UPDATE jobs SET user_id = ? WHERE user_id = ?", (user_id, current.user_id))
             conn.execute("DELETE FROM users WHERE id = ?", (current.user_id,))
@@ -422,16 +430,17 @@ class RateLimiter:
         self._hits: dict[str, deque[float]] = defaultdict(deque)
         self._lock = threading.Lock()
 
-    def _recent(self, key: str, window: float) -> deque[float]:
-        q = self._hits[key]
-        cutoff = time.monotonic() - window
-        while q and q[0] < cutoff:
-            q.popleft()
-        return q
-
     def blocked(self, key: str, limit: int, window: float) -> bool:
         with self._lock:
-            return len(self._recent(key, window)) >= limit
+            q = self._hits.get(key)
+            if q is None:  # asked about, never counted: an address someone only tried must not stay in memory
+                return False
+            cutoff = time.monotonic() - window
+            while q and q[0] < cutoff:
+                q.popleft()
+            if not q:
+                del self._hits[key]
+            return len(q) >= limit
 
     def hit(self, key: str) -> None:
         with self._lock:
@@ -465,20 +474,40 @@ SECURITY_HEADERS = {
 }
 
 
-class SecurityMiddleware:
-    """Rejects state-changing requests from browser origins outside the allowlist (CSRF),
-    adds security headers, and marks per-user responses `no-store`."""
+TOO_LARGE = "File too large (max 15 MB)."
+MAX_BODY = 2 * 1024 * 1024  # of a request with no file in it: a few MB of JSON can take the whole server's memory
 
-    def __init__(self, app, origins: list[str]) -> None:
+
+class SecurityMiddleware:
+    """Rejects state-changing requests from browser origins outside the allowlist (CSRF) and bodies over the limit (read
+    before any endpoint can look at them), adds security headers, and marks per-user responses `no-store`.
+    `max_body`: bytes for each path that takes files; every other path takes MAX_BODY."""
+
+    def __init__(self, app, origins: list[str], max_body: dict[str, int]) -> None:
         self.app = app
         self.origins = set(origins)
+        self.max_body = max_body
 
     async def __call__(self, scope, receive, send) -> None:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         if scope["method"] not in SAFE_METHODS and not self._origin_allowed(Headers(scope=scope)):
             return await JSONResponse({"detail": "Cross-site request blocked."}, status_code=403)(scope, receive, send)
+        limit = self.max_body.get(scope["path"], MAX_BODY)
+        too_large = TOO_LARGE if scope["path"] in self.max_body else "Request too large."
+        length = Headers(scope=scope).get("content-length", "")
+        if length.isdigit() and int(length) > limit:
+            return await JSONResponse({"detail": too_large}, status_code=413)(scope, receive, send)
         private = scope["path"].startswith(("/api/jobs", "/api/auth"))
+        got = 0
+
+        async def counted() -> dict:  # a body sent in chunks names no length
+            nonlocal got
+            message = await receive()
+            got += len(message.get("body", b""))
+            if got > limit:
+                raise HTTPException(413, too_large)
+            return message
 
         async def send_with_headers(message) -> None:
             if message["type"] == "http.response.start":
@@ -489,7 +518,7 @@ class SecurityMiddleware:
                     headers.setdefault("cache-control", "no-store")
             await send(message)
 
-        await self.app(scope, receive, send_with_headers)
+        await self.app(scope, counted, send_with_headers)
 
     def _origin_allowed(self, headers: Headers) -> bool:
         origin = headers.get("origin")

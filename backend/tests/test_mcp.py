@@ -9,7 +9,7 @@ from mcp import Client
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
-from ain import mcp_server
+from ain import config, mcp_server
 from ain.retrieval import get_corpus
 
 from .conftest import DOCS
@@ -86,6 +86,12 @@ def test_analyze_contract_returns_only_verified_citations():
     assert cited and all(c["verdict"] in ("verified", "partial") for c in cited)
 
 
+def test_analyze_contract_keeps_no_copy_nobody_could_delete():
+    saved = set(config.RUNS_DIR.glob("*"))
+    _data(asyncio.run(_call("analyze_contract", {"text": "EMPLOYMENT CONTRACT. Work in Selangor, Malaysia. Salary RM 1,200 per month."})))
+    assert set(config.RUNS_DIR.glob("*")) == saved
+
+
 def test_http_needs_the_bearer_token(monkeypatch):
     monkeypatch.setenv("AIN_MCP_TOKEN", TOKEN)
 
@@ -107,6 +113,11 @@ def test_http_needs_the_bearer_token(monkeypatch):
         r = http.post("/api/mcp", json=body, headers={**headers, "Authorization": f"Bearer {TOKEN}"})
         assert r.status_code == 200, r.text
         assert "search_law" in r.text
+
+
+@pytest.mark.parametrize("args", [{"salary": 0}, {"salary": -5}, {"salary": 1e300}, {"salary": 1200, "deductions": [{"label": "fee", "amount": -50}]}])
+def test_wage_truth_refuses_an_impossible_amount(args):
+    assert asyncio.run(_call("wage_truth", {"country": "MY", **args})).is_error
 
 
 @pytest.mark.parametrize("country", ["Atlantis"])

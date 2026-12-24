@@ -214,10 +214,13 @@ def quote_threshold() -> int:
 
 
 def llm_mode() -> str:
-    """live | replay | fake. Defaults to live when any key is configured, else fake."""
-    mode = os.getenv("AIN_LLM_MODE")
-    if mode:
+    """live | replay | fake. Defaults to live when any key is configured, else fake. Anything else is refused: a typo
+    ("repaly") used to run live and spend the quota."""
+    mode = (os.getenv("AIN_LLM_MODE") or "").strip().lower()
+    if mode in ("live", "replay", "fake"):
         return mode
+    if mode:
+        raise ConfigError(f"AIN_LLM_MODE must be live, replay or fake, not {mode!r}")
     has_key = any(provider(p).api_key for p in ("groq", "openrouter"))
     return "live" if has_key else "fake"
 

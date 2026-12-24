@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import asyncio
 import re
+import threading
 import time
 import uuid
+import weakref
 from dataclasses import dataclass, field
 
 from ain import auth, companies, config, countries, law_alerts, naming, vault
@@ -77,6 +79,9 @@ def agent_bn(agent: str | None) -> str | None:
     return AGENT_BN.get(agent.split(" · ")[0]) if agent else None
 
 
+_notices: set[asyncio.Task] = set()
+
+
 @dataclass
 class Job:
     id: str
@@ -88,6 +93,7 @@ class Job:
     error: str | None = None
     error_code: str | None = None  # stable, for the UI's message (spec 29 step 1.4): see _error_code
     confirmed_salary: float | None = None
+    task: asyncio.Task | None = None  # the run itself: deleting the analysis stops it
     _confirm: asyncio.Event = field(default_factory=asyncio.Event)
     _changed: asyncio.Condition = field(default_factory=asyncio.Condition)
 
@@ -96,7 +102,9 @@ class Job:
         if ev.agent and "agent_bn" not in ev.data and agent_bn(ev.agent):
             ev.data["agent_bn"] = agent_bn(ev.agent)
         self.events.append(ev)
-        asyncio.get_event_loop().create_task(self._notify())
+        t = asyncio.get_event_loop().create_task(self._notify())
+        _notices.add(t)  # the loop keeps only a weak reference to a task
+        t.add_done_callback(_notices.discard)
 
     async def _notify(self) -> None:
         async with self._changed:
@@ -132,6 +140,7 @@ class Job:
 
 
 JOBS: dict[str, Job] = {}
+KEEP_FINISHED = 30  # finished runs kept in memory for their event stream; the results of older ones are read from disk
 
 
 def _risk_found(job: Job, agent: str, r: Risk) -> None:
@@ -153,9 +162,17 @@ def _claims_queued(job: Job, corpus, claims: list[Claim]) -> None:
 
 
 def new_job(name: str) -> Job:
+    ended = [j.id for j in list(JOBS.values()) if j.status in ("done", "error")]  # oldest first
+    for job_id in ended[: max(0, len(ended) - KEEP_FINISHED + 1)]:
+        JOBS.pop(job_id, None)
     job = Job(id=uuid.uuid4().hex[:12], name=name)
     JOBS[job.id] = job
     return job
+
+
+def running_jobs() -> int:
+    """Runs at work now. One that waits for a person to confirm the salary costs nothing and is not counted."""
+    return sum(j.status == "running" for j in list(JOBS.values()))
 
 
 async def run_pipeline(
@@ -300,7 +317,11 @@ async def _run(
     job.say("agent_start", "Adversarial Counsel", "Looking for what the playbook missed")
     text_task = asyncio.create_task(risk_analyst.run_text_rules(llm, doc.clauses, route, red_text, start=1))
     wage_t = asyncio.create_task(wage_task())
-    text_risks, text_claims = await text_task
+    try:
+        text_risks, text_claims = await text_task
+    except BaseException:  # it may still be waiting for the salary, and would set a failed job back to "running"
+        wage_t.cancel()
+        raise
     for r in text_risks:
         _risk_found(job, "Risk Analyst", r)
     # the Adversary starts once the calculator has run, so it knows the wage risks too: the calculator is deterministic
@@ -394,9 +415,13 @@ async def _run(
         late_claims = adv_claims + pol_claims
         job.say("agent_progress", "Citation Verifier", f"Checking {len(late_claims)} more legal claims from the Adversary and the policy check", claims=len(late_claims))
         _claims_queued(job, corpus, late_claims)
-        late = await verifier.verify_all(llm, corpus, route, adv_risks + pol_risks, late_claims, on_result=on_verified)
-        ledger = await early + late  # the same order as without the overlap: playbook, Adversary, policy
-        proc_ledger = await early_proc
+        try:
+            late = await verifier.verify_all(llm, corpus, route, adv_risks + pol_risks, late_claims, on_result=on_verified)
+            ledger = await early + late  # the same order as without the overlap: playbook, Adversary, policy
+            proc_ledger = await early_proc
+        except BaseException:
+            early.cancel(), early_proc.cancel()
+            raise
     job.say("agent_done", "Citation Verifier", f"{sum(v.verdict == 'verified' for v in ledger)} verified · {sum(v.verdict == 'partial' for v in ledger)} partial · {sum(v.verdict == 'dropped' for v in ledger)} dropped")
 
     job.say("agent_start", "Critic", "Re-checking dropped claims and enforcing citation rules")
@@ -598,10 +623,24 @@ def _run_path(job_id: str):
     return config.RUNS_DIR / f"{job_id}.json.enc"
 
 
+# Every request on one analysis works on one object, for as long as any of them holds it: a council answer that takes
+# half a minute must not save over the contract term the user confirmed meanwhile.
+_open: weakref.WeakValueDictionary[str, AnalysisResult] = weakref.WeakValueDictionary()
+_deleted: set[str] = set()  # an answer still on its way must not write a deleted analysis back
+_disk = threading.Lock()  # one save or delete at a time: requests come from the event loop and from worker threads
+
+
 def save_result(result: AnalysisResult) -> None:
     """The only way results reach disk: encrypted (see ain/vault.py)."""
-    config.RUNS_DIR.mkdir(parents=True, exist_ok=True)
-    _run_path(result.job_id).write_bytes(vault.encrypt(result.model_dump_json().encode("utf-8")))
+    with _disk:
+        if result.job_id in _deleted:
+            return
+        config.RUNS_DIR.mkdir(parents=True, exist_ok=True)
+        path = _run_path(result.job_id)
+        part = path.with_suffix(".part")  # then renamed: a server stopped half way through never leaves half a result
+        part.write_bytes(vault.encrypt(result.model_dump_json().encode("utf-8")))
+        part.replace(path)
+        _open[result.job_id] = result
     law_alerts.index(result)  # which sections this result cites, hashed as checked (spec 32)
 
 
@@ -609,12 +648,25 @@ def load_result(job_id: str) -> AnalysisResult | None:
     job = JOBS.get(job_id)
     if job and job.result:
         return job.result
+    if (result := _open.get(job_id)) is not None:
+        return result
     path = _run_path(job_id)
     if path.exists():
-        return AnalysisResult.model_validate_json(vault.decrypt(path.read_bytes()))
+        return _open.setdefault(job_id, AnalysisResult.model_validate_json(vault.decrypt(path.read_bytes())))
     return None
 
 
+def has_analysis(job_id: str) -> bool:
+    """Whether the job can be opened: at work, or with a saved result. A failed run leaves only its row in the database."""
+    job = JOBS.get(job_id)
+    return (job is not None and job.status != "error") or _run_path(job_id).exists()
+
+
 def delete_result(job_id: str) -> None:
-    JOBS.pop(job_id, None)
-    _run_path(job_id).unlink(missing_ok=True)
+    job = JOBS.pop(job_id, None)
+    if job and job.task and not job.task.done():  # nobody is left to read what it finds
+        job.task.get_loop().call_soon_threadsafe(job.task.cancel)
+    with _disk:
+        _deleted.add(job_id)
+        _open.pop(job_id, None)
+        _run_path(job_id).unlink(missing_ok=True)

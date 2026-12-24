@@ -41,10 +41,14 @@ from ain.models import (
     Risk,
     Section,
 )
-from ain.orchestrator import JOBS, confirm_term, delete_result, load_result, new_job, recompute_ledger, reverify, run_pipeline, save_result, verify_pending
+from ain.orchestrator import (
+    JOBS, confirm_term, delete_result, has_analysis, load_result, new_job, recompute_ledger, reverify, run_pipeline, running_jobs, save_result, verify_pending,
+)
 from ain.retrieval import get_corpus, read_bm25_pin
 
 MAX_BYTES = 15 * 1024 * 1024
+MAX_RUNNING = 10  # runs at once, all visitors together: the hosted server has 0.5 GB of memory
+MAX_SALARY = 10_000_000  # a month, in any currency: more is a slip of the finger
 ALLOWED = {".pdf", ".docx", ".txt", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
 
 # The sample gallery (spec 33 step 0.3). Entries that share a `scenario` are variants of one row; `primary` is the one
@@ -182,7 +186,7 @@ SAMPLES = [
         "who": {"bn": "আইনসম্মত চুক্তি", "en": "compliant agreement"},
         "variant": None,
         "primary": True,
-        "shows": {"bn": "আইনসম্মত শর্ত: কোনো ঝুঁকি নেই", "en": "Compliant terms: nothing to flag"},
+        "shows": {"bn": "আইনসম্মত, ঝুঁকি থাকার কথা নয়", "en": "Compliant terms: should raise no risk"},
         "proves": {"en": "Precision: compliant terms should raise no risk"},
         "featured": False,
         "new": False,
@@ -195,7 +199,7 @@ log = logging.getLogger("ain.api")
 
 app = FastAPI(title="Jukti API", version="1.0")
 # added first so CORS stays outermost: preflights are answered and a 403 still carries CORS headers
-app.add_middleware(auth.SecurityMiddleware, origins=config.cors_origins())
+app.add_middleware(auth.SecurityMiddleware, origins=config.cors_origins(), max_body={"/api/analyze": 2 * MAX_BYTES + 1024 * 1024})  # a contract and a policy
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.cors_origins(),
@@ -219,7 +223,8 @@ def _delete_job_files(job_ids: list[str]) -> None:
 
 @app.on_event("startup")
 async def warm() -> None:
-    config.ledger_enabled()  # a bad AIN_LEDGER stops the start here, not at the first request
+    config.llm_mode()  # a bad AIN_LLM_MODE or AIN_LEDGER stops the start here, not at the first request
+    config.ledger_enabled()
     config.alerts_enabled()  # and a bad AIN_ALERTS
     read_bm25_pin()  # so does a missing bm25_pinned.json: searching without it would miss the warmed cache
     async def _warm():
@@ -229,7 +234,10 @@ async def warm() -> None:
 
     async def _purge():
         while True:
-            _delete_job_files(await asyncio.to_thread(auth.purge_expired))
+            try:
+                _delete_job_files(await asyncio.to_thread(auth.purge_expired))
+            except Exception as e:  # noqa: BLE001 - one locked database must not end the purge until the next restart
+                log.warning("purge of expired guests failed, trying again later: %s", e)
             await asyncio.sleep(PURGE_EVERY_S)
 
     async def _law_scan():  # spec 32: index older jobs once, then compare every cited section with today's corpus
@@ -327,7 +335,7 @@ def my_jobs(request: Request) -> list[JobSummary]:
     if not p:
         return []
     counts = auth.law_change_counts(p.user_id) if config.alerts_enabled() else {}
-    return [JobSummary(**j, law_changed=counts.get(j["job_id"], 0)) for j in auth.list_jobs(p.user_id)]
+    return [JobSummary(**j, law_changed=counts.get(j["job_id"], 0)) for j in auth.list_jobs(p.user_id) if has_analysis(j["job_id"])]
 
 
 @app.delete("/api/jobs/{job_id}", dependencies=[Depends(owned_job)])
@@ -459,10 +467,9 @@ async def _read_upload(file: UploadFile) -> tuple[str, bytes]:
     ext = "." + name.rsplit(".", 1)[-1].lower() if "." in name else ""
     if ext not in ALLOWED:
         raise HTTPException(415, f"Unsupported file type {ext or '(none)'}. Use PDF, DOCX, TXT or an image.")
-    data = await file.read()
-    if len(data) > MAX_BYTES:
-        raise HTTPException(413, "File too large (max 15 MB).")
-    return name, data
+    if (file.size or 0) > MAX_BYTES:  # before it is read into memory
+        raise HTTPException(413, auth.TOO_LARGE)
+    return name, await file.read()
 
 
 @app.post("/api/analyze")
@@ -514,13 +521,16 @@ async def analyze(
         policy_name, policy_data = await _read_upload(policy)
         policy_doc = (policy_data, policy_name)
 
+    if running_jobs() >= MAX_RUNNING:
+        raise HTTPException(503, "Too many analyses are running right now. Please try again in a minute.")
+
     job = new_job(name)
     auth.record_job(owner.user_id, job.id, name)
     async def run_and_notify():
         await automation.notify_job(await run_pipeline(job, data, name, kind, config.allowed_mode(llm_mode), destination=destination_country,
                                                        policy=policy_doc, promises=told, ocr_lines=lines, compare=bool(sample_id)))
 
-    task = asyncio.create_task(run_and_notify())
+    task = job.task = asyncio.create_task(run_and_notify())
     _tasks.add(task)
     task.add_done_callback(lambda t: (_tasks.discard(t), t.exception() if not t.cancelled() else None))
     return {"job_id": job.id, "name": name}
@@ -577,17 +587,19 @@ class ConfirmBody(BaseModel):
 
 
 @app.post("/api/jobs/{job_id}/confirm", dependencies=[Depends(owned_job)])
-def confirm(job_id: str, body: ConfirmBody) -> dict:
+async def confirm(job_id: str, body: ConfirmBody) -> dict:  # async: it wakes the run, which lives on the event loop
     job = JOBS.get(job_id)
     if not job:
         raise HTTPException(404, "Unknown job")
+    if job.status != "waiting":
+        raise HTTPException(409, "Too late: the check went on with the salary read from the photo. If that is wrong, send the contract again.")
     digits = re.sub(r"[^\d.]", "", body.value.translate(str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")))
     try:
         value = float(digits)
     except ValueError:
         raise HTTPException(422, "Not a number") from None
-    if value <= 0:
-        raise HTTPException(422, "Salary must be positive")
+    if not 0 < value <= MAX_SALARY:
+        raise HTTPException(422, "Enter the monthly salary as a positive number, 10,000,000 at most.")
     job.confirm(value)
     return {"ok": True, "value": value}
 
@@ -691,7 +703,10 @@ async def run_ablation(job_id: str, p: Principal = Depends(owned_job)) -> Ablati
     r = _result_or_409(job_id)
     if r.ablation is None:  # a stored comparison is free to show again
         auth.spend_guest_call(p, "ablation")
-        r.ablation = await ablation.run(LLM(mode=config.allowed_mode(r.llm_mode)), get_corpus(), r)
+        try:
+            r.ablation = await ablation.run(LLM(mode=config.allowed_mode(r.llm_mode)), get_corpus(), r)
+        except LLMError as e:
+            raise HTTPException(502, "The comparison could not run just now. Please try again.") from e
         save_result(r)
     return r.ablation
 
@@ -714,8 +729,10 @@ def _council_risk(r: AnalysisResult, risk_id: str | None) -> Risk | None:
 
 
 def _save_council_calls(r: AnalysisResult, llm: LLM) -> None:
-    r.privacy.outbound_calls.extend(llm.calls)
-    save_result(r)
+    """The privacy receipt lists every call that left the machine, also when the council then failed to answer."""
+    if llm.calls:
+        r.privacy.outbound_calls.extend(llm.calls)
+        save_result(r)
 
 
 @app.post("/api/jobs/{job_id}/council/chat", response_model=CouncilChatResponse)
@@ -733,7 +750,8 @@ async def council_chat(job_id: str, body: CouncilChatRequest, p: Principal = Dep
         raise HTTPException(422, PII_MESSAGE) from None
     except LLMError as e:
         raise HTTPException(502, "The council could not answer just now. Please try again.") from e
-    _save_council_calls(r, llm)
+    finally:
+        _save_council_calls(r, llm)
     return CouncilChatResponse(replies=replies)
 
 
@@ -752,7 +770,8 @@ async def council_deliberate(job_id: str, body: CouncilDeliberateRequest, p: Pri
         raise HTTPException(422, PII_MESSAGE) from None
     except LLMError as e:
         raise HTTPException(502, "The council could not answer just now. Please try again.") from e
-    _save_council_calls(r, llm)
+    finally:
+        _save_council_calls(r, llm)
     return CouncilDeliberateResponse(rebuttals=rebuttals, ruling=ruling)
 
 
