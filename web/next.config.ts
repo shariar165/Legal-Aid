@@ -16,6 +16,11 @@ const securityHeaders = [
 // Read at build time; local dev leaves it unset and calls the backend directly (NEXT_PUBLIC_API_URL).
 const internalApi = process.env.AIN_INTERNAL_API;
 
+// The Bangla voice (spec 39): Vercel gives each function only the files Next finds it needs. Next misses the model and the
+// runtime's library, and would add the copies for other systems and for graphics cards; a function may weigh 250 MB.
+const SPEAK = "/speak/**";
+const RUNTIME = "./node_modules/onnxruntime-node/bin/napi-v6";
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   poweredByHeader: false,
@@ -24,6 +29,10 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // gzip would buffer the proxied server-sent events of a running analysis; the host compresses static files anyway
   compress: !internalApi,
+  // the speaking route asks the same backend that /api goes to
+  env: { AIN_INTERNAL_API: internalApi ?? "" },
+  outputFileTracingIncludes: { [SPEAK]: ["./voice/bn-vits.onnx", `${RUNTIME}/linux/x64/libonnxruntime.so*`] },
+  outputFileTracingExcludes: { [SPEAK]: [`${RUNTIME}/{darwin,win32,linux/arm64}/**`, `${RUNTIME}/linux/x64/*providers*`] },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
