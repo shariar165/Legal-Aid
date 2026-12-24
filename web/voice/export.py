@@ -39,6 +39,13 @@ def load(config_file: str, weights_file: str) -> Vits:
     return model.eval()
 
 
+def tell_lengths(graph: onnx.GraphProto) -> None:
+    """A second result, `lengths`: how many frames of 256 samples each character lasts, so that the lead-in can be cut off."""
+    rounded, = (n for n in graph.node if n.op_type == "Ceil")
+    graph.node.append(helper.make_node("Identity", [rounded.output[0]], ["lengths"]))
+    graph.output.append(helper.make_tensor_value_info("lengths", TensorProto.FLOAT, [1, 1, "characters"]))
+
+
 def halve(graph: onnx.GraphProto) -> None:
     """Every large table of numbers as 16-bit ones, turned back into 32-bit ones when the file is loaded."""
     back = []
@@ -71,6 +78,7 @@ def main() -> None:
     full = OUT.with_suffix(".full.onnx")
     model.export_onnx(str(full), verbose=False)
     onnx_model = onnx.load(str(full))
+    tell_lengths(onnx_model.graph)
     halve(onnx_model.graph)
     onnx_model.doc_string = f"{REPO} by Emtiaz Uddin Ahmed, Apache-2.0. Changed: exported to ONNX without its training parts, weights stored as 16-bit numbers."
     onnx.checker.check_model(onnx_model)

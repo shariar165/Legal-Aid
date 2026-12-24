@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ALPHABET, numberWords, pieces, speakable, toIds, toPieces, voiceKey } from "../../src/lib/voice/bangla.ts";
-import { polish } from "../../src/lib/voice/engine.ts";
+import { polish, withoutLead } from "../../src/lib/voice/engine.ts";
 
 const nfc = (s) => s.normalize("NFC"); // the voice's text keeps ড় ঢ় য় as one character; compare them as normal text
 const say = (text) => nfc(speakable(text));
@@ -68,11 +68,13 @@ test("only the voice's own characters come out, and every text ends", () => {
     assert.ok([...out].every((c) => known.has(c)), out);
     assert.match(out, /[।?!,]$/);
     assert.ok(!/ {2}|,,|^[ ,]| [,।]/.test(out), out);
-    assert.ok(toIds(out).every((n) => Number.isInteger(n) && n >= 0 && n < 86));
+    assert.ok(toIds(out).ids.every((n) => Number.isInteger(n) && n >= 0 && n < 86));
   }
   for (const nothing of ["", " ", "...", "—", "৷", "()", "📄"]) assert.equal(speakable(nothing), "", nothing);
   assert.equal(ALPHABET.length, 86);
-  assert.deepEqual(toIds("আমি"), [3, 8, 3, 42, 3, 52, 3]);
+  const { ids, lead } = toIds("আমি");
+  assert.deepEqual(ids.slice(lead), [3, 8, 3, 42, 3, 52, 3]); // what comes before is the lead-in: a word here, a comma before a long sentence
+  assert.deepEqual([lead, toIds("আমি ".repeat(10)).lead], [14, 4]);
 });
 
 const LETTER =
@@ -116,6 +118,14 @@ test("a sentence as sound: silence cut, one loudness, no click, and a pause afte
   assert.ok(Math.max(...loud) < 32000);
   assert.ok(Math.abs(loud[0]) < 100 && loud.subarray(-rate / 2).every((v) => v === 0));
   assert.throws(() => polish(new Float32Array(rate), 0.5));
+});
+
+test("the lead-in is never heard, and the sentence after it is whole", () => {
+  const lengths = Float32Array.of(30, 10, 20, 60); // frames: a word and the rest after it, a comma, and the sentence
+  const wave = Float32Array.from({ length: 120 * 256 }, (_, i) => (i < 40 * 256 || i >= 60 * 256 ? 0.5 : 0.001) * Math.sin(i / 9));
+  const rest = withoutLead(wave, lengths, 3);
+  assert.ok(rest.length >= 60 * 256 && rest.length <= 60 * 256 + 2205, `${rest.length}`);
+  assert.ok(rest.subarray(0, rest.length - 60 * 256).every((x) => Math.abs(x) <= 0.001));
 });
 
 test("a card is read line by line, a letter starts soon", () => {

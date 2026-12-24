@@ -185,11 +185,19 @@ export function speakable(text: string): string {
   return /[\u0985-\u09b9\u09dc-\u09df]/.test(t) ? t : "";
 }
 
-/** The numbers the model takes: each character's place in the alphabet, with a blank around every one. */
-export function toIds(spoken: string): number[] {
+/**
+ * What is said before a sentence and cut off again (engine.ts). From a standing start the voice swallows the first sound:
+ * speech recognisers wrote "বিপদ কী" down as "এই তোস কি". A long sentence comes out whole after a comma, a short one only
+ * after a word.
+ */
+const leadIn = (spoken: string) => (spoken.length < 30 ? "শুনুন। " : ", ");
+
+/** The numbers the model takes: each character's place in the alphabet, with a blank around every one. The first `lead` are the lead-in. */
+export function toIds(spoken: string): { ids: number[]; lead: number } {
+  const lead = leadIn(spoken);
   const ids = [BLANK];
-  for (const c of spoken) ids.push(ID.get(c)!, BLANK);
-  return ids;
+  for (const c of lead + spoken) ids.push(ID.get(c)!, BLANK);
+  return { ids, lead: lead.length * 2 };
 }
 
 const LONGEST = 140; // letters: about 10 seconds of speech, and 6 seconds of work for the server

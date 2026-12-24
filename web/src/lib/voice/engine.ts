@@ -13,8 +13,10 @@ const KBPS = 48;
 /** the loudness each sentence is brought to (root mean square; 1 is full scale). The voice's own is 0.12 to 0.14. */
 const LOUDNESS = 0.15;
 const MODEL = join(process.cwd(), "voice", "bn-vits.onnx");
-/** how freely the voice varies, its speed, and how freely its rhythm varies: the numbers it was published with */
-const SCALES = [0.667, 1, 1];
+/** how freely the voice varies, its speed, and how freely its rhythm varies. Published with 0.667, 1 and 1; calmer, it is understood better. */
+const SCALES = [0.4, 1, 0.7];
+/** samples: the model counts the length of a character in these */
+const FRAME = 256;
 
 /** False until the model file is there (it is made by voice/export.py): Listen then uses the device's own voice. */
 export const hasVoice = () => existsSync(MODEL);
@@ -36,8 +38,8 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
   return mine;
 }
 
-/** `pause`: the silence after it, in seconds. */
-export async function speak(ids: number[], pause: number): Promise<Uint8Array<ArrayBuffer>> {
+/** `lead`: how many of the numbers are the lead-in. `pause`: the silence after the sentence, in seconds. */
+export async function speak({ ids, lead }: { ids: number[]; lead: number }, pause: number): Promise<Uint8Array<ArrayBuffer>> {
   const [ort, s] = await Promise.all([import("onnxruntime-node"), voice()]);
   const wave = await inTurn(async () => {
     const out = await s.run({
@@ -45,9 +47,22 @@ export async function speak(ids: number[], pause: number): Promise<Uint8Array<Ar
       input_lengths: new ort.Tensor("int64", BigInt64Array.of(BigInt(ids.length)), [1]),
       scales: new ort.Tensor("float32", Float32Array.from(SCALES), [3]),
     });
-    return out.output.data as Float32Array;
+    return withoutLead(out.output.data as Float32Array, out.lengths.data as Float32Array, lead);
   });
   return toMp3(polish(wave, pause));
+}
+
+/** The sentence without its lead-in: from the quietest hundredth of a second in the tenth before it begins. */
+export function withoutLead(wave: Float32Array, lengths: Float32Array, lead: number): Float32Array {
+  const begin = lengths.subarray(0, lead).reduce((sum, n) => sum + n, 0) * FRAME;
+  const step = Math.round(RATE / 100);
+  let from = 0;
+  let least = Infinity;
+  for (let i = Math.max(0, begin - 10 * step); i + step <= begin; i += step) {
+    const power = wave.subarray(i, i + step).reduce((sum, x) => sum + x ** 2, 0);
+    if (power < least) [from, least] = [i, power];
+  }
+  return wave.subarray(from);
 }
 
 /** The model's own silence cut from both ends, every sentence about equally loud, no click, and then the pause. */

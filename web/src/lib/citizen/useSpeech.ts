@@ -143,7 +143,7 @@ export function useSpeech() {
       };
       setPlayingId(id);
 
-      let rest = lines.join("। ");
+      let rest = lines.map((line) => (/[.!?]$/.test(line) ? line : `${line}.`)).join(" ");
       if (lang === "bn") {
         const player = (audio.current ??= new Audio());
         unlock(player);
