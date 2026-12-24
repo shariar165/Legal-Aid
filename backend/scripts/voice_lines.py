@@ -2,7 +2,7 @@
 web/scripts/voice/record.mjs turns into sound. They are every fixed line a card can have, for every country, and what the
 samples say on the running site. A sentence that is missing is no fault: it is made when asked for, a moment later.
 
-    python -m scripts.voice_lines https://jukti-bd.vercel.app     (from backend/; runs each sample once, as a visitor does)
+    python -m scripts.voice_lines https://jukti-bd.vercel.app     (from backend/; runs each Citizen sample once, as a visitor)
 """
 
 from __future__ import annotations
@@ -47,6 +47,9 @@ def fixed() -> Iterator[str]:
 def samples(site: str) -> Iterator[CitizenView]:
     with httpx.Client(base_url=site, timeout=120) as visitor:
         for sample in visitor.get("/api/samples").raise_for_status().json():
+            if "citizen" not in sample["surfaces"]:  # it has no Listen button, and a hidden one would spend the free quota
+                continue
+            print(sample["id"], flush=True)
             job = "/api/jobs/" + visitor.post("/api/analyze", data={"sample_id": sample["id"]}).raise_for_status().json()["job_id"]
             with visitor.stream("GET", f"{job}/events") as events:  # open until the run ends
                 for line in events.iter_lines():

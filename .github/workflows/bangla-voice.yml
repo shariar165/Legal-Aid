@@ -33,6 +33,7 @@ jobs:
           /tmp/voice/bin/python voice/export.py
 
       - name: The sentences
+        timeout-minutes: 10
         working-directory: backend
         run: |
           exec &> >(tee -a /tmp/log)
