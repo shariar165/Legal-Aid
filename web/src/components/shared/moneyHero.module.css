@@ -53,6 +53,11 @@
   outline: none;
 }
 
+/* the page's blue ring is too faint on the forest band */
+.hero :focus-visible {
+  outline-color: var(--sand);
+}
+
 .amount {
   color: var(--gold);
   font-family: var(--serif);
@@ -166,6 +171,12 @@
   color: var(--sand-ink);
 }
 
+/* below the legal minimum, or cut beyond the legal cap: this money is the problem, so it is not green (spec 36) */
+.bar[data-k="take"][data-short="true"] {
+  background: var(--lg-short-bar);
+  color: var(--lg-short-ink);
+}
+
 .bar[data-free="true"] {
   background-image: repeating-linear-gradient(135deg, transparent 0 10px, rgba(0, 0, 0, 0.06) 10px 20px);
 }
@@ -192,11 +203,15 @@
   color: var(--on-deep-muted);
 }
 
+/* light dashes in a dark casing: it shows on the forest band and across the gold and sand bars */
 .minLine {
   position: absolute;
   top: -8px;
   bottom: -8px;
-  border-left: 2px dashed var(--on-deep);
+  width: 2px;
+  margin-left: -1px;
+  background: repeating-linear-gradient(to bottom, var(--on-deep) 0 6px, var(--deep) 6px 10px);
+  box-shadow: 0 0 0 1px var(--deep);
   pointer-events: none;
 }
 
@@ -252,6 +267,15 @@
   flex-direction: row;
   align-items: baseline;
   gap: 8px;
+}
+
+.hero[data-layout="phone"] .barLabel b {
+  flex: none;
+}
+
+/* room for the chip at the end of the line (below), which must not cover the words */
+.hero[data-layout="phone"] .barRow:has(.delta) .barLabel {
+  padding-right: 100px;
 }
 
 .hero[data-layout="phone"] .barTrack {
@@ -321,6 +345,14 @@
     gap: 8px;
   }
 
+  .hero[data-layout="desk"] .barLabel b {
+    flex: none;
+  }
+
+  .hero[data-layout="desk"] .barRow:has(.delta) .barLabel {
+    padding-right: 100px;
+  }
+
   .hero[data-layout="desk"] .bar {
     font-size: var(--fs-20);
     min-width: 112px;
@@ -344,5 +376,25 @@
   .hero[data-layout="desk"] .steps {
     padding-left: 0;
     order: 3;
+  }
+}
+
+/* on paper: dark text on white instead of the forest band, and the bars keep their colour (spec 36) */
+@media print {
+  .hero {
+    --deep: #fff;
+    --deep-line: var(--line-strong);
+    --on-deep: var(--ink);
+    --on-deep-muted: var(--muted);
+    background-image: none;
+  }
+
+  .amount {
+    color: var(--warn-ink);
+  }
+
+  .bars,
+  .minTag {
+    print-color-adjust: exact;
   }
 }

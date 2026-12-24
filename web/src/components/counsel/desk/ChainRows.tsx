@@ -2,11 +2,12 @@
 
 import type { AnalysisResult, LedgerCell } from "@/lib/api";
 import { DESK, SEVERITY_NAME, type Lang } from "@/lib/desk/i18n";
+import { clauseName, clauseRefs } from "@/lib/labels";
 import { persuasiveBadge, type DeskRow, type LawBadge, type Node } from "@/lib/desk/rows";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/shared/Icons";
 import { RatifyBadge } from "@/components/shared/RatifyBadge";
-import { citeName, citeShort, clauseNo, isBangla } from "./util";
+import { citeName, citeShort, isBangla } from "./util";
 import s from "./desk.module.css";
 
 /* The chain rows: told · paper · paid · law for each term, one button per row. Nodes and badges follow the
@@ -95,6 +96,7 @@ export function ChainRows({ result, rows, selectedKey, onSelect, lang, hasPromis
   const paid = ledgerOn && showPaid;
   const cols = 2 + Number(told) + Number(paid); // paper and law always
   const clauseIndex = new Map(result.document.clauses.map((c) => [c.id, c]));
+  const refs = clauseRefs(result.document.clauses);
   const terms = rows.filter((r) => r.kind === "term");
   const risks = rows.filter((r) => r.kind === "risk");
   const both = terms.length > 0 && risks.length > 0;
@@ -141,7 +143,7 @@ export function ChainRows({ result, rows, selectedKey, onSelect, lang, hasPromis
               <span className={s.cell} data-k="paper">
                 <span className={s.cellLabel}>
                   {T.paper[lang]}
-                  {clause && ` · ${T.clause(clauseNo(clause), lang)}`}
+                  {clause && ` · ${clauseName(refs.get(clause.id), lang)}`}
                 </span>
                 {clause && (
                   <span className={s.cellClamp} lang={isBangla(clause.text) ? "bn" : "en"}>

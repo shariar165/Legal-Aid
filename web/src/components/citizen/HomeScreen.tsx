@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { api, type Destination, type Sample } from "@/lib/api";
+import { api } from "@/lib/api";
+import { useLoad } from "@/lib/useLoad";
 import { useSession } from "@/lib/useSession";
 import { formatNumber, SPEECH_LANG, STRINGS, type L10n, type Lang } from "@/lib/citizen/i18n";
 import type { useSpeech } from "@/lib/citizen/useSpeech";
 import { Icon } from "@/components/shared/Icons";
+import { ServerNote } from "./ServerNote";
 import { useScreenFocus } from "./useScreenFocus";
 import { grouped, scenarios } from "@/lib/samples";
 import { VoiceNote } from "./VoiceNote";
@@ -32,25 +34,13 @@ interface Props {
 }
 
 export function HomeScreen({ lang, onLangChange, onFile, onSample, onAllSamples, focusAll = false, speech }: Props) {
-  const [samples, setSamples] = useState<Sample[] | null>(null);
-  const [countries, setCountries] = useState<Destination[]>([]);
+  const { data: samples, state: server, retry } = useLoad(api.samples);
+  const countries = useLoad(api.countries).data ?? []; // without the list the contract alone decides the country
   const [country, setCountry] = useState("");
   const [policy, setPolicy] = useState<File | null>(null);
   // the country and the policy are optional: they wait under "More options" (spec 20, phase 2)
   const [moreOpen, setMoreOpen] = useState(false);
-  const [offline, setOffline] = useState(false);
   const { me } = useSession();
-
-  useEffect(() => {
-    api
-      .samples()
-      .then(setSamples)
-      .catch(() => setOffline(true));
-    api
-      .countries()
-      .then(setCountries)
-      .catch(() => {}); // without the list the contract alone decides the country
-  }, []);
 
   const cameraInput = useRef<HTMLInputElement>(null);
   const uploadInput = useRef<HTMLInputElement>(null);
@@ -129,7 +119,7 @@ export function HomeScreen({ lang, onLangChange, onFile, onSample, onAllSamples,
         <input
           ref={uploadInput}
           type="file"
-          accept="image/*,application/pdf"
+          accept="image/*,application/pdf,.docx,.txt"
           className={styles.visuallyHidden}
           tabIndex={-1}
           aria-hidden="true"
@@ -216,11 +206,7 @@ export function HomeScreen({ lang, onLangChange, onFile, onSample, onAllSamples,
           <VoiceNote lang={lang} />
         )}
 
-        {offline && (
-          <p className={styles.hint} role="status">
-            {T.offline[lang]}
-          </p>
-        )}
+        {!samples && <ServerNote state={server} onRetry={retry} lang={lang} />}
         {shown.length > 0 && (
           <section className={styles.samples} aria-labelledby="samples-title">
             <h2 id="samples-title" className={styles.samplesTitle}>

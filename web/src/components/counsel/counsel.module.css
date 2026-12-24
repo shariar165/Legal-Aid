@@ -47,10 +47,18 @@
 }
 
 /* severity colour helpers, shared by every [data-sev] element */
+.page [data-sev] {
+  --sv-pill: var(--sv-tint);
+  --sv-pill-ink: var(--sv-ink);
+}
+
 .page [data-sev="critical"] {
   --sv: var(--sev-critical);
   --sv-tint: var(--sev-critical-tint);
   --sv-ink: var(--sev-critical-ink);
+  /* solid, so it never reads as High (spec 36) */
+  --sv-pill: var(--sev-critical);
+  --sv-pill-ink: var(--c-card);
 }
 
 .page [data-sev="high"] {
@@ -704,8 +712,8 @@
 }
 
 .sev {
-  background: var(--sv-tint);
-  color: var(--sv-ink);
+  background: var(--sv-pill);
+  color: var(--sv-pill-ink);
   border: 1px solid color-mix(in srgb, var(--sv) 22%, transparent);
 }
 
@@ -716,6 +724,11 @@
   height: 8px;
   border-radius: 50%;
   background: var(--sv, var(--c-line-strong));
+}
+
+/* on the solid Critical pill a red dot would vanish */
+.sev[data-sev="critical"] .sevDot {
+  background: currentColor;
 }
 
 .citeChip {
@@ -766,6 +779,7 @@ a.citeChip:hover {
 .laws > summary {
   display: flex;
   align-items: flex-start;
+  min-height: 24px; /* WCAG 2.2 target size, as the ones below */
   gap: 8px;
   list-style: none;
   cursor: pointer;
@@ -791,6 +805,7 @@ a.citeChip:hover {
 .more > summary {
   display: inline-flex;
   align-items: center;
+  min-height: 24px;
   gap: 8px;
   list-style: none;
   cursor: pointer;
@@ -1350,12 +1365,33 @@ a.citeChip:hover {
   color: var(--c-muted);
 }
 
-.stateCard .more {
-  width: 100%;
+.stateActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.stateCard .more > summary {
-  min-height: 24px; /* WCAG 2.2 target size */
+/* over the Case Room while nobody answers (spec 36) */
+.troubleNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(1440px, 100% - 32px);
+  margin: 16px auto 0;
+  padding: 12px 16px;
+  border-radius: var(--r);
+  border: 1px solid var(--warn-line);
+  background: var(--warn-tint);
+  color: var(--warn-ink);
+  font-size: var(--fs-14);
+}
+
+.troubleNote svg {
+  flex: none;
+}
+
+.stateCard .more {
+  width: 100%;
 }
 
 /* ================================================================ report */
@@ -2046,116 +2082,6 @@ a.citeChip:hover {
   border-bottom: none;
 }
 
-/* ================================================================ contract */
-
-.contractBar {
-  position: sticky;
-  top: calc(var(--header-h) + 8px);
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 8px 8px;
-  border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--c-card) 94%, transparent);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--c-line);
-  box-shadow: var(--shadow-1);
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding-right: 4px;
-  font-size: var(--fs-12);
-  color: var(--c-muted);
-}
-
-.legend > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.sheet {
-  list-style: none;
-  margin: 0;
-  padding: 36px 40px 36px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  border-radius: 6px;
-  background: var(--c-card);
-  border: 1px solid var(--c-line);
-  box-shadow: var(--shadow-2);
-}
-
-.clauseItem {
-  display: grid;
-  grid-template-columns: 36px 1fr;
-  gap: 4px;
-  scroll-margin-top: calc(var(--header-h) + 80px);
-}
-
-.clauseNum {
-  padding-top: 12px;
-  font-size: var(--fs-12);
-  font-weight: 600;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  color: var(--c-muted);
-  padding-right: 8px;
-}
-
-.clause {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-  padding: 8px 12px;
-  border: none;
-  border-left: 3px solid transparent;
-  border-radius: 0 var(--r-sm) var(--r-sm) 0;
-  background: transparent;
-  font: inherit;
-  font-family: var(--c-serif);
-  font-size: var(--fs-16);
-  line-height: 1.7;
-  text-align: left;
-  color: var(--c-ink-2);
-}
-
-button.clause {
-  background: color-mix(in srgb, var(--sv-tint) 70%, transparent);
-  border-left-color: var(--sv);
-  color: var(--c-ink);
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-button.clause:hover {
-  background: var(--sv-tint);
-}
-
-.clauseText {
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.clauseRisk {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-family: var(--c-sans);
-  font-size: var(--fs-14);
-  font-weight: 600;
-  color: var(--sv-ink);
-}
-
 /* ================================================================ council */
 
 .council {
@@ -2292,25 +2218,6 @@ button.clause:hover {
   font: inherit;
   font-size: var(--fs-14);
   color: var(--c-ink);
-}
-
-/* avatar: monogram badge */
-
-.avatar {
-  --acc: var(--c-muted);
-  --tint: var(--c-subtle);
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  border-radius: 50%;
-  background: var(--tint);
-  color: var(--acc);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 40%, transparent);
-  font-family: var(--c-serif);
-  font-weight: 650;
-  line-height: 1;
-  user-select: none;
 }
 
 /* council member: pixel mood sticker (PixelSticker.tsx); its die-cut outline replaces a ring */
@@ -2746,6 +2653,11 @@ button.clause:hover {
   min-width: 0;
   font-weight: 600;
   color: var(--c-ink);
+}
+
+.voteLeftOut {
+  font-weight: 400;
+  color: var(--c-muted);
 }
 
 .voteCell {
@@ -3475,14 +3387,14 @@ button.clause:hover {
   gap: 4px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--sv-tint);
-  color: var(--sv-ink);
+  background: var(--sv-pill);
+  color: var(--sv-pill-ink);
   font-size: var(--fs-12);
   font-weight: 600;
 }
 
 .voteCell[data-dissent="true"] .sevPill {
-  box-shadow: inset 0 0 0 1.5px var(--warn);
+  box-shadow: 0 0 0 1.5px var(--c-card), 0 0 0 3px var(--warn);
 }
 
 .dissentNote {
@@ -4062,11 +3974,13 @@ button.clause:hover {
 .avatar {
   display: grid;
   place-items: center;
+  flex: none;
   width: 28px;
   height: 28px;
   border-radius: 50%;
   background: var(--c-accent-tint);
   color: var(--c-accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-muted) 40%, transparent);
   font-size: var(--fs-12);
   font-weight: 700;
 }
@@ -4204,6 +4118,22 @@ button.clause:hover {
   color: var(--bad);
 }
 
+/* the ✕ asks first (spec 36) */
+.accountJobs .accountAsk {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+  background: var(--bad-tint);
+  color: var(--bad-ink);
+  font-size: var(--fs-14);
+}
+
+.accountAsk p {
+  flex: 1 1 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .accountActions {
   display: flex;
   align-items: center;
@@ -4269,6 +4199,25 @@ button.clause:hover {
 .dangerBtn:disabled {
   opacity: 0.6;
   cursor: progress;
+}
+
+/* the login form's language switch, on the dark bar (spec 36) */
+.authLang {
+  padding: 2px;
+  background: var(--on-deep-hover);
+  border-color: var(--deep-line);
+}
+
+.authLang button {
+  min-width: 56px;
+  min-height: 40px;
+  padding: 0 8px;
+  color: var(--on-deep);
+}
+
+.authLang button[aria-pressed="true"] {
+  background: var(--sand);
+  color: var(--sand-ink);
 }
 
 .authMain {
@@ -4394,6 +4343,8 @@ button.clause:hover {
 }
 
 .authSwitch a {
+  display: inline-block;
+  padding-block: 4px;
   font-weight: 600;
 }
 
@@ -4647,6 +4598,16 @@ button.clause:hover {
     margin-bottom: 12px;
     break-inside: avoid;
   }
+
+  /* colour that carries a meaning is printed even when the browser leaves out backgrounds: the level of a risk and the
+     pay bar (spec 36) */
+  .sev,
+  .sevPill,
+  .sevDot,
+  .wageBar,
+  .wageLegend {
+    print-color-adjust: exact;
+  }
 }
 
 /* ================================================================ responsive */
@@ -4778,6 +4739,21 @@ button.clause:hover {
     max-width: none;
   }
 
+  /* beside "Demo" the name had room for half a letter: a screen reader still gets it, the eye gets the badge */
+  .docPill:has(.chip) {
+    position: relative;
+    flex: none;
+    padding: 0;
+    border: 0;
+  }
+
+  .docPill:has(.chip) .docName {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
   .actions .primaryBtn {
     width: 44px;
     padding: 0;
@@ -4830,19 +4806,6 @@ button.clause:hover {
   .irac dt {
     border-bottom: none;
     padding-bottom: 2px;
-  }
-
-  .sheet {
-    padding: 16px 12px 16px 4px;
-  }
-
-  .clauseItem {
-    grid-template-columns: 26px 1fr;
-  }
-
-  .clause {
-    font-size: var(--fs-16);
-    padding: 8px 8px;
   }
 
   .howSteps,
@@ -5337,10 +5300,10 @@ button.clause:hover {
 /* ================================================================ memo you can scan (spec 29 step 5.2) */
 
 .memoTableWrap {
-  position: relative; /* the screen-reader-only labels are absolute: they must scroll inside, not widen the page */
+  position: relative; /* the screen-reader-only labels are absolute: they must stay inside, not widen the page */
   max-width: 100%;
   min-width: 0;
-  overflow-x: auto;
+  overflow: hidden;
   border: 1px solid var(--c-line);
   border-radius: var(--r);
   background: var(--c-card);
@@ -5348,62 +5311,60 @@ button.clause:hover {
 
 .memoTable {
   width: 100%;
-  min-width: 720px;
   table-layout: fixed;
   border-collapse: collapse;
   font-size: var(--fs-14);
 }
 
-/* #, risk, severity, clause, law, fix, non-obvious */
-.memoTable col:nth-child(1) { width: 36px; }
-.memoTable col:nth-child(2) { width: 30%; }
-.memoTable col:nth-child(3) { width: 88px; }
-.memoTable col:nth-child(4) { width: 68px; }
-.memoTable col:nth-child(5) { width: 22%; }
-.memoTable col:nth-child(7) { width: 104px; }
-
-.memoTable td,
-.memoTable th {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+/* #, risk, severity, clause, law, and the fix on its own line under them: every cell wraps, none is cut (spec 36) */
+.memoTable col:nth-child(1) { width: 44px; }
+.memoTable col:nth-child(3) { width: 132px; }
+.memoTable col:nth-child(4) { width: 96px; }
+.memoTable col:nth-child(5) { width: 24%; }
 
 .memoTable th,
 .memoTable td {
-  padding: 8px 12px;
+  padding: 10px 12px 0;
   text-align: left;
   vertical-align: top;
-  border-bottom: 1px solid var(--c-line);
+  overflow-wrap: break-word;
 }
 
 .memoTable thead th {
+  padding-block: 8px;
   font-size: var(--fs-12);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--c-muted);
   background: var(--c-subtle);
-  white-space: nowrap;
 }
 
-.memoTable tbody tr:last-child > * {
-  border-bottom: 0;
+.memoTable tbody {
+  border-top: 1px solid var(--c-line);
 }
 
-.memoTable tbody tr {
+.memoTable tbody tr:last-child > *,
+.memoTable .mtNum {
+  padding-bottom: 10px;
+}
+
+.memoTable .mtNum {
+  color: var(--c-muted);
+  font-variant-numeric: tabular-nums;
   box-shadow: inset 3px 0 0 var(--sv);
 }
 
-.mtNum {
-  color: var(--c-muted);
-  font-variant-numeric: tabular-nums;
+.memoTable .mtFix {
+  padding-top: 2px;
+  color: var(--c-ink-2);
+}
+
+.mtFix b {
+  font-weight: 600;
 }
 
 .mtRisk {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   min-height: 24px;
   padding: 0;
   border: 0;
@@ -5419,22 +5380,101 @@ button.clause:hover {
   text-decoration: underline;
 }
 
-.mtClause {
-  white-space: nowrap;
-}
-
-.mtLaw {
-  white-space: nowrap;
-}
-
-.mtFix {
-  color: var(--c-ink-2);
-  white-space: nowrap;
+.mtPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
 .mtNo {
-  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--ok-tint);
   color: var(--ok-ink);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* "Part A · 2" stays on one line; two of them wrap between the numbers */
+.mtClause {
+  display: inline-block;
+  white-space: pre;
+}
+
+.mtLaw {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+/* a phone: each risk is a small card, its facts in one line under the fix */
+@media (max-width: 640px) {
+  .memoTable {
+    display: block;
+  }
+
+  .memoTable thead {
+    display: none;
+  }
+
+  .memoTable tbody {
+    display: grid;
+    grid-template-columns: 28px auto 1fr;
+    gap: 4px 12px;
+    padding: 12px 12px 12px 14px;
+    box-shadow: inset 3px 0 0 var(--sv);
+  }
+
+  .memoTable tbody:first-of-type {
+    border-top: 0;
+  }
+
+  .memoTable tbody tr {
+    display: contents;
+  }
+
+  .memoTable tbody tr > *,
+  .memoTable tbody tr:last-child > *,
+  .memoTable .mtNum {
+    padding: 0;
+  }
+
+  .memoTable .mtNum {
+    box-shadow: none;
+  }
+
+  .memoTable tbody th,
+  .memoTable .mtFix {
+    grid-column: 2 / -1;
+  }
+
+  .memoTable .mtFix {
+    grid-row: 2;
+  }
+
+  /* a thumb's height, reaching over the gap around the title */
+  .mtRisk {
+    padding-block: 10px;
+    margin-block: -10px;
+  }
+
+  .memoTable td[data-label="Severity"] {
+    grid-column: 2;
+  }
+
+  .memoTable td[data-label="Clause"]::before {
+    content: "Clause ";
+    color: var(--c-muted);
+  }
+
+  .memoTable td[data-label="Law"] {
+    grid-column: 2 / -1;
+  }
 }
 
 .memoFilters {
@@ -5599,6 +5639,22 @@ button.clause:hover {
   cursor: pointer;
 }
 
+.disputeLead {
+  margin: -4px 0 8px;
+  font-size: var(--fs-14);
+  color: var(--warn-ink);
+}
+
+.disputeStrip .disputeMore {
+  margin-top: 4px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: var(--warn-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .disputeStrip button[aria-pressed="true"] {
   border-color: var(--warn-ink);
   box-shadow: 0 0 0 2px var(--warn-line);
@@ -5607,6 +5663,26 @@ button.clause:hover {
 .disputeWhy {
   font-weight: 400;
   color: var(--c-muted);
+}
+
+/* a phone: the votes go under the title, not beside it */
+@media (max-width: 640px) {
+  .disputeStrip li {
+    width: 100%;
+  }
+
+  .disputeStrip li button {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 8px;
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: var(--r);
+  }
+
+  .disputeWhy {
+    grid-column: 2;
+  }
 }
 
 /* desktop: the conversation grows with the page, with no scroll box inside it */

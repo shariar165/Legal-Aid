@@ -825,9 +825,11 @@ button.clause[data-on="true"]:hover {
   white-space: nowrap;
 }
 
-.sev[data-sev="critical"] {
-  background: var(--sev-critical-tint);
-  color: var(--sev-critical-ink);
+/* solid, so it never reads as High (spec 36) */
+.sev[data-sev="critical"],
+.scalePill[data-sev="critical"] {
+  background: var(--sev-critical);
+  color: var(--card);
 }
 
 .sev[data-sev="high"] {
@@ -1212,20 +1214,26 @@ button.clause[data-on="true"]:hover {
 }
 
 .lawSource {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: flex;
+  align-items: flex-start;
   gap: 6px;
   font-size: var(--fs-12);
   font-weight: 700;
   color: var(--lg-law-ink);
 }
 
+.lawSource > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
 .lawSource a {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   color: inherit;
+}
+
+.lawSource a svg {
+  margin-left: 4px;
+  vertical-align: -1px;
 }
 
 .details {
@@ -1363,11 +1371,6 @@ button.clause[data-on="true"]:hover {
   color: var(--sev-high-ink);
 }
 
-.scalePill[data-sev="critical"] {
-  background: var(--sev-critical-tint);
-  color: var(--sev-critical-ink);
-}
-
 .voteLine {
   margin: 0;
   font-size: var(--fs-14);
@@ -1502,13 +1505,22 @@ button.clause[data-on="true"]:hover {
     margin-left: 0;
   }
 
-  /* two cells on a phone (flag off, or nothing told or paid yet): paper above law, each the full width */
-  .cells[data-cols="2"] {
-    flex-direction: column;
+  /* on a phone the law goes under the other cells at the full width, so no row scrolls sideways (spec 36) */
+  .chainList[data-cols] {
+    min-width: 0;
   }
 
-  .cells[data-cols="2"] .divider {
+  .cells {
+    flex-wrap: wrap;
+  }
+
+  .cells .divider {
     display: none;
+  }
+
+  .cells .lawCell,
+  .cells[data-cols="2"] .cell[data-k="paper"] {
+    flex: 1 1 100%;
   }
 }
 
@@ -1529,6 +1541,6 @@ button.clause[data-on="true"]:hover {
   color: var(--c-muted);
 }
 
-:lang(bn) .asOf {
+.asOf:lang(bn) {
   font-size: var(--fs-16);
 }

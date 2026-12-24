@@ -2,7 +2,7 @@
 
 .tour {
   position: fixed;
-  right: 16px;
+  left: 16px; /* what each stop points at (evidence file, drop count, votes) is on the right (spec 36) */
   bottom: 16px;
   z-index: 40;
   width: min(360px, calc(100vw - 32px));
@@ -11,6 +11,13 @@
   background: var(--deep);
   color: var(--on-deep);
   box-shadow: var(--shadow-3);
+}
+
+/* on a wide desk the card is as wide as the contract sheet under it, so no row beside it is covered */
+@media (min-width: 1200px) {
+  .tour {
+    width: 280px;
+  }
 }
 
 .head {

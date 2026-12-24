@@ -4,13 +4,14 @@ import { textAsOf } from "@/lib/lawAlerts";
 import type { Ref } from "react";
 import type { AnalysisResult, BenchResult, PersonaId, Severity } from "@/lib/api";
 import { DESK, num, SEVERITY_NAME, type Lang } from "@/lib/desk/i18n";
+import { benchWords, clauseName, clauseRefs } from "@/lib/labels";
 import { claimFor, persuasiveBadge, type DeskRow, type LawRef } from "@/lib/desk/rows";
 import { Icon } from "@/components/shared/Icons";
 import { RatifyBadge } from "@/components/shared/RatifyBadge";
-import { CouncilAvatar, memberLabel } from "../Council";
+import { BenchVerdict, CouncilAvatar, memberLabel } from "../Council";
 import { GATE_ICON, isNonObvious } from "../format";
 import { LawBadgePill, NodeMark } from "./ChainRows";
-import { citeName, clauseNo, isBangla } from "./util";
+import { citeName, isBangla } from "./util";
 import s from "./desk.module.css";
 
 /* The evidence file for the selected row, in one place: what was said, the clause, the verbatim law, the 4 gates,
@@ -107,7 +108,10 @@ export function EvidenceFile({ ref, result, row, lang, onAsk, onVerify, verifyin
           )}
           {(clause || row.paper) && (
             <div className={s.block} data-k="paper">
-              <span className={s.blockLabel}>{T.contract(clause ? DESK.rows.clause(clauseNo(clause), lang) : "", lang)}</span>
+              <span className={s.blockLabel}>
+                {T.contract[lang]}
+                {clause && ` · ${clauseName(clauseRefs(result.document.clauses).get(clause.id), lang)}`}
+              </span>
               {clause && (
                 <span className={s.quoteText} lang={isBangla(clause.text) ? "bn" : "en"}>
                   {clause.text}
@@ -139,7 +143,9 @@ export function EvidenceFile({ ref, result, row, lang, onAsk, onVerify, verifyin
               {GATE_ORDER.map((g, i) => {
                 const gate = gated.gates.find((x) => x.gate === g);
                 const st = gate?.status ?? "skip";
-                const sub = g === "entailment" && gated.bench ? `${T.bench[lang]} ${digits(gated.bench.vote, lang)}` : T.gateStatus[st][lang];
+                // the bench's verdict tally, not bench.vote: that one also counts judges who only rated the severity differently
+                const w = g === "entailment" && gated.bench ? benchWords(gated.bench, lang) : null;
+                const sub = w?.severity ? w.verdict : T.gateStatus[st][lang];
                 return (
                   <li key={g} data-status={st} title={gate?.detail}>
                     <span className={s.gateDot}>
@@ -211,8 +217,6 @@ export function EvidenceFile({ ref, result, row, lang, onAsk, onVerify, verifyin
   );
 }
 
-const digits = (text: string, lang: Lang) => (lang === "bn" ? text.replace(/[0-9]/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]) : text);
-
 function LawBlock({ result, law, lang, violation }: { result: AnalysisResult; law: LawRef; lang: Lang; violation: boolean }) {
   const T = DESK.evidence;
   const id = law.citationIds[0];
@@ -256,9 +260,8 @@ function LawBlock({ result, law, lang, violation }: { result: AnalysisResult; la
   );
 }
 
-/* Each member's severity vote, placed over the severity scale with their sticker. */
+/* Each member's severity vote, placed over the severity scale with their sticker; the line under it is the ruling. */
 function Votes({ bench, lang }: { bench: BenchResult; lang: Lang }) {
-  const T = DESK.evidence;
   const voters = bench.opinions.filter((o) => o.persona);
   return (
     <>
@@ -281,7 +284,7 @@ function Votes({ bench, lang }: { bench: BenchResult; lang: Lang }) {
         ))}
       </div>
       <p className={s.voteLine}>
-        {bench.agreement ? T.agreement[bench.agreement][lang] : ""} {digits(bench.vote, lang)}
+        <BenchVerdict bench={bench} lang={lang} votes={false} />
       </p>
     </>
   );

@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { api, type Sample, type SampleGroup } from "@/lib/api";
+import { useState } from "react";
+import { api, type SampleGroup } from "@/lib/api";
+import { useLoad } from "@/lib/useLoad";
 import { STRINGS, formatNumber, type L10n, type Lang } from "@/lib/citizen/i18n";
 import { grouped, scenarios, type Scenario } from "@/lib/samples";
 import { Icon } from "@/components/shared/Icons";
+import { ServerNote } from "./ServerNote";
 import { useScreenFocus } from "./useScreenFocus";
 import styles from "./citizen.module.css";
 
@@ -19,17 +21,9 @@ interface Props {
 
 /** Every Citizen sample, one row per scenario, grouped and filterable (spec 33 step 0.3). */
 export function SamplesScreen({ lang, onLangChange, onBack, onSample }: Props) {
-  const [samples, setSamples] = useState<Sample[] | null>(null);
-  const [offline, setOffline] = useState(false);
+  const { data: samples, state: server, retry } = useLoad(api.samples);
   const [filter, setFilter] = useState<SampleGroup | null>(null);
   const heading = useScreenFocus<HTMLHeadingElement>();
-
-  useEffect(() => {
-    api
-      .samples()
-      .then(setSamples)
-      .catch(() => setOffline(true));
-  }, []);
 
   const groups = grouped(samples ? scenarios(samples, "citizen") : []);
   const total = groups.reduce((n, g) => n + g.scenarios.length, 0);
@@ -59,11 +53,7 @@ export function SamplesScreen({ lang, onLangChange, onBack, onSample }: Props) {
           <p className={styles.subtle}>{T.lead[lang]}</p>
         </div>
 
-        {offline && (
-          <p className={styles.hint} role="status">
-            {STRINGS.home.offline[lang]}
-          </p>
-        )}
+        {!samples && <ServerNote state={server} onRetry={retry} lang={lang} />}
 
         {groups.length > 1 && (
           <div className={styles.chips} role="group" aria-label={T.filter[lang]}>

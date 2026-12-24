@@ -6,7 +6,9 @@ import { STEPS } from "@/lib/citizen/analysis";
 import { etaText, LANE_LABEL, liveRun, type LaneId } from "@/lib/liveRun";
 import { formatNumber, STRINGS, type L10n, type Lang } from "@/lib/citizen/i18n";
 import type { useAnalysis } from "@/lib/useAnalysis";
-import { ERROR_UI, ERRORS, errorDetail, type ErrorAction } from "@/lib/errors";
+import { serverAway } from "@/lib/api";
+import { ERROR_UI, ERRORS, errorDetail, type ErrorAction, type ErrorCode } from "@/lib/errors";
+import { amountChars, parseAmount } from "@/lib/labels";
 import { Icon } from "@/components/shared/Icons";
 import { useScreenFocus } from "./useScreenFocus";
 import styles from "./citizen.module.css";
@@ -25,7 +27,8 @@ function tickerLine(e: TraceEvent, lang: Lang): { agent: string; text: string } 
   return { agent, text: e.type === "agent_done" ? T.agentDone.bn : T.agentWorking.bn };
 }
 
-type OcrState = "pending" | "editing" | "confirmed";
+/** trying the same paper again can work for these; for the others "Try again" means another photo or file */
+const SAME_AGAIN: ErrorCode[] = ["offline", "busy", "failed", "ocr_failed"];
 
 interface Props {
   lang: Lang;
@@ -33,19 +36,23 @@ interface Props {
   /** a sample's own title, shown instead of its file name */
   sampleTitle?: L10n | null;
   onResult: () => void;
-  onRetry: () => void;
+  /** leave this run: the screen before it */
+  onBack: () => void;
+  /** run the same photo, file or sample once more */
+  onAgain: () => void;
   /** a new photo taken from the error screen starts a new run (spec 29 step 1.4) */
   onPhoto: (file: File) => void;
   /** back to the samples on the home screen */
   onSample: () => void;
 }
 
-export function AnalyzingScreen({ lang, analysis, sampleTitle, onResult, onRetry, onPhoto, onSample }: Props) {
-  const { stepsDone, ocrCheck, events, status, name, error, deviceOcr } = analysis;
-  const [ocr, setOcr] = useState<OcrState>("pending");
+export function AnalyzingScreen({ lang, analysis, sampleTitle, onResult, onBack, onAgain, onPhoto, onSample }: Props) {
+  const { stepsDone, ocrCheck, events, status, name, error, deviceOcr, trouble, confirmed } = analysis;
+  const [editing, setEditing] = useState(false);
   const [value, setValue] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [salaryError, setSalaryError] = useState<L10n | null>(null);
   const heading = useScreenFocus<HTMLHeadingElement>();
   const photoInput = useRef<HTMLInputElement>(null);
 
@@ -56,7 +63,7 @@ export function AnalyzingScreen({ lang, analysis, sampleTitle, onResult, onRetry
   // while the photo is read on the device, the bar fills the first step with that progress (spec 28)
   const pct = Math.round(((stepIndex + (done ? 0 : deviceOcr !== null ? deviceOcr * 0.9 : 0.5)) / STEPS.length) * 100);
   const shown = value ?? ocrCheck?.value ?? "";
-  const canContinue = done && (!ocrCheck || ocr === "confirmed");
+  const canContinue = done && (!ocrCheck || confirmed);
   const run = useMemo(() => liveRun(events), [events]);
   const eta = etaText(run.etaSeconds);
 
@@ -80,10 +87,13 @@ export function AnalyzingScreen({ lang, analysis, sampleTitle, onResult, onRetry
 
   const send = async (v: string) => {
     setSending(true);
+    setSalaryError(null);
     try {
       await analysis.confirm(v);
       setValue(v);
-      setOcr("confirmed");
+      setEditing(false);
+    } catch (e) {
+      setSalaryError(serverAway(e) ? T.ocrNotSent : T.ocrBad);
     } finally {
       setSending(false);
     }
@@ -91,16 +101,26 @@ export function AnalyzingScreen({ lang, analysis, sampleTitle, onResult, onRetry
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();
-    const v = draft.trim();
-    if (v) void send(v);
+    const amount = parseAmount(draft);
+    if (amount) void send(amount.toLocaleString("en-US"));
+    else setSalaryError(T.ocrBad);
   };
+
+  const head = (
+    <header className={styles.resultHead}>
+      <button type="button" className={styles.backBtn} aria-label={T.back[lang]} title={T.back[lang]} onClick={onBack}>
+        <Icon name="arrowLeft" size={24} strokeWidth={2.25} />
+      </button>
+    </header>
+  );
 
   if (status === "error") {
     const code = analysis.errorCode ?? (error === "offline" ? "offline" : "failed");
     const copy = ERRORS[code];
     const detail = errorDetail(error, code);
+    const retry = () => (code === "offline" && analysis.jobId ? analysis.resume(analysis.jobId) : SAME_AGAIN.includes(code) ? onAgain() : onBack());
     const act = (a: ErrorAction, primary: boolean) => {
-      const cls = primary ? styles.btnDark : styles.btnSolid;
+      const cls = primary ? styles.btnMain : styles.btnOutline;
       if (a === "photo")
         return (
           <button key={a} type="button" className={cls} onClick={() => photoInput.current?.click()}>
@@ -111,13 +131,14 @@ export function AnalyzingScreen({ lang, analysis, sampleTitle, onResult, onRetry
           </button>
         );
       return (
-        <button key={a} type="button" className={cls} onClick={a === "sample" ? onSample : onRetry}>
+        <button key={a} type="button" className={cls} onClick={a === "sample" ? onSample : retry}>
           {ERROR_UI[a][lang]}
         </button>
       );
     };
     return (
       <div className={styles.screen}>
+        {head}
         <div className={styles.analyzingBody}>
           <div className={styles.intro}>
             <h1 ref={heading} tabIndex={-1} className={styles.h2}>
@@ -157,13 +178,14 @@ export function AnalyzingScreen({ lang, analysis, sampleTitle, onResult, onRetry
 
   return (
     <div className={styles.screen}>
+      {head}
       <div className={styles.analyzingBody}>
         <div className={styles.intro}>
           <h1 ref={heading} tabIndex={-1} className={styles.h2}>
             {done ? T.titleDone[lang] : T.title[lang]}
           </h1>
           <span className={styles.subtle} aria-live="polite">
-            {opening ? T.opening[lang] : done ? T.etaDone[lang] : (eta?.[lang] ?? T.eta[lang])}
+            {trouble ? T[trouble][lang] : opening ? T.opening[lang] : done ? T.etaDone[lang] : (eta?.[lang] ?? T.eta[lang])}
           </span>
           {(sampleTitle || name) && <span className={styles.fileName}>{sampleTitle ? sampleTitle[lang] : name}</span>}
         </div>
@@ -208,7 +230,8 @@ export function AnalyzingScreen({ lang, analysis, sampleTitle, onResult, onRetry
           <p className={styles.earlyMoney}>
             {T.takeHome[lang]}{" "}
             <b>
-              {run.wage.currency} {formatNumber(Math.round(run.wage.net), lang)}
+              {/* money keeps the contract's digits, as on the result */}
+              {run.wage.currency} {Math.round(run.wage.net).toLocaleString("en-US")}
             </b>{" "}
             · {T.lawChecking[lang]}
           </p>
@@ -222,7 +245,7 @@ export function AnalyzingScreen({ lang, analysis, sampleTitle, onResult, onRetry
         )}
 
         {ocrCheck && (
-          <section className={styles.ocrCard} data-confirmed={ocr === "confirmed"} aria-labelledby="ocr-title">
+          <section className={styles.ocrCard} data-confirmed={confirmed} aria-labelledby="ocr-title">
             <h2 id="ocr-title" className={styles.ocrTitle}>
               <Icon name="alert" size={20} strokeWidth={2.25} />
               {T.ocrTitle[lang]}
@@ -234,7 +257,7 @@ export function AnalyzingScreen({ lang, analysis, sampleTitle, onResult, onRetry
               </span>
             </p>
 
-            {ocr === "editing" ? (
+            {editing && !confirmed ? (
               <form className={styles.ocrEdit} onSubmit={save}>
                 <label htmlFor="ocr-input">{T.ocrInput[lang]}</label>
                 <div className={styles.ocrInputRow}>
@@ -245,8 +268,10 @@ export function AnalyzingScreen({ lang, analysis, sampleTitle, onResult, onRetry
                     inputMode="decimal"
                     autoComplete="off"
                     autoFocus
+                    aria-invalid={!!salaryError}
+                    aria-describedby={salaryError ? "ocr-error" : undefined}
                     value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
+                    onChange={(e) => setDraft(amountChars(e.target.value))}
                   />
                 </div>
                 <button type="submit" className={styles.btnSolid} disabled={sending}>
@@ -262,12 +287,12 @@ export function AnalyzingScreen({ lang, analysis, sampleTitle, onResult, onRetry
                   <button
                     type="button"
                     className={styles.btnSolid}
-                    data-confirmed={ocr === "confirmed"}
-                    aria-pressed={ocr === "confirmed"}
-                    disabled={sending || ocr === "confirmed"}
+                    data-confirmed={confirmed}
+                    aria-pressed={confirmed}
+                    disabled={sending || confirmed}
                     onClick={() => void send(shown)}
                   >
-                    {ocr === "confirmed" ? (
+                    {confirmed ? (
                       <span className={styles.withIcon}>
                         <Icon name="check" size={18} strokeWidth={2.5} />
                         {T.ocrConfirmed[lang]}
@@ -279,10 +304,11 @@ export function AnalyzingScreen({ lang, analysis, sampleTitle, onResult, onRetry
                   <button
                     type="button"
                     className={styles.btnOutline}
-                    disabled={sending || ocr === "confirmed"}
+                    disabled={sending || confirmed}
                     onClick={() => {
                       setDraft(shown);
-                      setOcr("editing");
+                      setSalaryError(null);
+                      setEditing(true);
                     }}
                   >
                     {T.ocrFix[lang]}
@@ -290,12 +316,18 @@ export function AnalyzingScreen({ lang, analysis, sampleTitle, onResult, onRetry
                 </div>
               </>
             )}
+            {salaryError && (
+              <p id="ocr-error" className={styles.formError} role="alert">
+                <Icon name="alert" size={18} strokeWidth={2.25} />
+                {salaryError[lang]}
+              </p>
+            )}
           </section>
         )}
 
         <div className={styles.nextArea}>
-          {ocrCheck && ocr !== "confirmed" && <p className={styles.hint}>{T.ocrNeeded[lang]}</p>}
-          <button type="button" className={styles.btnDark} disabled={!canContinue} onClick={onResult}>
+          {ocrCheck && !confirmed && <p className={styles.hint}>{T.ocrNeeded[lang]}</p>}
+          <button type="button" className={styles.btnMain} disabled={!canContinue} onClick={onResult}>
             <span className={styles.withIcon}>
               {T.seeResult[lang]}
               <Icon name="arrowRight" size={20} strokeWidth={2.25} />

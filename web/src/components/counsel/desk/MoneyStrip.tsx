@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { api, type AnalysisResult } from "@/lib/api";
 import { DESK, num, type Lang } from "@/lib/desk/i18n";
+import { amountChars, parseAmount } from "@/lib/labels";
 import { Icon } from "@/components/shared/Icons";
 import { citeName, money } from "./util";
 import s from "./desk.module.css";
@@ -145,9 +146,9 @@ function TermControl({ result, lang, reload }: { result: AnalysisResult; lang: L
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const n = Number(value);
-    if (Number.isInteger(n) && n > 0 && n <= 240) void send(n);
-    else setError(lang === "bn" ? "১ থেকে ২৪০ মাসের মধ্যে লিখুন।" : "Enter 1 to 240 months.");
+    const n = parseAmount(value);
+    if (n && Number.isInteger(n) && n <= 240) void send(n);
+    else setError(DESK.form.monthsRange[lang]);
   };
 
   return (
@@ -179,7 +180,7 @@ function TermControl({ result, lang, reload }: { result: AnalysisResult; lang: L
           <label className={s.termInput}>
             <span className={s.srOnly}>{T.termInput[lang]}</span>
             {/* opened by a click on "Edit term" or "Add", so the caret goes where the reader is already looking */}
-            <input type="number" inputMode="numeric" min={1} max={240} value={value} onChange={(e) => setValue(e.target.value)} autoFocus />
+            <input type="text" inputMode="numeric" autoComplete="off" maxLength={3} value={value} onChange={(e) => setValue(amountChars(e.target.value))} autoFocus />
             <span aria-hidden="true">{T.months[lang]}</span>
           </label>
           <button type="submit" className={s.btnOnDeep} disabled={busy}>

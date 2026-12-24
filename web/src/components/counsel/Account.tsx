@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, use, useEffect, useRef, useState, type ReactNode } from "react";
-import { api, type JobSummary, type Me } from "@/lib/api";
+import { api, serverAway, type JobSummary, type Me } from "@/lib/api";
+import { ERRORS } from "@/lib/errors";
+import { forgetChats } from "@/lib/councilChats";
+import { useOnLeave } from "@/lib/useOnLeave";
 import { useSession } from "@/lib/useSession";
 import { Icon } from "@/components/shared/Icons";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
@@ -37,6 +40,8 @@ export function useMe() {
   return use(AccountContext);
 }
 
+const whatWentWrong = (e: unknown) => (serverAway(e) ? `${ERRORS.offline.title.en}. ${ERRORS.offline.body.en}` : (e as Error).message.replace(/^\d+: /, ""));
+
 const shortDate = (unix: number) => new Date(unix * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 /**
@@ -51,9 +56,25 @@ export function AccountMenu() {
   const [open, setOpen] = useState(false);
   const [jobs, setJobs] = useState<JobSummary[] | null>(null);
   const [confirming, setConfirming] = useState(false);
+  /** the analysis whose ✕ was pressed: its row asks before it deletes */
+  const [removing, setRemoving] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
+
+  const reset = () => {
+    setConfirming(false);
+    setRemoving(null);
+    setError(null);
+  };
+
+  // the page is kept alive: it must not come back with the menu open, or with another account's list
+  useOnLeave(() => {
+    setOpen(false);
+    setJobs(null);
+    setBusy(false);
+    reset();
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -86,27 +107,41 @@ export function AccountMenu() {
 
   const toggle = () => {
     setOpen((o) => !o);
-    setConfirming(false);
-    setError(null);
+    reset();
+  };
+
+  // a full page load, not a client navigation: it clears every page kept alive with this person's analyses in it
+  const leaveTo = (path: string) => {
+    forgetChats();
+    window.location.replace(path);
   };
 
   const signOut = async () => {
     setBusy(true);
+    setError(null);
     try {
       await api.logout();
-    } finally {
-      router.replace("/login");
+      leaveTo("/login");
+    } catch {
+      // still signed in: say so, never show a login page over an open session
+      setError("Signing out did not work. Check the connection and try again.");
+      setBusy(false);
     }
   };
 
   const removeJob = async (job: JobSummary) => {
+    setBusy(true);
     setError(null);
     try {
       await api.deleteJob(job.job_id);
+      forgetChats(job.job_id);
+      setRemoving(null);
       setJobs((js) => js?.filter((j) => j.job_id !== job.job_id) ?? null);
       if (pathname === `/counsel/${job.job_id}`) router.replace("/counsel");
     } catch (e) {
-      setError((e as Error).message.replace(/^\d+: /, ""));
+      setError(whatWentWrong(e));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -115,9 +150,9 @@ export function AccountMenu() {
     setError(null);
     try {
       await api.deleteAccount();
-      router.replace("/signup");
+      leaveTo("/signup");
     } catch (e) {
-      setError((e as Error).message.replace(/^\d+: /, ""));
+      setError(whatWentWrong(e));
       setBusy(false);
     }
   };
@@ -168,23 +203,46 @@ export function AccountMenu() {
             <p className={styles.accountMuted}>No saved analyses yet.</p>
           ) : (
             <ul className={styles.accountJobs}>
-              {jobs.map((j) => (
-                <li key={j.job_id}>
-                  <Link href={`/counsel/${j.job_id}`} onClick={() => setOpen(false)} aria-current={pathname === `/counsel/${j.job_id}` ? "page" : undefined}>
-                    <Icon name="file" size={14} />
-                    <span className={styles.accountJobName}>{j.name}</span>
-                    {(j.law_changed ?? 0) > 0 && (
-                      <span className={styles.lawDot} title="A law this analysis cites changed since the check">
-                        <span className={styles.srOnly}>Law changed since the check</span>
-                      </span>
-                    )}
-                    <time dateTime={new Date(j.created_at * 1000).toISOString()}>{shortDate(j.created_at)}</time>
-                  </Link>
-                  <button type="button" className={styles.accountRemove} onClick={() => removeJob(j)} aria-label={`Delete analysis ${j.name}`} title="Delete this analysis">
-                    <Icon name="x" size={14} />
-                  </button>
-                </li>
-              ))}
+              {jobs.map((j) =>
+                removing === j.job_id ? (
+                  <li key={j.job_id} className={styles.accountAsk}>
+                    <p>
+                      Delete <b>{j.name}</b>? It cannot be undone.
+                    </p>
+                    <button type="button" className={styles.dangerBtn} onClick={() => removeJob(j)} disabled={busy}>
+                      Delete
+                    </button>
+                    <button type="button" className={styles.quietBtn} data-size="sm" onClick={() => setRemoving(null)} disabled={busy} autoFocus>
+                      Keep
+                    </button>
+                  </li>
+                ) : (
+                  <li key={j.job_id}>
+                    <Link href={`/counsel/${j.job_id}`} onClick={() => setOpen(false)} aria-current={pathname === `/counsel/${j.job_id}` ? "page" : undefined}>
+                      <Icon name="file" size={14} />
+                      <span className={styles.accountJobName}>{j.name}</span>
+                      {(j.law_changed ?? 0) > 0 && (
+                        <span className={styles.lawDot} title="A law this analysis cites changed since the check">
+                          <span className={styles.srOnly}>Law changed since the check</span>
+                        </span>
+                      )}
+                      <time dateTime={new Date(j.created_at * 1000).toISOString()}>{shortDate(j.created_at)}</time>
+                    </Link>
+                    <button
+                      type="button"
+                      className={styles.accountRemove}
+                      onClick={() => {
+                        setError(null);
+                        setRemoving(j.job_id);
+                      }}
+                      aria-label={`Delete analysis ${j.name}…`}
+                      title="Delete this analysis…"
+                    >
+                      <Icon name="x" size={14} />
+                    </button>
+                  </li>
+                ),
+              )}
             </ul>
           )}
 

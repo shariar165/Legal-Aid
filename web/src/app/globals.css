@@ -73,12 +73,13 @@
   --bad-tint: #fcebe7;
   --bad-line: #f3c6bf;
 
-  /* severity */
+  /* severity. A Critical pill is solid (--card on --sev-critical) and High's tint is deeper than Medium's, so the
+     levels stay apart for red-green colour-blind readers too (spec 36). */
   --sev-critical: #b42318;
   --sev-critical-tint: #fcebe7;
   --sev-critical-ink: #912018;
   --sev-high: #c4410c;
-  --sev-high-tint: #fdeee2;
+  --sev-high-tint: #fad6b9;
   --sev-high-ink: #93370d;
   --sev-medium: #b7791f;
   --sev-medium-tint: #fbf3df;
@@ -110,6 +111,9 @@
   --lg-paid-tint: var(--accent-tint);
   --lg-paid-ink: var(--accent-hover);
   --lg-paid-bar: #8fd9b6;
+  /* take-home pay below the legal minimum, or cut beyond the legal cap */
+  --lg-short-bar: #f07d70;
+  --lg-short-ink: #3a0f0a;
   --lg-law: var(--p-proud);
   --lg-law-tint: var(--p-proud-tint);
   --lg-law-ink: var(--p-proud-ink);
@@ -181,7 +185,7 @@
     --sev-critical-tint: #381b17;
     --sev-critical-ink: #f5aaa0;
     --sev-high: #f0965a;
-    --sev-high-tint: #372114;
+    --sev-high-tint: #54301a;
     --sev-high-ink: #f6b88d;
     --sev-medium: #e0b055;
     --sev-medium-tint: #31270f;

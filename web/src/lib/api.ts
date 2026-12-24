@@ -799,6 +799,18 @@ export class ApiError extends Error {
   }
 }
 
+/** The request never reached the server, or its answer never came back. Browsers word this their own way ("Failed to
+ *  fetch", "Load failed", "NetworkError when attempting…"), so it has a class instead of a text to look for (spec 36). */
+export class OfflineError extends Error {
+  constructor() {
+    super("offline");
+  }
+}
+
+/** Nobody is answering for the app: no connection, or a proxy answered in its place. Railway's free plan sleeps when
+ *  idle and the first request can get a 502, so this is worth asking again; a 4xx never is. */
+export const serverAway = (e: unknown) => e instanceof OfflineError || (e instanceof ApiError && e.status >= 500);
+
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let detail = res.statusText;
@@ -811,11 +823,16 @@ async function json<T>(res: Response): Promise<T> {
     if (res.status === 401) throw new AuthError(detail);
     throw new ApiError(res.status, detail);
   }
-  return res.json() as Promise<T>;
+  return res.json().catch(() => {
+    throw new OfflineError(); // the connection dropped half way through the body
+  }) as Promise<T>;
 }
 
 /** Every request carries the session cookie. It is HttpOnly and set by the backend, so page scripts never see it. */
-const call = (path: string, init?: RequestInit) => fetch(`${API_URL}${path}`, { credentials: "include", ...init });
+const call = (path: string, init?: RequestInit) =>
+  fetch(`${API_URL}${path}`, { credentials: "include", ...init }).catch(() => {
+    throw new OfflineError();
+  });
 
 const post = (path: string, body?: unknown) =>
   call(path, body === undefined ? { method: "POST" } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -875,3 +892,25 @@ export const api = {
   jobs: () => call("/api/jobs").then((r) => json<JobSummary[]>(r)),
   deleteJob: (jobId: string) => call(`/api/jobs/${jobId}`, { method: "DELETE" }).then((r) => json<{ ok: boolean }>(r)),
 };
+
+/** pauses between two tries while the server wakes up: about a minute in all */
+export const WAKE_PAUSES = [1000, 2000, 3000, 4000, ...Array<number>(10).fill(5000)];
+
+/** Send it; if nobody answers, wait until the server is up and send it once more. */
+export async function sendAwake<T>(send: () => Promise<T>, onWaking: () => void): Promise<T> {
+  try {
+    return await send();
+  } catch (e) {
+    if (!serverAway(e) || !navigator.onLine) throw e;
+    onWaking();
+    for (const pause of WAKE_PAUSES) {
+      const up = await api.health().then(
+        () => true,
+        () => false,
+      );
+      if (up) return send();
+      await new Promise((r) => setTimeout(r, pause));
+    }
+    throw e;
+  }
+}
