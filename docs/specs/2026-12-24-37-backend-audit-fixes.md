@@ -41,12 +41,13 @@ the result, the Word memo opens with it, and the tool server passes it on.
 | 11 | An outage also withdrew risks for good on a re-check or a promise check, called the plain chatbot wrong where nobody had judged it, and showed "0 contradictions" for a policy no model had compared | `GateResult.unchecked`, `critic.held_back`; nothing is changed or stored, the endpoint answers 502 |
 | 12 | A deleted analysis was written back by an answer still on its way; a council answer saved over a contract length the user had just confirmed | one shared result object per analysis, one save or delete at a time, written to a side file and renamed |
 | 13 | Nothing limited parallel work on a 0.5 GB server: each sign-in took 64 MB, an upload was read before its size was checked, finished runs stayed in memory | two password hashes at once, 10 runs at once (then "busy"), a limit on the body as it arrives (2 MB where no file is sent), 30 finished runs kept |
-| 14 | A provider's HTML error page, `message: null` or a date in `retry-after` ended the run; half an emoji in an answer failed it at the very end, and again on every retry from the cache | read as an empty answer, so the next route is asked; half characters are dropped |
-| 15 | "Clause C5" in sentences, where the contract says 4 | `naming.for_reading` when a result is served or exported, `withClauseNumbers` for council answers |
-| 16 | The fallback letter told the agency "Always keep your passport yourself"; a missing memo part printed "None"; an EPZ note stood under contracts from elsewhere | the letter names each problem; parts come from the template; the note needs the EPZ pack |
-| 17 | Failed runs were listed as saved analyses; the salary could be sent after the run had gone on, and looked accepted | hidden from the list; answered with 409 and said on screen |
-| 18 | The privacy receipt left out the calls of a council that then failed; the tool server kept an encrypted copy of each contract that nobody could open or delete; one locked database ended the 7-day guest cleanup | recorded; deleted after the answer; tried again |
-| 19 | `AIN_LLM_MODE=repaly` ran live and spent the quota | refused at start, like `AIN_LEDGER` |
+| 14 | One page scanned by a phone app took 535 MB, on a server that then refused it; 211 KB of a Word file could unzip to 2.7 GB | a server without OCR no longer draws a scan, one with it draws no more pixels than OCR uses; a Word file is measured before it is opened (`word.oversized`) |
+| 15 | A provider's HTML error page, `message: null` or a date in `retry-after` ended the run; half an emoji in an answer failed it at the very end, and again on every retry from the cache | read as an empty answer, so the next route is asked; half characters are dropped |
+| 16 | "Clause C5" in sentences, where the contract says 4 | `naming.for_reading` when a result is served or exported, `withClauseNumbers` for council answers |
+| 17 | The fallback letter told the agency "Always keep your passport yourself"; a missing memo part printed "None"; an EPZ note stood under contracts from elsewhere | the letter names each problem; parts come from the template; the note needs the EPZ pack |
+| 18 | Failed runs were listed as saved analyses; the salary could be sent after the run had gone on, and looked accepted | hidden from the list; answered with 409 and said on screen |
+| 19 | The privacy receipt left out the calls of a council that then failed; the tool server kept an encrypted copy of each contract that nobody could open or delete; one locked database ended the 7-day guest cleanup | recorded; deleted after the answer; tried again |
+| 20 | `AIN_LLM_MODE=repaly` ran live and spent the quota | refused at start, like `AIN_LEDGER` |
 
 **Packages.** Pillow 13.0.0 (43 advisories in 12.3.0), diskcache 5.6.4 (a pickle advisory that needs write access to the
 cache folder; a cache written by 5.6.3 was read back with it), python-multipart 0.0.37, and patch releases of pydantic,
@@ -79,7 +80,7 @@ use. Photos are opened as JPEG, PNG, WebP, BMP or TIFF only, and not at all on a
    server's sentence under Details.
 
 ## Verification
-- `python -m pytest -q`: 857 passed (636 before), and the whole suite passes at each code commit of the branch.
+- `python -m pytest -q`: 861 passed (636 before), and the whole suite passes at each code commit of the branch.
 - The eight samples, old code against new: facts, clauses and text of every demo document identical, and
   `scripts.prompt_hashes` unchanged with `AIN_LEDGER` 0 and 1. `eval.run_eval` (fake) prints the same table.
 - 40,000 random mixes of labels, values and separators through the shield: the last guard finds nothing left. The numbers

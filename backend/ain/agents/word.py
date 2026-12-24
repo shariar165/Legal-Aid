@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import re
+import zipfile
 
 from ain.agents.pii import announces
 
@@ -22,6 +23,16 @@ ROW_NUMBER = re.compile(r"\d{1,3}[.)।]?")
 # that font. The Unicode versions are named ...OMJ
 ANSI_BANGLA = re.compile(r"(?<!O)MJ\b")
 CODE_CELL = re.compile(r"(?<![^\s|])([A-Z]{2,3}|Tk\.?|৳|\$) \| (?=\d)")  # "SAR | 1,000": the currency has its own column
+MAX_UNZIPPED = 60 * 1024 * 1024
+MAX_TAGS = 800_000  # in all its XML: the longest contract Jukti takes has 480,000 when every word is styled by itself
+
+
+def oversized(data: bytes) -> bool:
+    """Whether the file unzips to more than a contract ever holds, asked before it is opened: 200 KB of empty paragraphs
+    took 2.7 GB of memory."""
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        parts = z.infolist()
+        return sum(p.file_size for p in parts) > MAX_UNZIPPED or sum(z.read(p).count(b"<") for p in parts) > MAX_TAGS
 
 
 def read(data: bytes) -> tuple[str, float]:

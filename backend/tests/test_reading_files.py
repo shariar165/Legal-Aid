@@ -3,6 +3,7 @@ never come back as "no danger found"."""
 
 import io
 import sys
+import zipfile
 
 import docx
 import pymupdf
@@ -141,6 +142,37 @@ def test_text_typed_in_a_bijoy_font_is_refused_and_a_unicode_one_is_read():
 def test_a_page_with_nothing_to_read_does_not_stop_a_pdf(pages):
     doc, facts, _ = ingestion.build_document(pdf(*pages), "x.pdf")
     assert doc.pages == 2 and facts.salary_amount == 1200
+
+
+@pytest.mark.parametrize("size, side", [((595, 842), 2339), ((2480, 3508), 3400)], ids=["A4", "a phone app's page"])
+def test_a_page_is_drawn_no_larger_than_ocr_can_use(monkeypatch, size, side):
+    drawn = []
+
+    def reader(data):
+        drawn.append(max(Image.open(io.BytesIO(data)).size))
+        return [ingestion.OcrLine("1. The salary is RM 1,200 per month.", 0.9)]
+
+    monkeypatch.setattr(ingestion, "ocr_available", lambda: True)
+    monkeypatch.setattr(ingestion, "ocr_image", reader)
+    d = pymupdf.open()
+    scan(d.new_page(width=size[0], height=size[1]))
+    assert ingestion.extract(d.tobytes(), "scan.pdf").text.startswith("1. The salary")
+    assert side - 60 < drawn[0] <= side + 1  # a phone app's page would be 9,744 at 200 dpi
+
+
+def test_the_server_without_ocr_does_not_draw_a_scan(monkeypatch):
+    monkeypatch.setattr(ingestion, "_page_picture", lambda page: pytest.fail("the page was drawn"))
+    assert code_of(pdf(scan), "scan.pdf") == "scan"
+
+
+def test_a_small_word_file_that_unzips_to_a_huge_one_is_not_opened(monkeypatch):
+    src, buf = zipfile.ZipFile(io.BytesIO(docx_file(lambda d: d.add_paragraph(TEXT)))), io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as out:
+        for part in src.infolist():
+            out.writestr(part, src.read(part).replace(b"<w:sectPr", b"<w:p/>" * 1_000_000 + b"<w:sectPr"))
+    assert len(buf.getvalue()) < 100_000
+    monkeypatch.setattr(word, "read", lambda data: pytest.fail("the file was opened"))
+    assert code_of(buf.getvalue(), "contract.docx") == "too_long"
 
 
 @pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "utf-16", "utf-16-le", "utf-16-be"])

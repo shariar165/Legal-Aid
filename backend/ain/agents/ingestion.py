@@ -223,6 +223,17 @@ def _pdf_page(page) -> tuple[str, str | None]:
     return text, None
 
 
+SCAN_DPI = 200
+SCAN_SIDE = 3400  # pixels on the longer side of a page drawn for OCR: A3 at 200 dpi
+
+
+def _page_picture(page) -> bytes:
+    """The page as a picture for OCR. A phone's scanning app may make a page as many points wide as its photo has pixels: at
+    200 dpi one such page took more memory than the hosted server has."""
+    dpi = min(SCAN_DPI, int(SCAN_SIDE * 72 / max(page.rect.width, page.rect.height)))
+    return page.get_pixmap(dpi=max(1, dpi)).tobytes("png")
+
+
 def _read_pdf(data: bytes) -> Extracted:
     import pymupdf
 
@@ -238,12 +249,11 @@ def _read_pdf(data: bytes) -> Extracted:
         for page in doc:
             text, problem = _pdf_page(page)
             if problem:
-                try:
-                    lines = ocr_image(page.get_pixmap(dpi=200).tobytes("png"))
-                except OcrUnavailable:
+                if not ocr_available():  # before the page is drawn: that takes memory, and nothing here could read it
                     if problem == "old_font":
-                        raise Unreadable(OLD_FONT, "old_font") from None
-                    raise Unreadable(f"Page {page.number + 1} of this PDF is a picture of the page, with no text in it. Take a photo of the contract instead, or upload a PDF with text.", "scan") from None
+                        raise Unreadable(OLD_FONT, "old_font")
+                    raise Unreadable(f"Page {page.number + 1} of this PDF is a picture of the page, with no text in it. Take a photo of the contract instead, or upload a PDF with text.", "scan")
+                lines = ocr_image(_page_picture(page))
                 ocr_lines += lines
                 text = "\n".join(line.text for line in lines)
             parts.append(text)
@@ -260,7 +270,11 @@ def _read_docx(data: bytes) -> Extracted:
             raise Unreadable("This Word file is locked with a password. Save a copy without the password, or take a photo of the contract.", "locked")
         raise Unreadable("This is an old Word file (.doc). Open it in Word and save it as .docx or PDF, or take a photo of the contract.")
     try:
+        if word.oversized(data):
+            raise Unreadable("This Word file holds far more than a contract does. Send the contract without its annexes, or save it as PDF.", "too_long")
         text, old = word.read(data)
+    except Unreadable:
+        raise
     except Exception as e:  # noqa: BLE001 - python-docx raises zip, XML, key and value errors on a file that is no Word file
         raise Unreadable("This Word file could not be opened: it is damaged or not a .docx file. Save it again as .docx or PDF, or take a photo of the contract.") from e
     if old > OLD_FONT_SHARE:
